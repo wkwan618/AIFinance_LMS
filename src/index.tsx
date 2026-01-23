@@ -10,6 +10,7 @@ import dashboard from './routes/dashboard'
 import admin from './routes/admin'
 import files from './routes/files'
 import download from './routes/download'
+import attendance from './routes/attendance'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -26,6 +27,7 @@ app.route('/api/dashboard', dashboard)
 app.route('/api/admin', admin)
 app.route('/api/admin/files', files)
 app.route('/api/files', download)
+app.route('/api/attendance', attendance)
 
 // Health check
 app.get('/api/health', (c) => {
@@ -87,6 +89,9 @@ app.get('/admin', (c) => {
                     <button class="tab-btn flex-1 py-4 font-semibold" data-tab="cohorts">
                         <i class="fas fa-calendar-alt mr-2"></i>Cohorts
                     </button>
+                    <button class="tab-btn flex-1 py-4 font-semibold" data-tab="attendance">
+                        <i class="fas fa-clipboard-check mr-2"></i>Attendance
+                    </button>
                 </div>
             </div>
             
@@ -95,6 +100,7 @@ app.get('/admin', (c) => {
             <div id="assignments-panel" class="tab-content hidden"></div>
             <div id="students-panel" class="tab-content hidden"></div>
             <div id="cohorts-panel" class="tab-content hidden"></div>
+            <div id="attendance-panel" class="tab-content hidden"></div>
         </div>
         
         <!-- Modals -->
@@ -284,6 +290,129 @@ app.get('/', (c) => {
 
         <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
         <script src="/static/app.js"></script>
+    </body>
+    </html>
+  `)
+})
+
+// Check-in page for QR code attendance
+app.get('/checkin', (c) => {
+  const code = c.req.query('code');
+  
+  return c.html(`
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Check-in - Finance Course LMS</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+    </head>
+    <body class="bg-gradient-to-br from-indigo-500 to-purple-600 min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
+            <div class="text-center mb-8">
+                <i class="fas fa-qrcode text-6xl text-indigo-600 mb-4"></i>
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">Attendance Check-in</h1>
+                <p class="text-gray-600">Finance Course LMS</p>
+            </div>
+            
+            <div id="checkin-form">
+                ${code ? `
+                <div class="mb-6 p-4 bg-indigo-50 rounded-lg text-center">
+                    <p class="text-sm text-gray-600 mb-2">Session Code:</p>
+                    <p class="text-2xl font-bold text-indigo-600">${code}</p>
+                </div>
+                ` : ''}
+                
+                <div id="message" class="hidden mb-4 p-4 rounded-lg"></div>
+                
+                <form id="login-checkin-form" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                        <input type="email" id="checkin-email" required 
+                               class="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-indigo-500"
+                               placeholder="your.email@cityu.edu.hk">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                        <input type="password" id="checkin-password" required 
+                               class="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-indigo-500"
+                               placeholder="Your password">
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700">
+                        <i class="fas fa-check-circle mr-2"></i>Check In
+                    </button>
+                </form>
+                
+                <div class="mt-6 text-center">
+                    <a href="/" class="text-sm text-indigo-600 hover:text-indigo-800">
+                        <i class="fas fa-arrow-left mr-1"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+        <script>
+          const code = '${code || ''}';
+          
+          document.getElementById('login-checkin-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('checkin-email').value;
+            const password = document.getElementById('checkin-password').value;
+            const messageDiv = document.getElementById('message');
+            
+            try {
+              // Login first
+              const loginResponse = await axios.post('/api/auth/login', { email, password });
+              
+              if (!loginResponse.data.success) {
+                throw new Error(loginResponse.data.error || 'Login failed');
+              }
+              
+              const token = loginResponse.data.data.token;
+              
+              // Check in
+              const checkinResponse = await axios.post('/api/attendance/checkin',
+                { code: code },
+                { headers: { Authorization: \`Bearer \${token}\` }}
+              );
+              
+              if (checkinResponse.data.success) {
+                messageDiv.className = 'block mb-4 p-4 rounded-lg bg-green-50 border border-green-200';
+                messageDiv.innerHTML = \`
+                  <div class="flex items-center text-green-700">
+                    <i class="fas fa-check-circle text-2xl mr-3"></i>
+                    <div>
+                      <p class="font-semibold">Check-in Successful!</p>
+                      <p class="text-sm">Your attendance has been recorded.</p>
+                    </div>
+                  </div>
+                \`;
+                document.getElementById('login-checkin-form').style.display = 'none';
+                
+                // Redirect after 3 seconds
+                setTimeout(() => { window.location.href = '/'; }, 3000);
+              } else {
+                throw new Error(checkinResponse.data.error || 'Check-in failed');
+              }
+            } catch (error) {
+              console.error('Check-in error:', error);
+              messageDiv.className = 'block mb-4 p-4 rounded-lg bg-red-50 border border-red-200';
+              messageDiv.innerHTML = \`
+                <div class="flex items-center text-red-700">
+                  <i class="fas fa-exclamation-circle text-2xl mr-3"></i>
+                  <div>
+                    <p class="font-semibold">Check-in Failed</p>
+                    <p class="text-sm">\${error.response?.data?.error || error.message}</p>
+                  </div>
+                </div>
+              \`;
+            }
+          });
+        </script>
     </body>
     </html>
   `)
