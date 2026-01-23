@@ -124,7 +124,7 @@ export interface Progress {
 // Cloudflare bindings
 export type Bindings = {
   DB: D1Database;
-  // R2: R2Bucket; // To be added later for file storage
+  R2: R2Bucket;
 }
 
 // JWT Payload

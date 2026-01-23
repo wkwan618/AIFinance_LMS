@@ -13,12 +13,13 @@
       "database_name": "finance-lms-production",
       "database_id": "local-dev-db"
     }
+  ],
+  // R2 Storage for lecture materials
+  "r2_buckets": [
+    {
+      "binding": "R2",
+      "bucket_name": "finance-lms-materials",
+      "preview_bucket_name": "finance-lms-materials-preview"
+    }
   ]
-  // R2 Storage for lecture materials (to be added later)
-  // "r2_buckets": [
-  //   {
-  //     "binding": "R2",
-  //     "bucket_name": "finance-lms-materials"
-  //   }
-  // ]
 }

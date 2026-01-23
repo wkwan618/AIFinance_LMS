@@ -434,3 +434,72 @@ function handleLogout() {
   document.getElementById('login-screen').classList.remove('hidden');
   showLoginForm();
 }
+
+// Load and display lesson materials
+async function loadLessonMaterials(lessonId) {
+  try {
+    const response = await axios.get(`${API_BASE}/files/lesson/${lessonId}`);
+    
+    if (response.data.success && response.data.data.files.length > 0) {
+      return renderMaterialsSection(response.data.data.files);
+    }
+    return '';
+  } catch (error) {
+    console.error('Load materials error:', error);
+    return '';
+  }
+}
+
+function renderMaterialsSection(files) {
+  if (files.length === 0) return '';
+  
+  let html = `
+    <div class="mt-4 p-4 bg-blue-50 rounded-lg">
+      <h4 class="font-semibold text-gray-800 mb-3 flex items-center">
+        <i class="fas fa-paperclip mr-2 text-blue-600"></i>
+        Course Materials
+      </h4>
+      <div class="space-y-2">
+  `;
+  
+  files.forEach(file => {
+    const fileSizeMB = (file.file_size / (1024 * 1024)).toFixed(2);
+    const fileIcon = getFileMaterialIcon(file.file_type);
+    
+    html += `
+      <div class="flex items-center justify-between p-3 bg-white rounded border hover:shadow-sm transition">
+        <div class="flex items-center gap-3">
+          <i class="fas fa-${fileIcon} text-2xl text-blue-600"></i>
+          <div>
+            <p class="font-medium text-gray-800">${file.file_name}</p>
+            <p class="text-xs text-gray-500">${fileSizeMB} MB</p>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <a href="${API_BASE}/files/view/${file.id}" target="_blank" class="text-blue-600 hover:text-blue-800 px-3 py-1 rounded border border-blue-600 text-sm">
+            <i class="fas fa-eye mr-1"></i>View
+          </a>
+          <a href="${API_BASE}/files/download/${file.id}" class="text-green-600 hover:text-green-800 px-3 py-1 rounded border border-green-600 text-sm">
+            <i class="fas fa-download mr-1"></i>Download
+          </a>
+        </div>
+      </div>
+    `;
+  });
+  
+  html += `
+      </div>
+    </div>
+  `;
+  
+  return html;
+}
+
+function getFileMaterialIcon(fileType) {
+  if (!fileType) return 'file';
+  if (fileType.includes('pdf')) return 'file-pdf';
+  if (fileType.includes('word') || fileType.includes('document')) return 'file-word';
+  if (fileType.includes('excel') || fileType.includes('spreadsheet')) return 'file-excel';
+  if (fileType.includes('powerpoint') || fileType.includes('presentation')) return 'file-powerpoint';
+  return 'file';
+}

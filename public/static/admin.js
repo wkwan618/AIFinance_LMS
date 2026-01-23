@@ -188,6 +188,20 @@ function openLessonModal(lesson = null) {
         <label for="lesson-published" class="text-sm font-medium">Published (visible to students)</label>
       </div>
       
+      ${lesson ? `
+      <div class="border-t pt-4">
+        <div class="flex justify-between items-center mb-2">
+          <h3 class="font-semibold">Attached Files</h3>
+          <button type="button" onclick="openFileUpload(${lesson.id})" class="text-sm text-indigo-600 hover:text-indigo-800">
+            <i class="fas fa-upload mr-1"></i>Upload File
+          </button>
+        </div>
+        <div id="lesson-files-${lesson.id}" class="text-sm text-gray-500">
+          Loading files...
+        </div>
+      </div>
+      ` : ''}
+      
       <div class="flex gap-3 pt-4">
         <button type="submit" class="flex-1 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">
           <i class="fas fa-save mr-2"></i>Save Lesson
@@ -205,6 +219,11 @@ function openLessonModal(lesson = null) {
   };
   
   modal.classList.add('active');
+  
+  // Load files if editing existing lesson
+  if (lesson) {
+    loadLessonFiles(lesson.id);
+  }
 }
 
 async function saveLesson(id = null) {
@@ -863,4 +882,133 @@ function editCohort(cohort) {
 
 function closeModal(modalId) {
   document.getElementById(modalId).classList.remove('active');
+}
+
+// ==================== FILE MANAGEMENT ====================
+
+async function loadLessonFiles(lessonId) {
+  try {
+    const response = await axios.get(`${API_BASE}/admin/files/lesson/${lessonId}`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      renderLessonFiles(lessonId, response.data.data.files);
+    }
+  } catch (error) {
+    console.error('Load files error:', error);
+    document.getElementById(`lesson-files-${lessonId}`).innerHTML = 
+      '<p class="text-red-500">Failed to load files</p>';
+  }
+}
+
+function renderLessonFiles(lessonId, files) {
+  const container = document.getElementById(`lesson-files-${lessonId}`);
+  
+  if (files.length === 0) {
+    container.innerHTML = '<p class="text-gray-500 italic">No files attached yet</p>';
+    return;
+  }
+  
+  let html = '<div class="space-y-2">';
+  files.forEach(file => {
+    const fileSizeMB = (file.file_size / (1024 * 1024)).toFixed(2);
+    const fileIcon = getFileIcon(file.file_type);
+    
+    html += `
+      <div class="flex items-center justify-between p-2 bg-gray-50 rounded">
+        <div class="flex items-center gap-2 flex-1">
+          <i class="fas fa-${fileIcon} text-gray-600"></i>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium truncate">${file.file_name}</p>
+            <p class="text-xs text-gray-500">${fileSizeMB} MB • ${file.is_downloadable ? 'Downloadable' : 'View only'}</p>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="deleteFile(${file.id}, ${lessonId})" class="text-red-600 hover:text-red-800" title="Delete">
+            <i class="fas fa-trash text-sm"></i>
+          </button>
+        </div>
+      </div>
+    `;
+  });
+  html += '</div>';
+  
+  container.innerHTML = html;
+}
+
+function getFileIcon(fileType) {
+  if (!fileType) return 'file';
+  if (fileType.includes('pdf')) return 'file-pdf';
+  if (fileType.includes('word') || fileType.includes('document')) return 'file-word';
+  if (fileType.includes('excel') || fileType.includes('spreadsheet')) return 'file-excel';
+  if (fileType.includes('powerpoint') || fileType.includes('presentation')) return 'file-powerpoint';
+  if (fileType.includes('image')) return 'file-image';
+  if (fileType.includes('video')) return 'file-video';
+  return 'file';
+}
+
+function openFileUpload(lessonId) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.pdf,.ppt,.pptx,.xls,.xlsx,.doc,.docx';
+  input.multiple = false;
+  
+  input.onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    // Check file size (max 50MB)
+    if (file.size > 50 * 1024 * 1024) {
+      alert('File too large. Maximum size is 50MB.');
+      return;
+    }
+    
+    // Show upload progress
+    const container = document.getElementById(`lesson-files-${lessonId}`);
+    container.innerHTML = '<p class="text-blue-600"><i class="fas fa-spinner fa-spin mr-2"></i>Uploading...</p>';
+    
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('lesson_id', lessonId);
+      formData.append('is_downloadable', 'true');
+      
+      const response = await axios.post(`${API_BASE}/admin/files/upload`, formData, {
+        headers: {
+          Authorization: `Bearer ${authToken}`,
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      
+      if (response.data.success) {
+        alert('File uploaded successfully!');
+        loadLessonFiles(lessonId);
+      }
+    } catch (error) {
+      console.error('Upload error:', error);
+      alert('Failed to upload file');
+      loadLessonFiles(lessonId);
+    }
+  };
+  
+  input.click();
+}
+
+async function deleteFile(fileId, lessonId) {
+  if (!confirm('Are you sure you want to delete this file?')) return;
+  
+  try {
+    const response = await axios.delete(`${API_BASE}/admin/files/${fileId}`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      alert('File deleted successfully!');
+      loadLessonFiles(lessonId);
+    }
+  } catch (error) {
+    console.error('Delete file error:', error);
+    alert('Failed to delete file');
+  }
 }

@@ -8,6 +8,8 @@ import auth from './routes/auth'
 import lessons from './routes/lessons'
 import dashboard from './routes/dashboard'
 import admin from './routes/admin'
+import files from './routes/files'
+import download from './routes/download'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -22,6 +24,8 @@ app.route('/api/auth', auth)
 app.route('/api/lessons', lessons)
 app.route('/api/dashboard', dashboard)
 app.route('/api/admin', admin)
+app.route('/api/admin/files', files)
+app.route('/api/files', download)
 
 // Health check
 app.get('/api/health', (c) => {
