@@ -198,17 +198,28 @@ npm run db:migrate:prod
 npm run deploy:prod
 ```
 
-## 🔐 **Demo Accounts**
+## 🔐 **Access Information**
 
-### **Professor Account**
-- **Email**: professor@cityu.edu.hk
-- **Password**: Admin123!
-- **Access**: Full course management, attendance, grading
+### **New Users - Registration (Recommended)**
+Students can self-register at the login page:
+1. Click "Register" tab
+2. Fill in: Full Name, Student ID (optional), Email, Password
+3. Automatically enrolled in active cohort (2024-2025)
 
-### **Student Accounts**
-- **Email**: student1@cityu.edu.hk, student2@cityu.edu.hk, student3@cityu.edu.hk
-- **Password**: Admin123!
-- **Access**: Course content, assignments, progress tracking
+### **Existing Users - Login**
+Use the email and password you registered with.
+
+### **Creating Professor Account**
+For professor access, you need to:
+1. Register a normal account first
+2. Manually update the database to change role to 'professor':
+   ```bash
+   npm run db:console:local
+   # Then run:
+   UPDATE users SET role = 'professor' WHERE email = 'your.email@cityu.edu.hk';
+   ```
+
+**Note**: The authentication system uses SHA-256 hashing. For production, consider implementing bcrypt or using an external auth service like Auth0 or Clerk.
 
 ## 📚 **Course Structure**
 
