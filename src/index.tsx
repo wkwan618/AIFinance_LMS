@@ -7,6 +7,7 @@ import type { Bindings } from './types'
 import auth from './routes/auth'
 import lessons from './routes/lessons'
 import dashboard from './routes/dashboard'
+import admin from './routes/admin'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -20,6 +21,7 @@ app.use('/static/*', serveStatic({ root: './public' }))
 app.route('/api/auth', auth)
 app.route('/api/lessons', lessons)
 app.route('/api/dashboard', dashboard)
+app.route('/api/admin', admin)
 
 // Health check
 app.get('/api/health', (c) => {
@@ -28,6 +30,111 @@ app.get('/api/health', (c) => {
     message: 'Finance Course LMS API is running',
     timestamp: new Date().toISOString()
   })
+})
+
+// Admin page
+app.get('/admin', (c) => {
+  return c.html(`
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Admin Panel - Finance Course LMS</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+        <style>
+          .tab-active { border-bottom: 2px solid #4f46e5; color: #4f46e5; }
+          .modal { display: none; }
+          .modal.active { display: flex; }
+        </style>
+    </head>
+    <body class="bg-gray-50">
+        <nav class="bg-indigo-600 text-white shadow-lg">
+            <div class="max-w-7xl mx-auto px-4 py-4">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center space-x-4">
+                        <i class="fas fa-cog text-2xl"></i>
+                        <h1 class="text-xl font-bold">Professor Admin Panel</h1>
+                    </div>
+                    <div class="flex items-center space-x-6">
+                        <a href="/" class="hover:text-indigo-200"><i class="fas fa-home mr-1"></i>Back to Dashboard</a>
+                        <button id="admin-logout-btn" class="hover:text-red-200">
+                            <i class="fas fa-sign-out-alt mr-1"></i>Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </nav>
+        
+        <div class="max-w-7xl mx-auto px-4 py-8">
+            <!-- Tabs -->
+            <div class="bg-white rounded-lg shadow mb-6">
+                <div class="flex border-b">
+                    <button class="tab-btn flex-1 py-4 font-semibold tab-active" data-tab="lessons">
+                        <i class="fas fa-book mr-2"></i>Lessons
+                    </button>
+                    <button class="tab-btn flex-1 py-4 font-semibold" data-tab="assignments">
+                        <i class="fas fa-clipboard-list mr-2"></i>Assignments
+                    </button>
+                    <button class="tab-btn flex-1 py-4 font-semibold" data-tab="students">
+                        <i class="fas fa-users mr-2"></i>Students
+                    </button>
+                    <button class="tab-btn flex-1 py-4 font-semibold" data-tab="cohorts">
+                        <i class="fas fa-calendar-alt mr-2"></i>Cohorts
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Content Panels -->
+            <div id="lessons-panel" class="tab-content"></div>
+            <div id="assignments-panel" class="tab-content hidden"></div>
+            <div id="students-panel" class="tab-content hidden"></div>
+            <div id="cohorts-panel" class="tab-content hidden"></div>
+        </div>
+        
+        <!-- Modals -->
+        <div id="lesson-modal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+            <div class="bg-white rounded-lg p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold" id="lesson-modal-title">Add/Edit Lesson</h2>
+                    <button onclick="closeModal('lesson-modal')" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+                <form id="lesson-form"></form>
+            </div>
+        </div>
+        
+        <div id="assignment-modal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+            <div class="bg-white rounded-lg p-6 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold" id="assignment-modal-title">Add/Edit Assignment</h2>
+                    <button onclick="closeModal('assignment-modal')" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+                <form id="assignment-form"></form>
+            </div>
+        </div>
+        
+        <div id="student-modal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+            <div class="bg-white rounded-lg p-6 max-w-2xl w-full mx-4">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold" id="student-modal-title">Add/Edit Student</h2>
+                    <button onclick="closeModal('student-modal')" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+                <form id="student-form"></form>
+            </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+        <script src="/static/admin.js"></script>
+    </body>
+    </html>
+  `)
 })
 
 // Main page

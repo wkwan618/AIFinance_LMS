@@ -288,8 +288,15 @@ function renderStudentDashboard(data) {
 function renderProfessorDashboard(data) {
   const html = `
     <div class="mb-8">
-      <h2 class="text-3xl font-bold text-gray-800 mb-2">Professor Dashboard</h2>
-      <p class="text-gray-600">Active Cohort: ${data.activeCohort?.name || 'None'}</p>
+      <div class="flex justify-between items-center">
+        <div>
+          <h2 class="text-3xl font-bold text-gray-800 mb-2">Professor Dashboard</h2>
+          <p class="text-gray-600">Active Cohort: ${data.activeCohort?.name || 'None'}</p>
+        </div>
+        <a href="/admin" class="bg-indigo-600 text-white px-6 py-3 rounded-lg hover:bg-indigo-700 shadow-lg">
+          <i class="fas fa-cog mr-2"></i>Admin Panel
+        </a>
+      </div>
     </div>
     
     <!-- Stats Cards -->
