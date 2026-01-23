@@ -1,0 +1,429 @@
+// Finance Course LMS Frontend JavaScript
+
+const API_BASE = '/api';
+let currentUser = null;
+let authToken = null;
+
+// Initialize app
+document.addEventListener('DOMContentLoaded', () => {
+  // Check if user is already logged in
+  authToken = localStorage.getItem('authToken');
+  if (authToken) {
+    validateToken();
+  }
+  
+  // Tab switching
+  document.getElementById('login-tab')?.addEventListener('click', () => {
+    showLoginForm();
+  });
+  
+  document.getElementById('register-tab')?.addEventListener('click', () => {
+    showRegisterForm();
+  });
+  
+  // Form submissions
+  document.getElementById('login-form')?.addEventListener('submit', handleLogin);
+  document.getElementById('register-form')?.addEventListener('submit', handleRegister);
+  document.getElementById('logout-btn')?.addEventListener('click', handleLogout);
+});
+
+// Show login form
+function showLoginForm() {
+  document.getElementById('login-form').classList.remove('hidden');
+  document.getElementById('register-form').classList.add('hidden');
+  document.getElementById('login-tab').classList.add('text-indigo-600', 'border-b-2', 'border-indigo-600');
+  document.getElementById('login-tab').classList.remove('text-gray-500');
+  document.getElementById('register-tab').classList.remove('text-indigo-600', 'border-b-2', 'border-indigo-600');
+  document.getElementById('register-tab').classList.add('text-gray-500');
+}
+
+// Show register form
+function showRegisterForm() {
+  document.getElementById('register-form').classList.remove('hidden');
+  document.getElementById('login-form').classList.add('hidden');
+  document.getElementById('register-tab').classList.add('text-indigo-600', 'border-b-2', 'border-indigo-600');
+  document.getElementById('register-tab').classList.remove('text-gray-500');
+  document.getElementById('login-tab').classList.remove('text-indigo-600', 'border-b-2', 'border-indigo-600');
+  document.getElementById('login-tab').classList.add('text-gray-500');
+}
+
+// Handle login
+async function handleLogin(e) {
+  e.preventDefault();
+  
+  const email = document.getElementById('login-email').value;
+  const password = document.getElementById('login-password').value;
+  const errorDiv = document.getElementById('login-error');
+  
+  try {
+    const response = await axios.post(`${API_BASE}/auth/login`, {
+      email,
+      password
+    });
+    
+    if (response.data.success) {
+      authToken = response.data.data.token;
+      currentUser = response.data.data.user;
+      localStorage.setItem('authToken', authToken);
+      localStorage.setItem('currentUser', JSON.stringify(currentUser));
+      
+      showDashboard();
+    } else {
+      errorDiv.textContent = response.data.error || 'Login failed';
+      errorDiv.classList.remove('hidden');
+    }
+  } catch (error) {
+    console.error('Login error:', error);
+    errorDiv.textContent = error.response?.data?.error || 'Login failed. Please try again.';
+    errorDiv.classList.remove('hidden');
+  }
+}
+
+// Handle register
+async function handleRegister(e) {
+  e.preventDefault();
+  
+  const fullName = document.getElementById('register-name').value;
+  const studentId = document.getElementById('register-student-id').value;
+  const email = document.getElementById('register-email').value;
+  const password = document.getElementById('register-password').value;
+  const errorDiv = document.getElementById('register-error');
+  
+  try {
+    const response = await axios.post(`${API_BASE}/auth/register`, {
+      email,
+      password,
+      fullName,
+      studentId: studentId || null
+    });
+    
+    if (response.data.success) {
+      authToken = response.data.data.token;
+      currentUser = response.data.data.user;
+      localStorage.setItem('authToken', authToken);
+      localStorage.setItem('currentUser', JSON.stringify(currentUser));
+      
+      showDashboard();
+    } else {
+      errorDiv.textContent = response.data.error || 'Registration failed';
+      errorDiv.classList.remove('hidden');
+    }
+  } catch (error) {
+    console.error('Registration error:', error);
+    errorDiv.textContent = error.response?.data?.error || 'Registration failed. Please try again.';
+    errorDiv.classList.remove('hidden');
+  }
+}
+
+// Validate token
+async function validateToken() {
+  try {
+    const storedUser = localStorage.getItem('currentUser');
+    if (storedUser) {
+      currentUser = JSON.parse(storedUser);
+      showDashboard();
+    }
+  } catch (error) {
+    console.error('Token validation error:', error);
+    handleLogout();
+  }
+}
+
+// Show dashboard
+async function showDashboard() {
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('dashboard-screen').classList.remove('hidden');
+  document.getElementById('user-name').textContent = currentUser.fullName;
+  
+  // Load dashboard based on role
+  if (currentUser.role === 'student') {
+    await loadStudentDashboard();
+  } else if (currentUser.role === 'professor' || currentUser.role === 'admin') {
+    await loadProfessorDashboard();
+  }
+}
+
+// Load student dashboard
+async function loadStudentDashboard() {
+  try {
+    const response = await axios.get(`${API_BASE}/dashboard/student/${currentUser.id}`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      const data = response.data.data;
+      renderStudentDashboard(data);
+    }
+  } catch (error) {
+    console.error('Load student dashboard error:', error);
+    document.getElementById('dashboard-content').innerHTML = `
+      <div class="text-center py-12">
+        <i class="fas fa-exclamation-circle text-4xl text-red-600"></i>
+        <p class="mt-4 text-gray-600">Failed to load dashboard</p>
+      </div>
+    `;
+  }
+}
+
+// Load professor dashboard
+async function loadProfessorDashboard() {
+  try {
+    const response = await axios.get(`${API_BASE}/dashboard/professor/${currentUser.id}`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      const data = response.data.data;
+      renderProfessorDashboard(data);
+    }
+  } catch (error) {
+    console.error('Load professor dashboard error:', error);
+    document.getElementById('dashboard-content').innerHTML = `
+      <div class="text-center py-12">
+        <i class="fas fa-exclamation-circle text-4xl text-red-600"></i>
+        <p class="mt-4 text-gray-600">Failed to load dashboard</p>
+      </div>
+    `;
+  }
+}
+
+// Render student dashboard
+function renderStudentDashboard(data) {
+  const progressPercent = data.totalLessons > 0 
+    ? Math.round((data.completedLessons / data.totalLessons) * 100) 
+    : 0;
+  
+  const html = `
+    <div class="mb-8">
+      <h2 class="text-3xl font-bold text-gray-800 mb-2">Welcome back, ${data.user.full_name}!</h2>
+      <p class="text-gray-600">Student ID: ${data.user.student_id || 'N/A'} | Cohort: ${data.cohort?.name || 'Not enrolled'}</p>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+      <div class="bg-white rounded-lg shadow p-6 card-hover">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-600">Progress</p>
+            <p class="text-3xl font-bold text-indigo-600">${progressPercent}%</p>
+            <p class="text-xs text-gray-500 mt-1">${data.completedLessons}/${data.totalLessons} lessons</p>
+          </div>
+          <i class="fas fa-chart-line text-3xl text-indigo-200"></i>
+        </div>
+      </div>
+      
+      <div class="bg-white rounded-lg shadow p-6 card-hover">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-600">Attendance</p>
+            <p class="text-3xl font-bold text-green-600">${data.attendanceRate}%</p>
+            <p class="text-xs text-gray-500 mt-1">Average rate</p>
+          </div>
+          <i class="fas fa-user-check text-3xl text-green-200"></i>
+        </div>
+      </div>
+      
+      <div class="bg-white rounded-lg shadow p-6 card-hover">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-600">Assignments</p>
+            <p class="text-3xl font-bold text-orange-600">${data.upcomingAssignments.length}</p>
+            <p class="text-xs text-gray-500 mt-1">Upcoming</p>
+          </div>
+          <i class="fas fa-clipboard-list text-3xl text-orange-200"></i>
+        </div>
+      </div>
+      
+      <div class="bg-white rounded-lg shadow p-6 card-hover">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-600">Feedback</p>
+            <p class="text-3xl font-bold text-purple-600">${data.recentFeedback.length}</p>
+            <p class="text-xs text-gray-500 mt-1">Recent messages</p>
+          </div>
+          <i class="fas fa-comments text-3xl text-purple-200"></i>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Main Content -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <!-- Lessons -->
+      <div class="lg:col-span-2 bg-white rounded-lg shadow p-6">
+        <h3 class="text-xl font-bold text-gray-800 mb-4">
+          <i class="fas fa-book mr-2 text-indigo-600"></i>Course Lessons
+        </h3>
+        <div id="lessons-list">
+          <button onclick="loadLessons()" class="w-full bg-indigo-50 text-indigo-600 py-3 rounded-lg hover:bg-indigo-100 transition">
+            <i class="fas fa-list mr-2"></i>View All ${data.totalLessons} Lessons
+          </button>
+        </div>
+      </div>
+      
+      <!-- Upcoming Assignments -->
+      <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="text-xl font-bold text-gray-800 mb-4">
+          <i class="fas fa-tasks mr-2 text-orange-600"></i>Upcoming Assignments
+        </h3>
+        ${data.upcomingAssignments.length > 0 ? 
+          data.upcomingAssignments.map(a => `
+            <div class="mb-4 p-4 bg-gray-50 rounded-lg">
+              <h4 class="font-semibold text-gray-800">${a.title}</h4>
+              <p class="text-sm text-gray-600 mt-1">${a.type.toUpperCase()}</p>
+              <p class="text-xs text-gray-500 mt-2">
+                <i class="fas fa-calendar mr-1"></i>Due: ${new Date(a.due_date).toLocaleDateString()}
+              </p>
+            </div>
+          `).join('') 
+          : '<p class="text-gray-500 text-center py-4">No upcoming assignments</p>'
+        }
+      </div>
+    </div>
+  `;
+  
+  document.getElementById('dashboard-content').innerHTML = html;
+}
+
+// Render professor dashboard
+function renderProfessorDashboard(data) {
+  const html = `
+    <div class="mb-8">
+      <h2 class="text-3xl font-bold text-gray-800 mb-2">Professor Dashboard</h2>
+      <p class="text-gray-600">Active Cohort: ${data.activeCohort?.name || 'None'}</p>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+      <div class="bg-white rounded-lg shadow p-6 card-hover">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-600">Students</p>
+            <p class="text-3xl font-bold text-blue-600">${data.totalStudents}</p>
+            <p class="text-xs text-gray-500 mt-1">Enrolled</p>
+          </div>
+          <i class="fas fa-users text-3xl text-blue-200"></i>
+        </div>
+      </div>
+      
+      <div class="bg-white rounded-lg shadow p-6 card-hover">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-600">Avg Attendance</p>
+            <p class="text-3xl font-bold text-green-600">${data.averageAttendance}%</p>
+            <p class="text-xs text-gray-500 mt-1">Class average</p>
+          </div>
+          <i class="fas fa-user-check text-3xl text-green-200"></i>
+        </div>
+      </div>
+      
+      <div class="bg-white rounded-lg shadow p-6 card-hover">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-600">Lessons</p>
+            <p class="text-3xl font-bold text-indigo-600">${data.totalLessons}</p>
+            <p class="text-xs text-gray-500 mt-1">Total in course</p>
+          </div>
+          <i class="fas fa-book text-3xl text-indigo-200"></i>
+        </div>
+      </div>
+      
+      <div class="bg-white rounded-lg shadow p-6 card-hover">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-600">Pending</p>
+            <p class="text-3xl font-bold text-orange-600">${data.pendingSubmissions}</p>
+            <p class="text-xs text-gray-500 mt-1">To grade</p>
+          </div>
+          <i class="fas fa-clipboard-check text-3xl text-orange-200"></i>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <button class="bg-white rounded-lg shadow p-6 card-hover text-left">
+        <i class="fas fa-user-check text-3xl text-blue-600 mb-3"></i>
+        <h3 class="font-bold text-gray-800">Take Attendance</h3>
+        <p class="text-sm text-gray-600 mt-1">Record student attendance</p>
+      </button>
+      
+      <button class="bg-white rounded-lg shadow p-6 card-hover text-left">
+        <i class="fas fa-file-alt text-3xl text-green-600 mb-3"></i>
+        <h3 class="font-bold text-gray-800">Create Assignment</h3>
+        <p class="text-sm text-gray-600 mt-1">Add new lab or exercise</p>
+      </button>
+      
+      <button class="bg-white rounded-lg shadow p-6 card-hover text-left">
+        <i class="fas fa-users text-3xl text-purple-600 mb-3"></i>
+        <h3 class="font-bold text-gray-800">Manage Students</h3>
+        <p class="text-sm text-gray-600 mt-1">View and manage enrollments</p>
+      </button>
+    </div>
+    
+    <!-- Recent Activity -->
+    <div class="bg-white rounded-lg shadow p-6">
+      <h3 class="text-xl font-bold text-gray-800 mb-4">
+        <i class="fas fa-history mr-2 text-gray-600"></i>Recent Activity
+      </h3>
+      ${data.recentActivity.length > 0 ?
+        data.recentActivity.slice(0, 5).map(activity => `
+          <div class="border-b border-gray-200 py-3 last:border-b-0">
+            <p class="text-gray-800">${activity.student_name} submitted <strong>${activity.title}</strong></p>
+            <p class="text-xs text-gray-500 mt-1">${new Date(activity.timestamp).toLocaleString()}</p>
+          </div>
+        `).join('')
+        : '<p class="text-gray-500 text-center py-4">No recent activity</p>'
+      }
+    </div>
+  `;
+  
+  document.getElementById('dashboard-content').innerHTML = html;
+}
+
+// Load lessons
+async function loadLessons() {
+  try {
+    const response = await axios.get(`${API_BASE}/lessons`);
+    
+    if (response.data.success) {
+      const lessons = response.data.data.lessons;
+      renderLessonsList(lessons);
+    }
+  } catch (error) {
+    console.error('Load lessons error:', error);
+  }
+}
+
+// Render lessons list
+function renderLessonsList(lessons) {
+  const html = lessons.map(lesson => `
+    <div class="border-b border-gray-200 py-4 last:border-b-0 hover:bg-gray-50 transition">
+      <div class="flex justify-between items-start">
+        <div class="flex-1">
+          <h4 class="font-semibold text-gray-800">Lesson ${lesson.lesson_number}: ${lesson.title}</h4>
+          <p class="text-sm text-gray-600 mt-1">${lesson.description || 'No description'}</p>
+          <span class="inline-block mt-2 px-3 py-1 bg-indigo-100 text-indigo-700 text-xs rounded-full">
+            ${lesson.module}
+          </span>
+        </div>
+        <button class="ml-4 text-indigo-600 hover:text-indigo-800">
+          <i class="fas fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  `).join('');
+  
+  document.getElementById('lessons-list').innerHTML = html;
+}
+
+// Handle logout
+function handleLogout() {
+  localStorage.removeItem('authToken');
+  localStorage.removeItem('currentUser');
+  authToken = null;
+  currentUser = null;
+  
+  document.getElementById('dashboard-screen').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+  showLoginForm();
+}
