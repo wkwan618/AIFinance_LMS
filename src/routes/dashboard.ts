@@ -1,7 +1,5 @@
-// Dashboard routes for Finance Course LMS
-
 import { Hono } from 'hono';
-import type { Bindings, ApiResponse, StudentDashboard, ProfessorDashboard } from '../types';
+import type { ApiResponse, StudentDashboard, ProfessorDashboard } from '../types';
 import {
   getUserById,
   getStudentEnrollment,
@@ -13,18 +11,15 @@ import {
   getCohortStats,
   getActiveCohorts
 } from '../utils/db';
+import { query, queryOne } from '../utils/pg';
 
-const dashboard = new Hono<{ Bindings: Bindings }>();
+const dashboard = new Hono();
 
-/**
- * GET /api/dashboard/student
- * Get student dashboard data
- */
 dashboard.get('/student/:userId', async (c) => {
   try {
     const userId = parseInt(c.req.param('userId'));
     
-    const user = await getUserById(c.env.DB, userId);
+    const user = await getUserById(userId);
     if (!user || user.role !== 'student') {
       return c.json<ApiResponse>({ 
         success: false, 
@@ -32,34 +27,28 @@ dashboard.get('/student/:userId', async (c) => {
       }, 404);
     }
     
-    // Get enrollment info
-    const enrollment = await getStudentEnrollment(c.env.DB, userId);
-    const cohort = enrollment ? await getCohortById(c.env.DB, enrollment.cohort_id) : null;
+    const enrollment = await getStudentEnrollment(userId);
+    const cohort = enrollment ? await getCohortById(enrollment.cohort_id) : null;
     
-    // Get all lessons
-    const allLessons = await getPublishedLessons(c.env.DB);
+    const allLessons = await getPublishedLessons();
     
-    // Get progress
-    const progress = await getStudentProgress(c.env.DB, userId);
+    const progress = await getStudentProgress(userId);
     
-    // Get attendance rate
-    const attendanceRate = cohort ? await getStudentAttendanceRate(c.env.DB, userId, cohort.id) : 0;
+    const attendanceRate = cohort ? await getStudentAttendanceRate(userId, cohort.id) : 0;
     
-    // Get upcoming assignments
-    const assignments = cohort ? await getAssignmentsByCohort(c.env.DB, cohort.id) : [];
+    const assignments = cohort ? await getAssignmentsByCohort(cohort.id) : [];
     const upcomingAssignments = assignments.filter(a => 
       a.due_date && new Date(a.due_date) > new Date()
     ).slice(0, 5);
     
-    // Get recent feedback
-    const recentFeedback = await c.env.DB.prepare(`
+    const recentFeedback = await query(`
       SELECT f.*, u.full_name as from_user_name
       FROM feedback f
       JOIN users u ON f.from_user_id = u.id
-      WHERE f.to_user_id = ?
+      WHERE f.to_user_id = $1
       ORDER BY f.created_at DESC
       LIMIT 5
-    `).bind(userId).all();
+    `, [userId]);
     
     const dashboardData: StudentDashboard = {
       user: {
@@ -72,14 +61,14 @@ dashboard.get('/student/:userId', async (c) => {
         created_at: user.created_at,
         last_login: user.last_login,
         is_active: user.is_active,
-        password_hash: '' // Don't send password hash
+        password_hash: ''
       },
       cohort,
       totalLessons: allLessons.length,
       completedLessons: progress.completed,
       attendanceRate,
       upcomingAssignments,
-      recentFeedback: recentFeedback.results || []
+      recentFeedback: recentFeedback || []
     };
     
     return c.json<ApiResponse>({
@@ -95,15 +84,11 @@ dashboard.get('/student/:userId', async (c) => {
   }
 });
 
-/**
- * GET /api/dashboard/professor
- * Get professor dashboard data
- */
 dashboard.get('/professor/:userId', async (c) => {
   try {
     const userId = parseInt(c.req.param('userId'));
     
-    const user = await getUserById(c.env.DB, userId);
+    const user = await getUserById(userId);
     if (!user || (user.role !== 'professor' && user.role !== 'admin')) {
       return c.json<ApiResponse>({ 
         success: false, 
@@ -111,26 +96,21 @@ dashboard.get('/professor/:userId', async (c) => {
       }, 404);
     }
     
-    // Get active cohort
-    const cohorts = await getActiveCohorts(c.env.DB);
+    const cohorts = await getActiveCohorts();
     const activeCohort = cohorts[0] || null;
     
-    // Get cohort stats
-    const stats = activeCohort ? await getCohortStats(c.env.DB, activeCohort.id) : { totalStudents: 0, averageAttendance: 0 };
+    const stats = activeCohort ? await getCohortStats(activeCohort.id) : { totalStudents: 0, averageAttendance: 0 };
     
-    // Get total lessons
-    const allLessons = await getPublishedLessons(c.env.DB);
+    const allLessons = await getPublishedLessons();
     
-    // Get pending submissions
-    const pendingSubmissions = activeCohort ? await c.env.DB.prepare(`
-      SELECT COUNT(*) as count
+    const pendingSubmissions = activeCohort ? await queryOne<{ count: string }>(`
+      SELECT COUNT(*)::text as count
       FROM submissions s
       JOIN assignments a ON s.assignment_id = a.id
-      WHERE a.cohort_id = ? AND s.status = 'submitted' AND s.grade IS NULL
-    `).bind(activeCohort.id).first<{ count: number }>() : null;
+      WHERE a.cohort_id = $1 AND s.status = 'submitted' AND s.grade IS NULL
+    `, [activeCohort.id]) : null;
     
-    // Get recent activity
-    const recentActivity = activeCohort ? await c.env.DB.prepare(`
+    const recentActivity = activeCohort ? await query(`
       SELECT 
         'submission' as type,
         s.id,
@@ -140,10 +120,10 @@ dashboard.get('/professor/:userId', async (c) => {
       FROM submissions s
       JOIN users u ON s.student_id = u.id
       JOIN assignments a ON s.assignment_id = a.id
-      WHERE a.cohort_id = ?
+      WHERE a.cohort_id = $1
       ORDER BY s.submitted_at DESC
       LIMIT 10
-    `).bind(activeCohort.id).all() : null;
+    `, [activeCohort.id]) : null;
     
     const dashboardData: ProfessorDashboard = {
       user: {
@@ -161,10 +141,10 @@ dashboard.get('/professor/:userId', async (c) => {
       activeCohort,
       totalStudents: stats.totalStudents,
       averageAttendance: stats.averageAttendance,
-      lessonsCompleted: 0, // This would need more complex calculation
+      lessonsCompleted: 0,
       totalLessons: allLessons.length,
-      pendingSubmissions: pendingSubmissions?.count || 0,
-      recentActivity: recentActivity?.results || []
+      pendingSubmissions: parseInt(pendingSubmissions?.count || '0'),
+      recentActivity: recentActivity || []
     };
     
     return c.json<ApiResponse>({

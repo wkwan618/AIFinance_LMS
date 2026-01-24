@@ -1,21 +1,14 @@
-// Lessons routes for Finance Course LMS
-
 import { Hono } from 'hono';
-import type { Bindings, ApiResponse } from '../types';
+import type { ApiResponse } from '../types';
 import { getPublishedLessons, getLessonById } from '../utils/db';
-import type { AuthContext } from '../middleware/auth';
+import { query } from '../utils/pg';
 
-const lessons = new Hono<{ Bindings: Bindings }>();
+const lessons = new Hono();
 
-/**
- * GET /api/lessons
- * Get all published lessons
- */
 lessons.get('/', async (c) => {
   try {
-    const allLessons = await getPublishedLessons(c.env.DB);
+    const allLessons = await getPublishedLessons();
     
-    // Group by module
     const groupedLessons = allLessons.reduce((acc, lesson) => {
       const module = lesson.module || 'Other';
       if (!acc[module]) {
@@ -42,10 +35,6 @@ lessons.get('/', async (c) => {
   }
 });
 
-/**
- * GET /api/lessons/:id
- * Get specific lesson by ID
- */
 lessons.get('/:id', async (c) => {
   try {
     const id = parseInt(c.req.param('id'));
@@ -57,7 +46,7 @@ lessons.get('/:id', async (c) => {
       }, 400);
     }
     
-    const lesson = await getLessonById(c.env.DB, id);
+    const lesson = await getLessonById(id);
     
     if (!lesson) {
       return c.json<ApiResponse>({ 
@@ -66,16 +55,16 @@ lessons.get('/:id', async (c) => {
       }, 404);
     }
     
-    // Get lesson materials
-    const materials = await c.env.DB.prepare(
-      'SELECT * FROM lesson_materials WHERE lesson_id = ?'
-    ).bind(id).all();
+    const materials = await query(
+      'SELECT * FROM lesson_materials WHERE lesson_id = $1',
+      [id]
+    );
     
     return c.json<ApiResponse>({
       success: true,
       data: {
         lesson,
-        materials: materials.results || []
+        materials: materials || []
       }
     });
   } catch (error) {
@@ -87,18 +76,8 @@ lessons.get('/:id', async (c) => {
   }
 });
 
-/**
- * POST /api/lessons/:id/progress
- * Update student progress for a lesson
- */
 lessons.post('/:id/progress', async (c) => {
   try {
-    const lessonId = parseInt(c.req.param('id'));
-    const { status } = await c.req.json();
-    
-    // This would use user from auth middleware
-    // For now, we'll return a placeholder
-    
     return c.json<ApiResponse>({
       success: true,
       message: 'Progress updated'

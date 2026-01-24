@@ -1,31 +1,23 @@
-// Admin routes for professor (lesson, assignment, student management)
-
 import { Hono } from 'hono';
-import type { Bindings, ApiResponse, Lesson, Assignment } from '../types';
+import type { ApiResponse, Lesson, Assignment } from '../types';
 import { requireAuth, requireProfessor } from '../middleware/auth';
 import type { AuthContext } from '../middleware/auth';
+import { query, queryOne, execute } from '../utils/pg';
 
-const admin = new Hono<{ Bindings: Bindings }>();
+const admin = new Hono();
 
-// Apply authentication first, then professor requirement
 admin.use('/*', requireAuth);
 admin.use('/*', requireProfessor);
 
-// ==================== LESSON MANAGEMENT ====================
-
-/**
- * GET /api/admin/lessons
- * Get all lessons (including unpublished)
- */
 admin.get('/lessons', async (c: AuthContext) => {
   try {
-    const result = await c.env.DB.prepare(
+    const lessons = await query<Lesson>(
       'SELECT * FROM lessons ORDER BY order_index, lesson_number'
-    ).all<Lesson>();
+    );
     
     return c.json<ApiResponse>({
       success: true,
-      data: { lessons: result.results || [] }
+      data: { lessons: lessons || [] }
     });
   } catch (error) {
     console.error('Get lessons error:', error);
@@ -33,10 +25,6 @@ admin.get('/lessons', async (c: AuthContext) => {
   }
 });
 
-/**
- * POST /api/admin/lessons
- * Create new lesson
- */
 admin.post('/lessons', async (c: AuthContext) => {
   try {
     const { lesson_number, title, description, content_html, module, order_index, is_published } = await c.req.json();
@@ -45,14 +33,14 @@ admin.post('/lessons', async (c: AuthContext) => {
       return c.json<ApiResponse>({ success: false, error: 'Lesson number and title are required' }, 400);
     }
     
-    const result = await c.env.DB.prepare(`
+    const result = await execute(`
       INSERT INTO lessons (lesson_number, title, description, content_html, module, order_index, is_published)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).bind(lesson_number, title, description || null, content_html || null, module || null, order_index || null, is_published ? 1 : 0).run();
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `, [lesson_number, title, description || null, content_html || null, module || null, order_index || null, is_published ? true : false]);
     
     return c.json<ApiResponse>({
       success: true,
-      data: { id: result.meta.last_row_id },
+      data: { id: result.insertedId },
       message: 'Lesson created successfully'
     });
   } catch (error) {
@@ -61,21 +49,17 @@ admin.post('/lessons', async (c: AuthContext) => {
   }
 });
 
-/**
- * PUT /api/admin/lessons/:id
- * Update lesson
- */
 admin.put('/lessons/:id', async (c: AuthContext) => {
   try {
     const id = parseInt(c.req.param('id'));
     const { lesson_number, title, description, content_html, module, order_index, is_published } = await c.req.json();
     
-    await c.env.DB.prepare(`
+    await execute(`
       UPDATE lessons 
-      SET lesson_number = ?, title = ?, description = ?, content_html = ?, 
-          module = ?, order_index = ?, is_published = ?, updated_at = DATETIME('now')
-      WHERE id = ?
-    `).bind(lesson_number, title, description, content_html, module, order_index, is_published ? 1 : 0, id).run();
+      SET lesson_number = $1, title = $2, description = $3, content_html = $4, 
+          module = $5, order_index = $6, is_published = $7, updated_at = NOW()
+      WHERE id = $8
+    `, [lesson_number, title, description, content_html, module, order_index, is_published ? true : false, id]);
     
     return c.json<ApiResponse>({
       success: true,
@@ -87,15 +71,11 @@ admin.put('/lessons/:id', async (c: AuthContext) => {
   }
 });
 
-/**
- * DELETE /api/admin/lessons/:id
- * Delete lesson
- */
 admin.delete('/lessons/:id', async (c: AuthContext) => {
   try {
     const id = parseInt(c.req.param('id'));
     
-    await c.env.DB.prepare('DELETE FROM lessons WHERE id = ?').bind(id).run();
+    await execute('DELETE FROM lessons WHERE id = $1', [id]);
     
     return c.json<ApiResponse>({
       success: true,
@@ -107,25 +87,19 @@ admin.delete('/lessons/:id', async (c: AuthContext) => {
   }
 });
 
-// ==================== ASSIGNMENT MANAGEMENT ====================
-
-/**
- * GET /api/admin/assignments
- * Get all assignments
- */
 admin.get('/assignments', async (c: AuthContext) => {
   try {
-    const result = await c.env.DB.prepare(`
+    const assignments = await query(`
       SELECT a.*, l.title as lesson_title, c.name as cohort_name
       FROM assignments a
       LEFT JOIN lessons l ON a.lesson_id = l.id
       LEFT JOIN cohorts c ON a.cohort_id = c.id
       ORDER BY a.created_at DESC
-    `).all();
+    `);
     
     return c.json<ApiResponse>({
       success: true,
-      data: { assignments: result.results || [] }
+      data: { assignments: assignments || [] }
     });
   } catch (error) {
     console.error('Get assignments error:', error);
@@ -133,10 +107,6 @@ admin.get('/assignments', async (c: AuthContext) => {
   }
 });
 
-/**
- * POST /api/admin/assignments
- * Create new assignment
- */
 admin.post('/assignments', async (c: AuthContext) => {
   try {
     const { cohort_id, lesson_id, title, description, type, due_date, total_points } = await c.req.json();
@@ -146,14 +116,14 @@ admin.post('/assignments', async (c: AuthContext) => {
       return c.json<ApiResponse>({ success: false, error: 'Cohort, title, and type are required' }, 400);
     }
     
-    const result = await c.env.DB.prepare(`
+    const result = await execute(`
       INSERT INTO assignments (cohort_id, lesson_id, title, description, type, due_date, total_points, created_by)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `).bind(cohort_id, lesson_id || null, title, description || null, type, due_date || null, total_points || 100, user.userId).run();
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    `, [cohort_id, lesson_id || null, title, description || null, type, due_date || null, total_points || 100, user.userId]);
     
     return c.json<ApiResponse>({
       success: true,
-      data: { id: result.meta.last_row_id },
+      data: { id: result.insertedId },
       message: 'Assignment created successfully'
     });
   } catch (error) {
@@ -162,21 +132,17 @@ admin.post('/assignments', async (c: AuthContext) => {
   }
 });
 
-/**
- * PUT /api/admin/assignments/:id
- * Update assignment
- */
 admin.put('/assignments/:id', async (c: AuthContext) => {
   try {
     const id = parseInt(c.req.param('id'));
     const { cohort_id, lesson_id, title, description, type, due_date, total_points } = await c.req.json();
     
-    await c.env.DB.prepare(`
+    await execute(`
       UPDATE assignments 
-      SET cohort_id = ?, lesson_id = ?, title = ?, description = ?, type = ?, 
-          due_date = ?, total_points = ?, updated_at = DATETIME('now')
-      WHERE id = ?
-    `).bind(cohort_id, lesson_id, title, description, type, due_date, total_points, id).run();
+      SET cohort_id = $1, lesson_id = $2, title = $3, description = $4, type = $5, 
+          due_date = $6, total_points = $7, updated_at = NOW()
+      WHERE id = $8
+    `, [cohort_id, lesson_id, title, description, type, due_date, total_points, id]);
     
     return c.json<ApiResponse>({
       success: true,
@@ -188,15 +154,11 @@ admin.put('/assignments/:id', async (c: AuthContext) => {
   }
 });
 
-/**
- * DELETE /api/admin/assignments/:id
- * Delete assignment
- */
 admin.delete('/assignments/:id', async (c: AuthContext) => {
   try {
     const id = parseInt(c.req.param('id'));
     
-    await c.env.DB.prepare('DELETE FROM assignments WHERE id = ?').bind(id).run();
+    await execute('DELETE FROM assignments WHERE id = $1', [id]);
     
     return c.json<ApiResponse>({
       success: true,
@@ -208,15 +170,9 @@ admin.delete('/assignments/:id', async (c: AuthContext) => {
   }
 });
 
-// ==================== STUDENT MANAGEMENT ====================
-
-/**
- * GET /api/admin/students
- * Get all students with enrollment info
- */
 admin.get('/students', async (c: AuthContext) => {
   try {
-    const result = await c.env.DB.prepare(`
+    const students = await query(`
       SELECT 
         u.*,
         e.cohort_id,
@@ -228,11 +184,11 @@ admin.get('/students', async (c: AuthContext) => {
       LEFT JOIN cohorts c ON e.cohort_id = c.id
       WHERE u.role = 'student'
       ORDER BY u.full_name
-    `).all();
+    `);
     
     return c.json<ApiResponse>({
       success: true,
-      data: { students: result.results || [] }
+      data: { students: students || [] }
     });
   } catch (error) {
     console.error('Get students error:', error);
@@ -240,10 +196,6 @@ admin.get('/students', async (c: AuthContext) => {
   }
 });
 
-/**
- * POST /api/admin/students
- * Add new student (by professor)
- */
 admin.post('/students', async (c: AuthContext) => {
   try {
     const { email, full_name, student_id, cohort_id, password } = await c.req.json();
@@ -252,13 +204,11 @@ admin.post('/students', async (c: AuthContext) => {
       return c.json<ApiResponse>({ success: false, error: 'Email and full name are required' }, 400);
     }
     
-    // Check if user exists
-    const existing = await c.env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+    const existing = await queryOne('SELECT id FROM users WHERE email = $1', [email]);
     if (existing) {
       return c.json<ApiResponse>({ success: false, error: 'Email already exists' }, 409);
     }
     
-    // Create simple default password hash if not provided
     const defaultPassword = password || 'changeme123';
     const encoder = new TextEncoder();
     const data = encoder.encode(defaultPassword + 'default-salt');
@@ -267,20 +217,18 @@ admin.post('/students', async (c: AuthContext) => {
     const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
     const passwordHash = `default-salt:${hashHex}`;
     
-    // Insert user
-    const userResult = await c.env.DB.prepare(`
+    const userResult = await execute(`
       INSERT INTO users (email, password_hash, role, full_name, student_id)
-      VALUES (?, ?, 'student', ?, ?)
-    `).bind(email, passwordHash, full_name, student_id || null).run();
+      VALUES ($1, $2, 'student', $3, $4)
+    `, [email, passwordHash, full_name, student_id || null]);
     
-    const userId = userResult.meta.last_row_id as number;
+    const userId = userResult.insertedId as number;
     
-    // Enroll in cohort if provided
     if (cohort_id) {
-      await c.env.DB.prepare(`
+      await execute(`
         INSERT INTO enrollments (student_id, cohort_id, status)
-        VALUES (?, ?, 'active')
-      `).bind(userId, cohort_id).run();
+        VALUES ($1, $2, 'active')
+      `, [userId, cohort_id]);
     }
     
     return c.json<ApiResponse>({
@@ -294,20 +242,16 @@ admin.post('/students', async (c: AuthContext) => {
   }
 });
 
-/**
- * PUT /api/admin/students/:id
- * Update student info
- */
 admin.put('/students/:id', async (c: AuthContext) => {
   try {
     const id = parseInt(c.req.param('id'));
     const { full_name, student_id, email, is_active } = await c.req.json();
     
-    await c.env.DB.prepare(`
+    await execute(`
       UPDATE users 
-      SET full_name = ?, student_id = ?, email = ?, is_active = ?
-      WHERE id = ? AND role = 'student'
-    `).bind(full_name, student_id, email, is_active ? 1 : 0, id).run();
+      SET full_name = $1, student_id = $2, email = $3, is_active = $4
+      WHERE id = $5 AND role = 'student'
+    `, [full_name, student_id, email, is_active ? true : false, id]);
     
     return c.json<ApiResponse>({
       success: true,
@@ -319,23 +263,12 @@ admin.put('/students/:id', async (c: AuthContext) => {
   }
 });
 
-/**
- * DELETE /api/admin/students/:id
- * Remove student (deactivate)
- */
 admin.delete('/students/:id', async (c: AuthContext) => {
   try {
     const id = parseInt(c.req.param('id'));
     
-    // Soft delete - deactivate instead of removing
-    await c.env.DB.prepare(`
-      UPDATE users SET is_active = 0 WHERE id = ? AND role = 'student'
-    `).bind(id).run();
-    
-    // Also update enrollment status
-    await c.env.DB.prepare(`
-      UPDATE enrollments SET status = 'withdrawn' WHERE student_id = ?
-    `).bind(id).run();
+    await execute('UPDATE users SET is_active = false WHERE id = $1 AND role = $2', [id, 'student']);
+    await execute('UPDATE enrollments SET status = $1 WHERE student_id = $2', ['withdrawn', id]);
     
     return c.json<ApiResponse>({
       success: true,
@@ -347,10 +280,6 @@ admin.delete('/students/:id', async (c: AuthContext) => {
   }
 });
 
-/**
- * POST /api/admin/students/:id/enroll
- * Enroll student in cohort
- */
 admin.post('/students/:id/enroll', async (c: AuthContext) => {
   try {
     const studentId = parseInt(c.req.param('id'));
@@ -360,21 +289,21 @@ admin.post('/students/:id/enroll', async (c: AuthContext) => {
       return c.json<ApiResponse>({ success: false, error: 'Cohort ID is required' }, 400);
     }
     
-    // Check if already enrolled
-    const existing = await c.env.DB.prepare(
-      'SELECT id FROM enrollments WHERE student_id = ? AND cohort_id = ?'
-    ).bind(studentId, cohort_id).first();
+    const existing = await queryOne(
+      'SELECT id FROM enrollments WHERE student_id = $1 AND cohort_id = $2',
+      [studentId, cohort_id]
+    );
     
     if (existing) {
-      // Update status to active
-      await c.env.DB.prepare(
-        'UPDATE enrollments SET status = ? WHERE student_id = ? AND cohort_id = ?'
-      ).bind('active', studentId, cohort_id).run();
+      await execute(
+        'UPDATE enrollments SET status = $1 WHERE student_id = $2 AND cohort_id = $3',
+        ['active', studentId, cohort_id]
+      );
     } else {
-      // Create new enrollment
-      await c.env.DB.prepare(
-        'INSERT INTO enrollments (student_id, cohort_id, status) VALUES (?, ?, ?)'
-      ).bind(studentId, cohort_id, 'active').run();
+      await execute(
+        'INSERT INTO enrollments (student_id, cohort_id, status) VALUES ($1, $2, $3)',
+        [studentId, cohort_id, 'active']
+      );
     }
     
     return c.json<ApiResponse>({
@@ -387,27 +316,21 @@ admin.post('/students/:id/enroll', async (c: AuthContext) => {
   }
 });
 
-// ==================== COHORT MANAGEMENT ====================
-
-/**
- * GET /api/admin/cohorts
- * Get all cohorts
- */
 admin.get('/cohorts', async (c: AuthContext) => {
   try {
-    const result = await c.env.DB.prepare(`
+    const cohorts = await query(`
       SELECT 
         c.*,
-        COUNT(DISTINCT e.student_id) as student_count
+        COUNT(DISTINCT e.student_id)::int as student_count
       FROM cohorts c
       LEFT JOIN enrollments e ON c.id = e.cohort_id AND e.status = 'active'
       GROUP BY c.id
       ORDER BY c.year DESC
-    `).all();
+    `);
     
     return c.json<ApiResponse>({
       success: true,
-      data: { cohorts: result.results || [] }
+      data: { cohorts: cohorts || [] }
     });
   } catch (error) {
     console.error('Get cohorts error:', error);
@@ -415,10 +338,6 @@ admin.get('/cohorts', async (c: AuthContext) => {
   }
 });
 
-/**
- * POST /api/admin/cohorts
- * Create new cohort
- */
 admin.post('/cohorts', async (c: AuthContext) => {
   try {
     const { name, year, start_date, end_date, is_active } = await c.req.json();
@@ -427,14 +346,14 @@ admin.post('/cohorts', async (c: AuthContext) => {
       return c.json<ApiResponse>({ success: false, error: 'Name and year are required' }, 400);
     }
     
-    const result = await c.env.DB.prepare(`
+    const result = await execute(`
       INSERT INTO cohorts (name, year, start_date, end_date, is_active)
-      VALUES (?, ?, ?, ?, ?)
-    `).bind(name, year, start_date || null, end_date || null, is_active ? 1 : 0).run();
+      VALUES ($1, $2, $3, $4, $5)
+    `, [name, year, start_date || null, end_date || null, is_active ? true : false]);
     
     return c.json<ApiResponse>({
       success: true,
-      data: { id: result.meta.last_row_id },
+      data: { id: result.insertedId },
       message: 'Cohort created successfully'
     });
   } catch (error) {
@@ -443,20 +362,16 @@ admin.post('/cohorts', async (c: AuthContext) => {
   }
 });
 
-/**
- * PUT /api/admin/cohorts/:id
- * Update cohort
- */
 admin.put('/cohorts/:id', async (c: AuthContext) => {
   try {
     const id = parseInt(c.req.param('id'));
     const { name, year, start_date, end_date, is_active } = await c.req.json();
     
-    await c.env.DB.prepare(`
+    await execute(`
       UPDATE cohorts 
-      SET name = ?, year = ?, start_date = ?, end_date = ?, is_active = ?
-      WHERE id = ?
-    `).bind(name, year, start_date, end_date, is_active ? 1 : 0, id).run();
+      SET name = $1, year = $2, start_date = $3, end_date = $4, is_active = $5
+      WHERE id = $6
+    `, [name, year, start_date, end_date, is_active ? true : false, id]);
     
     return c.json<ApiResponse>({
       success: true,

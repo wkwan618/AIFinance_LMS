@@ -1,97 +1,82 @@
-import { Hono } from 'hono'
-import type { Bindings, ApiResponse, Attendance } from '../types'
-import { requireAuth, requireProfessor } from '../middleware/auth'
+import { Hono } from 'hono';
+import type { ApiResponse, Attendance, JWTPayload } from '../types';
+import { requireAuth, requireProfessor } from '../middleware/auth';
+import { query, queryOne, execute } from '../utils/pg';
 
-const app = new Hono<{ Bindings: Bindings }>()
+const app = new Hono<{ Variables: { user: JWTPayload } }>();
 
-// ==================== STUDENT ENDPOINTS ====================
-
-// Student check-in (self-service)
 app.post('/checkin', requireAuth, async (c) => {
   try {
-    const { lessonId, sessionCode } = await c.req.json()
-    const user = c.get('user')
+    const { lessonId, sessionCode } = await c.req.json();
+    const user = c.get('user');
 
     if (user.role !== 'student') {
-      return c.json({ success: false, error: 'Only students can check in' }, 403)
+      return c.json({ success: false, error: 'Only students can check in' }, 403);
     }
 
-    const { env } = c
-
-    // Verify student is enrolled in a cohort
-    const enrollment = await env.DB.prepare(`
+    const enrollment = await queryOne(`
       SELECT cohort_id FROM enrollments 
-      WHERE student_id = ? AND status = 'active'
+      WHERE student_id = $1 AND status = 'active'
       LIMIT 1
-    `).bind(user.userId).first()
+    `, [user.userId]);
 
     if (!enrollment) {
-      return c.json({ success: false, error: 'You are not enrolled in any cohort' }, 400)
+      return c.json({ success: false, error: 'You are not enrolled in any cohort' }, 400);
     }
 
-    // Determine the actual lesson ID
-    let actualLessonId = lessonId
+    let actualLessonId = lessonId;
 
-    // If session code provided, verify it and get lesson ID from session
     if (sessionCode) {
-      const session = await env.DB.prepare(`
+      const session = await queryOne(`
         SELECT * FROM attendance_sessions 
-        WHERE session_code = ? AND expires_at > datetime('now')
-      `).bind(sessionCode).first()
+        WHERE session_code = $1 AND expires_at > NOW()
+      `, [sessionCode]);
 
       if (!session) {
-        return c.json({ success: false, error: 'Invalid or expired session code' }, 400)
+        return c.json({ success: false, error: 'Invalid or expired session code' }, 400);
       }
 
-      // Use lesson ID from session if not provided
-      actualLessonId = actualLessonId || session.lesson_id
+      actualLessonId = actualLessonId || session.lesson_id;
     }
 
-    // Ensure we have a lesson ID
     if (!actualLessonId) {
-      return c.json({ success: false, error: 'Lesson ID is required' }, 400)
+      return c.json({ success: false, error: 'Lesson ID is required' }, 400);
     }
 
-    // Check if already checked in
-    const existing = await env.DB.prepare(`
+    const existing = await queryOne(`
       SELECT id FROM attendance 
-      WHERE student_id = ? AND lesson_id = ? AND attendance_date = date('now')
-    `).bind(user.userId, actualLessonId).first()
+      WHERE student_id = $1 AND lesson_id = $2 AND attendance_date = CURRENT_DATE
+    `, [user.userId, actualLessonId]);
 
     if (existing) {
-      return c.json({ success: false, error: 'You have already checked in for this lesson today' }, 400)
+      return c.json({ success: false, error: 'You have already checked in for this lesson today' }, 400);
     }
 
-    // Record attendance
-    const result = await env.DB.prepare(`
+    const result = await execute(`
       INSERT INTO attendance (student_id, cohort_id, lesson_id, attendance_date, status, check_in_time)
-      VALUES (?, ?, ?, date('now'), 'present', time('now'))
-    `).bind(user.userId, enrollment.cohort_id, actualLessonId).run()
+      VALUES ($1, $2, $3, CURRENT_DATE, 'present', NOW())
+    `, [user.userId, enrollment.cohort_id, actualLessonId]);
 
     return c.json({ 
       success: true, 
       message: 'Check-in successful!',
-      data: { attendanceId: result.meta.last_row_id }
-    })
+      data: { attendanceId: result.insertedId }
+    });
   } catch (error: any) {
-    return c.json({ success: false, error: error.message || 'Check-in failed' }, 500)
+    return c.json({ success: false, error: error.message || 'Check-in failed' }, 500);
   }
-})
+});
 
-// Get student's own attendance history
 app.get('/student/:studentId', requireAuth, async (c) => {
   try {
-    const studentId = parseInt(c.req.param('studentId'))
-    const user = c.get('user')
+    const studentId = parseInt(c.req.param('studentId'));
+    const user = c.get('user');
 
-    // Students can only view their own attendance
     if (user.role === 'student' && user.userId !== studentId) {
-      return c.json({ success: false, error: 'Access denied' }, 403)
+      return c.json({ success: false, error: 'Access denied' }, 403);
     }
 
-    const { env } = c
-
-    const records = await env.DB.prepare(`
+    const records = await query(`
       SELECT 
         a.*,
         l.title as lesson_title,
@@ -100,56 +85,46 @@ app.get('/student/:studentId', requireAuth, async (c) => {
       FROM attendance a
       LEFT JOIN lessons l ON a.lesson_id = l.id
       LEFT JOIN cohorts c ON a.cohort_id = c.id
-      WHERE a.student_id = ?
+      WHERE a.student_id = $1
       ORDER BY a.attendance_date DESC, a.lesson_id
-    `).bind(studentId).all()
+    `, [studentId]);
 
-    return c.json({ success: true, data: records.results })
+    return c.json({ success: true, data: records });
   } catch (error: any) {
-    return c.json({ success: false, error: error.message }, 500)
+    return c.json({ success: false, error: error.message }, 500);
   }
-})
+});
 
-// ==================== PROFESSOR ENDPOINTS ====================
-
-// Create attendance session (generates session code for QR/manual entry)
 app.post('/session', requireAuth, requireProfessor, async (c) => {
   try {
-    const { lessonId, duration } = await c.req.json()
-    const user = c.get('user')
-    const { env } = c
+    const { lessonId, duration } = await c.req.json();
+    const user = c.get('user');
 
-    // Generate random 6-digit session code
-    const sessionCode = Math.floor(100000 + Math.random() * 900000).toString()
-
-    // Calculate expiration time (default 30 minutes)
-    const durationMinutes = duration || 30
+    const sessionCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const durationMinutes = duration || 30;
     
-    const result = await env.DB.prepare(`
+    const result = await execute(`
       INSERT INTO attendance_sessions (lesson_id, session_code, created_by, expires_at)
-      VALUES (?, ?, ?, datetime('now', '+' || ? || ' minutes'))
-    `).bind(lessonId, sessionCode, user.userId, durationMinutes).run()
+      VALUES ($1, $2, $3, NOW() + INTERVAL '${durationMinutes} minutes')
+    `, [lessonId, sessionCode, user.userId]);
 
     return c.json({ 
       success: true, 
       data: { 
-        sessionId: result.meta.last_row_id,
+        sessionId: result.insertedId,
         sessionCode,
         lessonId,
         expiresIn: durationMinutes
       }
-    })
+    });
   } catch (error: any) {
-    return c.json({ success: false, error: error.message }, 500)
+    return c.json({ success: false, error: error.message }, 500);
   }
-})
+});
 
-// Get active sessions
 app.get('/sessions', requireAuth, requireProfessor, async (c) => {
   try {
-    const { env } = c
-
-    const sessions = await env.DB.prepare(`
+    const sessions = await query(`
       SELECT 
         s.*,
         l.title as lesson_title,
@@ -158,89 +133,81 @@ app.get('/sessions', requireAuth, requireProfessor, async (c) => {
       FROM attendance_sessions s
       LEFT JOIN lessons l ON s.lesson_id = l.id
       LEFT JOIN users u ON s.created_by = u.id
-      WHERE s.expires_at > datetime('now')
+      WHERE s.expires_at > NOW()
       ORDER BY s.created_at DESC
-    `).all()
+    `);
 
-    return c.json({ success: true, data: sessions.results })
+    return c.json({ success: true, data: sessions });
   } catch (error: any) {
-    return c.json({ success: false, error: error.message }, 500)
+    return c.json({ success: false, error: error.message }, 500);
   }
-})
+});
 
-// Manual attendance recording by professor
 app.post('/record', requireAuth, requireProfessor, async (c) => {
   try {
-    const { studentId, lessonId, cohortId, status, notes } = await c.req.json()
-    const user = c.get('user')
-    const { env } = c
+    const { studentId, lessonId, cohortId, status, notes } = await c.req.json();
+    const user = c.get('user');
 
-    // Check if attendance already recorded
-    const existing = await env.DB.prepare(`
+    const existing = await queryOne(`
       SELECT id FROM attendance 
-      WHERE student_id = ? AND lesson_id = ? AND attendance_date = date('now')
-    `).bind(studentId, lessonId).first()
+      WHERE student_id = $1 AND lesson_id = $2 AND attendance_date = CURRENT_DATE
+    `, [studentId, lessonId]);
 
     if (existing) {
-      // Update existing record
-      await env.DB.prepare(`
+      await execute(`
         UPDATE attendance 
-        SET status = ?, notes = ?, recorded_by = ?
-        WHERE id = ?
-      `).bind(status, notes || null, user.userId, existing.id).run()
+        SET status = $1, notes = $2, recorded_by = $3
+        WHERE id = $4
+      `, [status, notes || null, user.userId, existing.id]);
 
       return c.json({ 
         success: true, 
         message: 'Attendance updated',
         data: { attendanceId: existing.id }
-      })
+      });
     }
 
-    // Create new record
-    const result = await env.DB.prepare(`
+    const result = await execute(`
       INSERT INTO attendance (student_id, cohort_id, lesson_id, attendance_date, status, notes, recorded_by)
-      VALUES (?, ?, ?, date('now'), ?, ?, ?)
-    `).bind(studentId, cohortId, lessonId, status, notes || null, user.userId).run()
+      VALUES ($1, $2, $3, CURRENT_DATE, $4, $5, $6)
+    `, [studentId, cohortId, lessonId, status, notes || null, user.userId]);
 
     return c.json({ 
       success: true, 
       message: 'Attendance recorded',
-      data: { attendanceId: result.meta.last_row_id }
-    })
+      data: { attendanceId: result.insertedId }
+    });
   } catch (error: any) {
-    return c.json({ success: false, error: error.message }, 500)
+    return c.json({ success: false, error: error.message }, 500);
   }
-})
+});
 
-// Bulk attendance recording
 app.post('/record-bulk', requireAuth, requireProfessor, async (c) => {
   try {
-    const { lessonId, cohortId, attendanceRecords } = await c.req.json()
-    const user = c.get('user')
-    const { env } = c
+    const { lessonId, cohortId, attendanceRecords } = await c.req.json();
+    const user = c.get('user');
 
-    // attendanceRecords format: [{ studentId, status, notes }]
-    const results = []
+    const results = [];
     
     for (const record of attendanceRecords) {
-      const existing = await env.DB.prepare(`
+      const existing = await queryOne(`
         SELECT id FROM attendance 
-        WHERE student_id = ? AND lesson_id = ? AND attendance_date = date('now')
-      `).bind(record.studentId, lessonId).first()
+        WHERE student_id = $1 AND lesson_id = $2 AND attendance_date = CURRENT_DATE
+      `, [record.studentId, lessonId]);
 
       if (existing) {
-        await env.DB.prepare(`
+        await execute(`
           UPDATE attendance 
-          SET status = ?, notes = ?, recorded_by = ?
-          WHERE id = ?
-        `).bind(record.status, record.notes || null, user.userId, existing.id).run()
-        results.push({ studentId: record.studentId, attendanceId: existing.id, action: 'updated' })
+          SET status = $1, notes = $2, recorded_by = $3
+          WHERE id = $4
+        `, [record.status, record.notes || null, user.userId, existing.id]);
+        results.push({ studentId: record.studentId, attendanceId: existing.id, action: 'updated' });
       } else {
-        const result = await env.DB.prepare(`
+        const result = await execute(`
           INSERT INTO attendance (student_id, cohort_id, lesson_id, attendance_date, status, notes, recorded_by)
-          VALUES (?, ?, ?, date('now'), ?, ?, ?)
-        `).bind(record.studentId, cohortId, lessonId, record.status, record.notes || null, user.userId).run()
-        results.push({ studentId: record.studentId, attendanceId: result.meta.last_row_id, action: 'created' })
+          VALUES ($1, $2, $3, CURRENT_DATE, $4, $5, $6)
+        `, [record.studentId, cohortId, lessonId, record.status, record.notes || null, user.userId]);
+        results.push({ studentId: record.studentId, attendanceId: result.insertedId, action: 'created' });
       }
     }
 
@@ -248,20 +215,18 @@ app.post('/record-bulk', requireAuth, requireProfessor, async (c) => {
       success: true, 
       message: `${results.length} attendance records processed`,
       data: results
-    })
+    });
   } catch (error: any) {
-    return c.json({ success: false, error: error.message }, 500)
+    return c.json({ success: false, error: error.message }, 500);
   }
-})
+});
 
-// Get attendance for a specific lesson
 app.get('/lesson/:lessonId', requireAuth, requireProfessor, async (c) => {
   try {
-    const lessonId = parseInt(c.req.param('lessonId'))
-    const cohortId = c.req.query('cohortId')
-    const { env } = c
+    const lessonId = parseInt(c.req.param('lessonId'));
+    const cohortId = c.req.query('cohortId');
 
-    let query = `
+    let sql = `
       SELECT 
         a.*,
         u.full_name,
@@ -269,32 +234,30 @@ app.get('/lesson/:lessonId', requireAuth, requireProfessor, async (c) => {
         u.email
       FROM attendance a
       LEFT JOIN users u ON a.student_id = u.id
-      WHERE a.lesson_id = ?
-    `
-    const params = [lessonId]
+      WHERE a.lesson_id = $1
+    `;
+    const params: any[] = [lessonId];
 
     if (cohortId) {
-      query += ` AND a.cohort_id = ?`
-      params.push(parseInt(cohortId))
+      sql += ` AND a.cohort_id = $2`;
+      params.push(parseInt(cohortId));
     }
 
-    query += ` ORDER BY u.full_name`
+    sql += ` ORDER BY u.full_name`;
 
-    const records = await env.DB.prepare(query).bind(...params).all()
+    const records = await query(sql, params);
 
-    return c.json({ success: true, data: records.results })
+    return c.json({ success: true, data: records });
   } catch (error: any) {
-    return c.json({ success: false, error: error.message }, 500)
+    return c.json({ success: false, error: error.message }, 500);
   }
-})
+});
 
-// Get attendance for a cohort
 app.get('/cohort/:cohortId', requireAuth, requireProfessor, async (c) => {
   try {
-    const cohortId = parseInt(c.req.param('cohortId'))
-    const { env } = c
+    const cohortId = parseInt(c.req.param('cohortId'));
 
-    const records = await env.DB.prepare(`
+    const records = await query(`
       SELECT 
         a.*,
         u.full_name,
@@ -305,94 +268,85 @@ app.get('/cohort/:cohortId', requireAuth, requireProfessor, async (c) => {
       FROM attendance a
       LEFT JOIN users u ON a.student_id = u.id
       LEFT JOIN lessons l ON a.lesson_id = l.id
-      WHERE a.cohort_id = ?
+      WHERE a.cohort_id = $1
       ORDER BY a.attendance_date DESC, l.lesson_number, u.full_name
-    `).bind(cohortId).all()
+    `, [cohortId]);
 
-    return c.json({ success: true, data: records.results })
+    return c.json({ success: true, data: records });
   } catch (error: any) {
-    return c.json({ success: false, error: error.message }, 500)
+    return c.json({ success: false, error: error.message }, 500);
   }
-})
+});
 
-// Get attendance summary for a cohort
 app.get('/summary/:cohortId', requireAuth, requireProfessor, async (c) => {
   try {
-    const cohortId = parseInt(c.req.param('cohortId'))
-    const { env } = c
+    const cohortId = parseInt(c.req.param('cohortId'));
 
-    // Get all students in cohort with their attendance stats
-    const summary = await env.DB.prepare(`
+    const summary = await query(`
       SELECT 
         u.id as student_id,
         u.full_name,
         u.student_id,
         u.email,
-        COUNT(CASE WHEN a.status = 'present' THEN 1 END) as present_count,
-        COUNT(CASE WHEN a.status = 'absent' THEN 1 END) as absent_count,
-        COUNT(CASE WHEN a.status = 'late' THEN 1 END) as late_count,
-        COUNT(CASE WHEN a.status = 'excused' THEN 1 END) as excused_count,
-        COUNT(a.id) as total_records,
+        COUNT(CASE WHEN a.status = 'present' THEN 1 END)::int as present_count,
+        COUNT(CASE WHEN a.status = 'absent' THEN 1 END)::int as absent_count,
+        COUNT(CASE WHEN a.status = 'late' THEN 1 END)::int as late_count,
+        COUNT(CASE WHEN a.status = 'excused' THEN 1 END)::int as excused_count,
+        COUNT(a.id)::int as total_records,
         ROUND(
-          CAST(COUNT(CASE WHEN a.status = 'present' THEN 1 END) AS FLOAT) / 
+          CAST(COUNT(CASE WHEN a.status = 'present' THEN 1 END) AS NUMERIC) / 
           NULLIF(COUNT(a.id), 0) * 100, 
           2
         ) as attendance_rate
       FROM users u
       INNER JOIN enrollments e ON u.id = e.student_id
-      LEFT JOIN attendance a ON u.id = a.student_id AND a.cohort_id = ?
-      WHERE e.cohort_id = ? AND e.status = 'active' AND u.role = 'student'
+      LEFT JOIN attendance a ON u.id = a.student_id AND a.cohort_id = $1
+      WHERE e.cohort_id = $1 AND e.status = 'active' AND u.role = 'student'
       GROUP BY u.id, u.full_name, u.student_id, u.email
       ORDER BY u.full_name
-    `).bind(cohortId, cohortId).all()
+    `, [cohortId]);
 
-    return c.json({ success: true, data: summary.results })
+    return c.json({ success: true, data: summary });
   } catch (error: any) {
-    return c.json({ success: false, error: error.message }, 500)
+    return c.json({ success: false, error: error.message }, 500);
   }
-})
+});
 
-// Update attendance record
 app.put('/:id', requireAuth, requireProfessor, async (c) => {
   try {
-    const id = parseInt(c.req.param('id'))
-    const { status, notes } = await c.req.json()
-    const user = c.get('user')
-    const { env } = c
+    const id = parseInt(c.req.param('id'));
+    const { status, notes } = await c.req.json();
+    const user = c.get('user');
 
-    await env.DB.prepare(`
+    await execute(`
       UPDATE attendance 
-      SET status = ?, notes = ?, recorded_by = ?
-      WHERE id = ?
-    `).bind(status, notes || null, user.userId, id).run()
+      SET status = $1, notes = $2, recorded_by = $3
+      WHERE id = $4
+    `, [status, notes || null, user.userId, id]);
 
-    return c.json({ success: true, message: 'Attendance updated' })
+    return c.json({ success: true, message: 'Attendance updated' });
   } catch (error: any) {
-    return c.json({ success: false, error: error.message }, 500)
+    return c.json({ success: false, error: error.message }, 500);
   }
-})
+});
 
-// Delete attendance record
 app.delete('/:id', requireAuth, requireProfessor, async (c) => {
   try {
-    const id = parseInt(c.req.param('id'))
-    const { env } = c
+    const id = parseInt(c.req.param('id'));
 
-    await env.DB.prepare(`DELETE FROM attendance WHERE id = ?`).bind(id).run()
+    await execute('DELETE FROM attendance WHERE id = $1', [id]);
 
-    return c.json({ success: true, message: 'Attendance record deleted' })
+    return c.json({ success: true, message: 'Attendance record deleted' });
   } catch (error: any) {
-    return c.json({ success: false, error: error.message }, 500)
+    return c.json({ success: false, error: error.message }, 500);
   }
-})
+});
 
-// Export attendance to CSV (returns data for frontend to process)
 app.get('/export/:cohortId', requireAuth, requireProfessor, async (c) => {
   try {
-    const cohortId = parseInt(c.req.param('cohortId'))
-    const { env } = c
+    const cohortId = parseInt(c.req.param('cohortId'));
 
-    const data = await env.DB.prepare(`
+    const data = await query(`
       SELECT 
         u.student_id,
         u.full_name,
@@ -406,14 +360,14 @@ app.get('/export/:cohortId', requireAuth, requireProfessor, async (c) => {
       FROM attendance a
       LEFT JOIN users u ON a.student_id = u.id
       LEFT JOIN lessons l ON a.lesson_id = l.id
-      WHERE a.cohort_id = ?
+      WHERE a.cohort_id = $1
       ORDER BY u.full_name, l.lesson_number, a.attendance_date
-    `).bind(cohortId).all()
+    `, [cohortId]);
 
-    return c.json({ success: true, data: data.results })
+    return c.json({ success: true, data });
   } catch (error: any) {
-    return c.json({ success: false, error: error.message }, 500)
+    return c.json({ success: false, error: error.message }, 500);
   }
-})
+});
 
-export default app
+export default app;

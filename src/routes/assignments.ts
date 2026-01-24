@@ -1,238 +1,214 @@
-import { Hono } from 'hono'
-import { requireAuth, requireProfessor } from '../middleware/auth'
-import type { AuthBindings } from '../types'
+import { Hono } from 'hono';
+import type { JWTPayload } from '../types';
+import { requireAuth, requireProfessor } from '../middleware/auth';
+import { query, queryOne, execute } from '../utils/pg';
 
-const app = new Hono<{ Bindings: AuthBindings }>()
+const app = new Hono<{ Variables: { user: JWTPayload } }>();
 
-// ==================== PROFESSOR ROUTES ====================
-
-// Get all assignments for admin panel (active cohort)
 app.get('/admin', requireAuth, requireProfessor, async (c) => {
   try {
-    const { env } = c
-    
-    // Get active cohort
-    const cohortResult = await env.DB.prepare(`
-      SELECT id FROM cohorts WHERE is_active = 1 LIMIT 1
-    `).first()
+    const cohortResult = await queryOne<{ id: number }>(`
+      SELECT id FROM cohorts WHERE is_active = true LIMIT 1
+    `);
     
     if (!cohortResult) {
-      return c.json({ success: false, error: 'No active cohort found' }, 400)
+      return c.json({ success: false, error: 'No active cohort found' }, 400);
     }
 
-    const assignments = await env.DB.prepare(`
+    const assignments = await query(`
       SELECT a.*, 
              u.full_name as created_by_name,
              l.title as lesson_title,
-             COUNT(DISTINCT s.id) as submission_count,
-             COUNT(DISTINCT CASE WHEN s.status = 'graded' THEN s.id END) as graded_count
+             COUNT(DISTINCT s.id)::int as submission_count,
+             COUNT(DISTINCT CASE WHEN s.status = 'graded' THEN s.id END)::int as graded_count
       FROM assignments a
       LEFT JOIN users u ON a.created_by = u.id
       LEFT JOIN lessons l ON a.lesson_id = l.id
       LEFT JOIN submissions s ON a.id = s.assignment_id
-      WHERE a.cohort_id = ?
-      GROUP BY a.id
+      WHERE a.cohort_id = $1
+      GROUP BY a.id, u.full_name, l.title
       ORDER BY a.due_date DESC
-    `).bind(cohortResult.id).all()
+    `, [cohortResult.id]);
     
-    // Map database fields to frontend expected fields
-    const mappedAssignments = assignments.results?.map((a: any) => ({
+    const mappedAssignments = assignments?.map((a: any) => ({
       ...a,
       use_ai_grading: a.ai_grading_enabled,
       auto_grade: a.ai_grading_mode === 'auto',
       ai_rubric: a.ai_grading_prompt
-    }))
+    }));
 
-    return c.json({ success: true, data: mappedAssignments })
+    return c.json({ success: true, data: mappedAssignments });
   } catch (error) {
-    console.error('Get assignments error:', error)
-    return c.json({ success: false, error: 'Failed to fetch assignments' }, 500)
+    console.error('Get assignments error:', error);
+    return c.json({ success: false, error: 'Failed to fetch assignments' }, 500);
   }
-})
+});
 
-// Get all assignments for a cohort
 app.get('/cohort/:cohortId', requireAuth, requireProfessor, async (c) => {
   try {
-    const { cohortId } = c.req.param()
-    const { env } = c
+    const { cohortId } = c.req.param();
 
-    const assignments = await env.DB.prepare(`
+    const assignments = await query(`
       SELECT a.*, 
              u.full_name as created_by_name,
              l.title as lesson_title,
-             COUNT(DISTINCT s.id) as submission_count,
-             COUNT(DISTINCT CASE WHEN s.status = 'graded' THEN s.id END) as graded_count
+             COUNT(DISTINCT s.id)::int as submission_count,
+             COUNT(DISTINCT CASE WHEN s.status = 'graded' THEN s.id END)::int as graded_count
       FROM assignments a
       LEFT JOIN users u ON a.created_by = u.id
       LEFT JOIN lessons l ON a.lesson_id = l.id
       LEFT JOIN submissions s ON a.id = s.assignment_id
-      WHERE a.cohort_id = ?
-      GROUP BY a.id
+      WHERE a.cohort_id = $1
+      GROUP BY a.id, u.full_name, l.title
       ORDER BY a.due_date DESC
-    `).bind(cohortId).all()
+    `, [cohortId]);
 
-    return c.json({ success: true, data: assignments.results })
+    return c.json({ success: true, data: assignments });
   } catch (error) {
-    console.error('Get assignments error:', error)
-    return c.json({ success: false, error: 'Failed to fetch assignments' }, 500)
+    console.error('Get assignments error:', error);
+    return c.json({ success: false, error: 'Failed to fetch assignments' }, 500);
   }
-})
+});
 
-// Create assignment
 app.post('/', requireAuth, requireProfessor, async (c) => {
   try {
-    const user = c.get('user')
-    const { env } = c
-    const data = await c.req.json()
+    const user = c.get('user');
+    const data = await c.req.json();
     
-    // Get active cohort for professor
-    const cohortResult = await env.DB.prepare(`
-      SELECT id FROM cohorts WHERE is_active = 1 LIMIT 1
-    `).first()
+    const cohortResult = await queryOne<{ id: number }>(`
+      SELECT id FROM cohorts WHERE is_active = true LIMIT 1
+    `);
     
     if (!cohortResult) {
-      return c.json({ success: false, error: 'No active cohort found' }, 400)
+      return c.json({ success: false, error: 'No active cohort found' }, 400);
     }
 
-    const result = await env.DB.prepare(`
+    const result = await execute(`
       INSERT INTO assignments (
         cohort_id, lesson_id, title, description, type, due_date, total_points,
         ai_grading_enabled, ai_grading_mode, ai_grading_prompt, rubric_json,
         require_professor_review, created_by
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).bind(
-      cohortResult.id, // Use active cohort
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+    `, [
+      cohortResult.id,
       data.lesson_id || null,
       data.title,
       data.description || null,
       data.type,
       data.due_date,
       data.total_points || 100,
-      data.use_ai_grading ? 1 : 0,
+      data.use_ai_grading ? true : false,
       data.auto_grade ? 'auto' : 'assisted',
       data.ai_rubric || null,
-      null, // rubric_json - can be used for structured rubrics later
-      data.auto_grade ? 0 : 1, // require_professor_review = !auto_grade
+      null,
+      data.auto_grade ? false : true,
       user.userId
-    ).run()
+    ]);
 
     return c.json({ 
       success: true, 
-      data: { assignmentId: result.meta.last_row_id }
-    })
+      data: { assignmentId: result.insertedId }
+    });
   } catch (error) {
-    console.error('Create assignment error:', error)
-    return c.json({ success: false, error: 'Failed to create assignment' }, 500)
+    console.error('Create assignment error:', error);
+    return c.json({ success: false, error: 'Failed to create assignment' }, 500);
   }
-})
+});
 
-// Update assignment
 app.put('/:id', requireAuth, requireProfessor, async (c) => {
   try {
-    const { id } = c.req.param()
-    const { env } = c
-    const data = await c.req.json()
+    const { id } = c.req.param();
+    const data = await c.req.json();
 
-    await env.DB.prepare(`
+    await execute(`
       UPDATE assignments 
-      SET title = ?, description = ?, type = ?, due_date = ?, total_points = ?,
-          ai_grading_enabled = ?, ai_grading_mode = ?, ai_grading_prompt = ?,
-          rubric_json = ?, require_professor_review = ?,
-          updated_at = datetime('now')
-      WHERE id = ?
-    `).bind(
+      SET title = $1, description = $2, type = $3, due_date = $4, total_points = $5,
+          ai_grading_enabled = $6, ai_grading_mode = $7, ai_grading_prompt = $8,
+          rubric_json = $9, require_professor_review = $10,
+          updated_at = NOW()
+      WHERE id = $11
+    `, [
       data.title,
       data.description,
       data.type,
       data.dueDate,
       data.totalPoints,
-      data.aiGradingEnabled ? 1 : 0,
+      data.aiGradingEnabled ? true : false,
       data.aiGradingMode,
       data.aiGradingPrompt,
       data.rubric ? JSON.stringify(data.rubric) : null,
-      data.requireProfessorReview ? 1 : 0,
+      data.requireProfessorReview ? true : false,
       id
-    ).run()
+    ]);
 
-    return c.json({ success: true })
+    return c.json({ success: true });
   } catch (error) {
-    console.error('Update assignment error:', error)
-    return c.json({ success: false, error: 'Failed to update assignment' }, 500)
+    console.error('Update assignment error:', error);
+    return c.json({ success: false, error: 'Failed to update assignment' }, 500);
   }
-})
+});
 
-// Delete assignment
 app.delete('/:id', requireAuth, requireProfessor, async (c) => {
   try {
-    const { id } = c.req.param()
-    const { env } = c
+    const { id } = c.req.param();
 
-    await env.DB.prepare(`DELETE FROM assignments WHERE id = ?`).bind(id).run()
+    await execute('DELETE FROM assignments WHERE id = $1', [id]);
 
-    return c.json({ success: true })
+    return c.json({ success: true });
   } catch (error) {
-    console.error('Delete assignment error:', error)
-    return c.json({ success: false, error: 'Failed to delete assignment' }, 500)
+    console.error('Delete assignment error:', error);
+    return c.json({ success: false, error: 'Failed to delete assignment' }, 500);
   }
-})
+});
 
-// Get submissions for an assignment (professor view)
 app.get('/:id/submissions', requireAuth, requireProfessor, async (c) => {
   try {
-    const { id } = c.req.param()
-    const { env } = c
+    const { id } = c.req.param();
 
-    const submissions = await env.DB.prepare(`
+    const submissions = await query(`
       SELECT s.*,
              u.student_id, u.full_name, u.email,
              grader.full_name as graded_by_name
       FROM submissions s
       JOIN users u ON s.student_id = u.id
       LEFT JOIN users grader ON s.graded_by = grader.id
-      WHERE s.assignment_id = ?
+      WHERE s.assignment_id = $1
       ORDER BY s.submitted_at DESC
-    `).bind(id).all()
+    `, [id]);
 
-    // Get files for each submission
-    for (const submission of submissions.results) {
-      const files = await env.DB.prepare(`
-        SELECT * FROM submission_files WHERE submission_id = ?
-      `).bind(submission.id).all()
-      submission.files = files.results
+    for (const submission of submissions) {
+      const files = await query(`
+        SELECT * FROM submission_files WHERE submission_id = $1
+      `, [submission.id]);
+      submission.files = files;
     }
 
-    return c.json({ success: true, data: submissions.results })
+    return c.json({ success: true, data: submissions });
   } catch (error) {
-    console.error('Get submissions error:', error)
-    return c.json({ success: false, error: 'Failed to fetch submissions' }, 500)
+    console.error('Get submissions error:', error);
+    return c.json({ success: false, error: 'Failed to fetch submissions' }, 500);
   }
-})
+});
 
-// ==================== STUDENT ROUTES ====================
-
-// Get assignments for student's cohort
 app.get('/my-assignments', requireAuth, async (c) => {
   try {
-    const user = c.get('user')
-    const { env } = c
+    const user = c.get('user');
 
     if (user.role !== 'student') {
-      return c.json({ success: false, error: 'Only students can access this' }, 403)
+      return c.json({ success: false, error: 'Only students can access this' }, 403);
     }
 
-    // Get student's cohort
-    const enrollment = await env.DB.prepare(`
+    const enrollment = await queryOne<{ cohort_id: number }>(`
       SELECT cohort_id FROM enrollments 
-      WHERE student_id = ? AND status = 'active'
+      WHERE student_id = $1 AND status = 'active'
       LIMIT 1
-    `).bind(user.userId).first()
+    `, [user.userId]);
 
     if (!enrollment) {
-      return c.json({ success: true, data: [] })
+      return c.json({ success: true, data: [] });
     }
 
-    // Get assignments with submission status
-    const assignments = await env.DB.prepare(`
+    const assignments = await query(`
       SELECT a.*,
              l.title as lesson_title,
              s.id as submission_id,
@@ -244,118 +220,104 @@ app.get('/my-assignments', requireAuth, async (c) => {
              s.professor_comments
       FROM assignments a
       LEFT JOIN lessons l ON a.lesson_id = l.id
-      LEFT JOIN submissions s ON a.id = s.assignment_id AND s.student_id = ?
-      WHERE a.cohort_id = ?
+      LEFT JOIN submissions s ON a.id = s.assignment_id AND s.student_id = $1
+      WHERE a.cohort_id = $2
       ORDER BY a.due_date ASC
-    `).bind(user.userId, enrollment.cohort_id).all()
+    `, [user.userId, enrollment.cohort_id]);
 
-    return c.json({ success: true, data: assignments.results })
+    return c.json({ success: true, data: assignments });
   } catch (error) {
-    console.error('Get my assignments error:', error)
-    return c.json({ success: false, error: 'Failed to fetch assignments' }, 500)
+    console.error('Get my assignments error:', error);
+    return c.json({ success: false, error: 'Failed to fetch assignments' }, 500);
   }
-})
+});
 
-// Submit assignment
 app.post('/:id/submit', requireAuth, async (c) => {
   try {
-    const user = c.get('user')
-    const { id } = c.req.param()
-    const { env } = c
+    const user = c.get('user');
+    const { id } = c.req.param();
 
     if (user.role !== 'student') {
-      return c.json({ success: false, error: 'Only students can submit' }, 403)
+      return c.json({ success: false, error: 'Only students can submit' }, 403);
     }
 
-    const data = await c.req.json()
+    const data = await c.req.json();
 
-    // Check if already submitted
-    const existing = await env.DB.prepare(`
-      SELECT id FROM submissions WHERE assignment_id = ? AND student_id = ?
-    `).bind(id, user.userId).first()
+    const existing = await queryOne<{ id: number }>(`
+      SELECT id FROM submissions WHERE assignment_id = $1 AND student_id = $2
+    `, [id, user.userId]);
 
-    let submissionId
+    let submissionId;
 
     if (existing) {
-      // Update existing submission
-      await env.DB.prepare(`
+      await execute(`
         UPDATE submissions
-        SET submission_text = ?, status = 'submitted', submitted_at = datetime('now')
-        WHERE id = ?
-      `).bind(data.submissionText || null, existing.id).run()
-      submissionId = existing.id
+        SET submission_text = $1, status = 'submitted', submitted_at = NOW()
+        WHERE id = $2
+      `, [data.submissionText || null, existing.id]);
+      submissionId = existing.id;
     } else {
-      // Create new submission
-      const result = await env.DB.prepare(`
+      const result = await execute(`
         INSERT INTO submissions (assignment_id, student_id, submission_text, status, submitted_at)
-        VALUES (?, ?, ?, 'submitted', datetime('now'))
-      `).bind(id, user.userId, data.submissionText || null).run()
-      submissionId = result.meta.last_row_id
+        VALUES ($1, $2, $3, 'submitted', NOW())
+      `, [id, user.userId, data.submissionText || null]);
+      submissionId = result.insertedId;
     }
 
-    // Store file references (actual files handled separately)
     if (data.files && data.files.length > 0) {
       for (const file of data.files) {
-        await env.DB.prepare(`
+        await execute(`
           INSERT INTO submission_files (submission_id, file_name, file_type, file_size, r2_key)
-          VALUES (?, ?, ?, ?, ?)
-        `).bind(submissionId, file.fileName, file.fileType, file.fileSize, file.r2Key).run()
+          VALUES ($1, $2, $3, $4, $5)
+        `, [submissionId, file.fileName, file.fileType, file.fileSize, file.r2Key]);
       }
     }
 
-    // TODO: Trigger AI grading if enabled
-    // This will be implemented in the AI grading module
-
-    return c.json({ success: true, data: { submissionId } })
+    return c.json({ success: true, data: { submissionId } });
   } catch (error) {
-    console.error('Submit assignment error:', error)
-    return c.json({ success: false, error: 'Failed to submit assignment' }, 500)
+    console.error('Submit assignment error:', error);
+    return c.json({ success: false, error: 'Failed to submit assignment' }, 500);
   }
-})
+});
 
-// Get submission details (student view)
 app.get('/:id/my-submission', requireAuth, async (c) => {
   try {
-    const user = c.get('user')
-    const { id } = c.req.param()
-    const { env } = c
+    const user = c.get('user');
+    const { id } = c.req.param();
 
     if (user.role !== 'student') {
-      return c.json({ success: false, error: 'Only students can access this' }, 403)
+      return c.json({ success: false, error: 'Only students can access this' }, 403);
     }
 
-    const submission = await env.DB.prepare(`
+    const submission = await queryOne(`
       SELECT s.*, a.title as assignment_title, a.total_points
       FROM submissions s
       JOIN assignments a ON s.assignment_id = a.id
-      WHERE s.assignment_id = ? AND s.student_id = ?
-    `).bind(id, user.userId).first()
+      WHERE s.assignment_id = $1 AND s.student_id = $2
+    `, [id, user.userId]);
 
     if (!submission) {
-      return c.json({ success: true, data: null })
+      return c.json({ success: true, data: null });
     }
 
-    // Get files
-    const files = await env.DB.prepare(`
-      SELECT * FROM submission_files WHERE submission_id = ?
-    `).bind(submission.id).all()
+    const files = await query(`
+      SELECT * FROM submission_files WHERE submission_id = $1
+    `, [submission.id]);
 
-    submission.files = files.results
+    submission.files = files;
 
-    // Parse AI feedback if exists
     if (submission.ai_feedback) {
       try {
-        submission.ai_feedback = JSON.parse(submission.ai_feedback)
+        submission.ai_feedback = JSON.parse(submission.ai_feedback);
       } catch (e) {
-        // Leave as string if not JSON
       }
     }
 
-    return c.json({ success: true, data: submission })
+    return c.json({ success: true, data: submission });
   } catch (error) {
-    console.error('Get my submission error:', error)
-    return c.json({ success: false, error: 'Failed to fetch submission' }, 500)
+    console.error('Get my submission error:', error);
+    return c.json({ success: false, error: 'Failed to fetch submission' }, 500);
   }
-})
+});
 
-export default app
+export default app;

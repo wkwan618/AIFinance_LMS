@@ -1,5 +1,3 @@
-// TypeScript types for Finance Course LMS
-
 export type UserRole = 'student' | 'professor' | 'admin';
 
 export interface User {
@@ -121,13 +119,6 @@ export interface Progress {
   last_accessed: string | null;
 }
 
-// Cloudflare bindings
-export type Bindings = {
-  DB: D1Database;
-  R2: R2Bucket;
-}
-
-// JWT Payload
 export interface JWTPayload {
   userId: number;
   email: string;
@@ -135,7 +126,6 @@ export interface JWTPayload {
   exp: number;
 }
 
-// API Response types
 export interface ApiResponse<T = any> {
   success: boolean;
   data?: T;
@@ -143,7 +133,6 @@ export interface ApiResponse<T = any> {
   message?: string;
 }
 
-// Dashboard stats
 export interface StudentDashboard {
   user: User;
   cohort: Cohort | null;
@@ -164,3 +153,5 @@ export interface ProfessorDashboard {
   pendingSubmissions: number;
   recentActivity: any[];
 }
+
+export type AuthBindings = {};

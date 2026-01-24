@@ -1,17 +1,11 @@
-// Authentication middleware for Finance Course LMS
-
 import { Context, Next } from 'hono';
 import { verifyToken, extractToken } from '../utils/auth';
-import type { Bindings, JWTPayload, UserRole } from '../types';
+import type { JWTPayload, UserRole } from '../types';
 
-// Extend Hono context with user info
-export type AuthContext = Context<{ Bindings: Bindings; Variables: { user: JWTPayload } }>;
+export type AuthContext = Context<{ Variables: { user: JWTPayload } }>;
 
-/**
- * Middleware to require authentication
- */
-export async function requireAuth(c: Context<{ Bindings: Bindings }>, next: Next) {
-  const authHeader = c.req.header('Authorization');
+export async function requireAuth(c: Context, next: Next) {
+  const authHeader = c.req.header('Authorization') || null;
   const token = extractToken(authHeader);
   
   if (!token) {
@@ -24,15 +18,11 @@ export async function requireAuth(c: Context<{ Bindings: Bindings }>, next: Next
     return c.json({ success: false, error: 'Invalid or expired token' }, 401);
   }
   
-  // Store user info in context
   c.set('user', payload);
   
   await next();
 }
 
-/**
- * Middleware to require specific role(s)
- */
 export function requireRole(...roles: UserRole[]) {
   return async (c: AuthContext, next: Next) => {
     const user = c.get('user');
@@ -48,21 +38,11 @@ export function requireRole(...roles: UserRole[]) {
   };
 }
 
-/**
- * Middleware to require professor role
- */
 export const requireProfessor = requireRole('professor', 'admin');
-
-/**
- * Middleware to require student role
- */
 export const requireStudent = requireRole('student');
 
-/**
- * Optional auth middleware - doesn't fail if no token
- */
-export async function optionalAuth(c: Context<{ Bindings: Bindings }>, next: Next) {
-  const authHeader = c.req.header('Authorization');
+export async function optionalAuth(c: Context, next: Next) {
+  const authHeader = c.req.header('Authorization') || null;
   const token = extractToken(authHeader);
   
   if (token) {

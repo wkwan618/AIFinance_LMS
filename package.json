@@ -19,7 +19,9 @@
     "clean-port": "fuser -k 3000/tcp 2>/dev/null || true"
   },
   "dependencies": {
-    "hono": "^4.11.5"
+    "@types/pg": "^8.16.0",
+    "hono": "^4.11.5",
+    "pg": "^8.17.2"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250705.0",

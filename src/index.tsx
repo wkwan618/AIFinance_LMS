@@ -1,46 +1,37 @@
-import { Hono } from 'hono'
-import { cors } from 'hono/cors'
-import { serveStatic } from 'hono/cloudflare-workers'
-import type { Bindings } from './types'
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { serveStatic } from 'hono/serve-static';
 
-// Import routes
-import auth from './routes/auth'
-import lessons from './routes/lessons'
-import dashboard from './routes/dashboard'
-import admin from './routes/admin'
-import files from './routes/files'
-import download from './routes/download'
-import attendance from './routes/attendance'
-import assignments from './routes/assignments'
+import auth from './routes/auth';
+import lessons from './routes/lessons';
+import dashboard from './routes/dashboard';
+import admin from './routes/admin';
+import files from './routes/files';
+import download from './routes/download';
+import attendance from './routes/attendance';
+import assignments from './routes/assignments';
 
-const app = new Hono<{ Bindings: Bindings }>()
+const app = new Hono();
 
-// Enable CORS for API routes
-app.use('/api/*', cors())
+app.use('/api/*', cors());
 
-// Serve static files from public directory
-app.use('/static/*', serveStatic({ root: './public' }))
+app.route('/api/auth', auth);
+app.route('/api/lessons', lessons);
+app.route('/api/dashboard', dashboard);
+app.route('/api/admin', admin);
+app.route('/api/admin/files', files);
+app.route('/api/files', download);
+app.route('/api/attendance', attendance);
+app.route('/api/assignments', assignments);
 
-// API routes
-app.route('/api/auth', auth)
-app.route('/api/lessons', lessons)
-app.route('/api/dashboard', dashboard)
-app.route('/api/admin', admin)
-app.route('/api/admin/files', files)
-app.route('/api/files', download)
-app.route('/api/attendance', attendance)
-app.route('/api/assignments', assignments)
-
-// Health check
 app.get('/api/health', (c) => {
   return c.json({ 
     success: true, 
     message: 'Finance Course LMS API is running',
     timestamp: new Date().toISOString()
-  })
-})
+  });
+});
 
-// Admin page
 app.get('/admin', (c) => {
   return c.html(`
     <!DOCTYPE html>
@@ -78,7 +69,6 @@ app.get('/admin', (c) => {
         </nav>
         
         <div class="max-w-7xl mx-auto px-4 py-8">
-            <!-- Tabs -->
             <div class="bg-white rounded-lg shadow mb-6">
                 <div class="flex border-b">
                     <button class="tab-btn flex-1 py-4 font-semibold tab-active" data-tab="lessons">
@@ -99,7 +89,6 @@ app.get('/admin', (c) => {
                 </div>
             </div>
             
-            <!-- Content Panels -->
             <div id="lessons-panel" class="tab-content"></div>
             <div id="assignments-panel" class="tab-content hidden"></div>
             <div id="students-panel" class="tab-content hidden"></div>
@@ -107,7 +96,6 @@ app.get('/admin', (c) => {
             <div id="attendance-panel" class="tab-content hidden"></div>
         </div>
         
-        <!-- Modals -->
         <div id="lesson-modal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
             <div class="bg-white rounded-lg p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
                 <div class="flex justify-between items-center mb-4">
@@ -148,10 +136,9 @@ app.get('/admin', (c) => {
         <script src="/static/admin.js"></script>
     </body>
     </html>
-  `)
-})
+  `);
+});
 
-// Main page
 app.get('/', (c) => {
   return c.html(`
     <!DOCTYPE html>
@@ -179,7 +166,6 @@ app.get('/', (c) => {
     </head>
     <body class="bg-gray-50">
         <div id="app">
-            <!-- Login Screen -->
             <div id="login-screen" class="min-h-screen gradient-bg flex items-center justify-center p-4">
                 <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
                     <div class="text-center mb-8">
@@ -200,7 +186,6 @@ app.get('/', (c) => {
                         </div>
                     </div>
                     
-                    <!-- Login Form -->
                     <form id="login-form" class="space-y-4">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-2">
@@ -224,7 +209,6 @@ app.get('/', (c) => {
                         </button>
                     </form>
                     
-                    <!-- Register Form (hidden by default) -->
                     <form id="register-form" class="space-y-4 hidden">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
@@ -264,7 +248,6 @@ app.get('/', (c) => {
                 </div>
             </div>
             
-            <!-- Main Dashboard (hidden by default) -->
             <div id="dashboard-screen" class="hidden">
                 <nav class="bg-white shadow-md">
                     <div class="max-w-7xl mx-auto px-4 py-4">
@@ -298,10 +281,9 @@ app.get('/', (c) => {
         <script src="/static/app.js"></script>
     </body>
     </html>
-  `)
-})
+  `);
+});
 
-// Check-in page for QR code attendance
 app.get('/checkin', (c) => {
   const code = c.req.query('code');
   
@@ -371,7 +353,6 @@ app.get('/checkin', (c) => {
             const messageDiv = document.getElementById('message');
             
             try {
-              // Login first
               const loginResponse = await axios.post('/api/auth/login', { email, password });
               
               if (!loginResponse.data.success) {
@@ -380,7 +361,6 @@ app.get('/checkin', (c) => {
               
               const token = loginResponse.data.data.token;
               
-              // Check in
               const checkinResponse = await axios.post('/api/attendance/checkin',
                 { code: code },
                 { headers: { Authorization: \`Bearer \${token}\` }}
@@ -399,7 +379,6 @@ app.get('/checkin', (c) => {
                 \`;
                 document.getElementById('login-checkin-form').style.display = 'none';
                 
-                // Redirect after 3 seconds
                 setTimeout(() => { window.location.href = '/'; }, 3000);
               } else {
                 throw new Error(checkinResponse.data.error || 'Check-in failed');
@@ -421,7 +400,7 @@ app.get('/checkin', (c) => {
         </script>
     </body>
     </html>
-  `)
-})
+  `);
+});
 
-export default app
+export default app;

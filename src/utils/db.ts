@@ -1,157 +1,102 @@
-// Database utility functions for Finance Course LMS
+import type { User, Cohort, Lesson, Assignment } from '../types';
+import { query, queryOne, execute } from './pg';
 
-import type { User, Cohort, Lesson, Assignment, Bindings } from '../types';
-
-/**
- * Get user by email
- */
-export async function getUserByEmail(db: D1Database, email: string): Promise<User | null> {
-  const result = await db.prepare('SELECT * FROM users WHERE email = ? AND is_active = 1')
-    .bind(email)
-    .first<User>();
-  return result || null;
+export async function getUserByEmail(email: string): Promise<User | null> {
+  return queryOne<User>('SELECT * FROM users WHERE email = $1 AND is_active = true', [email]);
 }
 
-/**
- * Get user by ID
- */
-export async function getUserById(db: D1Database, id: number): Promise<User | null> {
-  const result = await db.prepare('SELECT * FROM users WHERE id = ? AND is_active = 1')
-    .bind(id)
-    .first<User>();
-  return result || null;
+export async function getUserById(id: number): Promise<User | null> {
+  return queryOne<User>('SELECT * FROM users WHERE id = $1 AND is_active = true', [id]);
 }
 
-/**
- * Create new user
- */
 export async function createUser(
-  db: D1Database,
   email: string,
   passwordHash: string,
   role: string,
   fullName: string,
   studentId: string | null = null
 ): Promise<number> {
-  const result = await db.prepare(
-    'INSERT INTO users (email, password_hash, role, full_name, student_id) VALUES (?, ?, ?, ?, ?)'
-  ).bind(email, passwordHash, role, fullName, studentId).run();
-  
-  return result.meta.last_row_id as number;
+  const result = await execute(
+    'INSERT INTO users (email, password_hash, role, full_name, student_id) VALUES ($1, $2, $3, $4, $5)',
+    [email, passwordHash, role, fullName, studentId]
+  );
+  return result.insertedId!;
 }
 
-/**
- * Get active cohorts
- */
-export async function getActiveCohorts(db: D1Database): Promise<Cohort[]> {
-  const result = await db.prepare('SELECT * FROM cohorts WHERE is_active = 1 ORDER BY year DESC')
-    .all<Cohort>();
-  return result.results || [];
+export async function getActiveCohorts(): Promise<Cohort[]> {
+  return query<Cohort>('SELECT * FROM cohorts WHERE is_active = true ORDER BY year DESC');
 }
 
-/**
- * Get cohort by ID
- */
-export async function getCohortById(db: D1Database, id: number): Promise<Cohort | null> {
-  const result = await db.prepare('SELECT * FROM cohorts WHERE id = ?')
-    .bind(id)
-    .first<Cohort>();
-  return result || null;
+export async function getCohortById(id: number): Promise<Cohort | null> {
+  return queryOne<Cohort>('SELECT * FROM cohorts WHERE id = $1', [id]);
 }
 
-/**
- * Get student's active enrollment
- */
-export async function getStudentEnrollment(db: D1Database, studentId: number): Promise<any> {
-  const result = await db.prepare(`
+export async function getStudentEnrollment(studentId: number): Promise<any> {
+  return queryOne(`
     SELECT e.*, c.name as cohort_name, c.year
     FROM enrollments e
     JOIN cohorts c ON e.cohort_id = c.id
-    WHERE e.student_id = ? AND e.status = 'active' AND c.is_active = 1
+    WHERE e.student_id = $1 AND e.status = 'active' AND c.is_active = true
     LIMIT 1
-  `).bind(studentId).first();
-  return result || null;
+  `, [studentId]);
 }
 
-/**
- * Enroll student in cohort
- */
-export async function enrollStudent(db: D1Database, studentId: number, cohortId: number): Promise<void> {
-  await db.prepare('INSERT INTO enrollments (student_id, cohort_id, status) VALUES (?, ?, ?)')
-    .bind(studentId, cohortId, 'active')
-    .run();
+export async function enrollStudent(studentId: number, cohortId: number): Promise<void> {
+  await execute(
+    'INSERT INTO enrollments (student_id, cohort_id, status) VALUES ($1, $2, $3)',
+    [studentId, cohortId, 'active']
+  );
 }
 
-/**
- * Get all published lessons
- */
-export async function getPublishedLessons(db: D1Database): Promise<Lesson[]> {
-  const result = await db.prepare(
-    'SELECT * FROM lessons WHERE is_published = 1 ORDER BY order_index, lesson_number'
-  ).all<Lesson>();
-  return result.results || [];
+export async function getPublishedLessons(): Promise<Lesson[]> {
+  return query<Lesson>(
+    'SELECT * FROM lessons WHERE is_published = true ORDER BY order_index, lesson_number'
+  );
 }
 
-/**
- * Get lesson by ID
- */
-export async function getLessonById(db: D1Database, id: number): Promise<Lesson | null> {
-  const result = await db.prepare('SELECT * FROM lessons WHERE id = ?')
-    .bind(id)
-    .first<Lesson>();
-  return result || null;
+export async function getLessonById(id: number): Promise<Lesson | null> {
+  return queryOne<Lesson>('SELECT * FROM lessons WHERE id = $1', [id]);
 }
 
-/**
- * Get assignments for cohort
- */
-export async function getAssignmentsByCohort(db: D1Database, cohortId: number): Promise<Assignment[]> {
-  const result = await db.prepare(`
+export async function getAssignmentsByCohort(cohortId: number): Promise<Assignment[]> {
+  return query<Assignment>(`
     SELECT a.*, l.title as lesson_title, l.lesson_number
     FROM assignments a
     LEFT JOIN lessons l ON a.lesson_id = l.id
-    WHERE a.cohort_id = ?
+    WHERE a.cohort_id = $1
     ORDER BY a.due_date ASC
-  `).bind(cohortId).all<Assignment>();
-  return result.results || [];
+  `, [cohortId]);
 }
 
-/**
- * Get student's attendance rate
- */
-export async function getStudentAttendanceRate(db: D1Database, studentId: number, cohortId: number): Promise<number> {
-  const result = await db.prepare(`
+export async function getStudentAttendanceRate(studentId: number, cohortId: number): Promise<number> {
+  const result = await queryOne<{ total: string; present: string }>(`
     SELECT 
-      COUNT(*) as total,
-      SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END) as present
+      COUNT(*)::text as total,
+      SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END)::text as present
     FROM attendance
-    WHERE student_id = ? AND cohort_id = ?
-  `).bind(studentId, cohortId).first<{ total: number; present: number }>();
+    WHERE student_id = $1 AND cohort_id = $2
+  `, [studentId, cohortId]);
   
-  if (!result || result.total === 0) return 0;
-  return Math.round((result.present / result.total) * 100);
+  if (!result || parseInt(result.total) === 0) return 0;
+  return Math.round((parseInt(result.present) / parseInt(result.total)) * 100);
 }
 
-/**
- * Get student's progress stats
- */
-export async function getStudentProgress(db: D1Database, studentId: number): Promise<{ total: number; completed: number }> {
-  const result = await db.prepare(`
+export async function getStudentProgress(studentId: number): Promise<{ total: number; completed: number }> {
+  const result = await queryOne<{ total: string; completed: string }>(`
     SELECT 
-      COUNT(*) as total,
-      SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed
+      COUNT(*)::text as total,
+      SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END)::text as completed
     FROM progress
-    WHERE student_id = ?
-  `).bind(studentId).first<{ total: number; completed: number }>();
+    WHERE student_id = $1
+  `, [studentId]);
   
-  return result || { total: 0, completed: 0 };
+  return {
+    total: parseInt(result?.total || '0'),
+    completed: parseInt(result?.completed || '0')
+  };
 }
 
-/**
- * Record attendance
- */
 export async function recordAttendance(
-  db: D1Database,
   studentId: number,
   cohortId: number,
   lessonId: number | null,
@@ -159,32 +104,35 @@ export async function recordAttendance(
   recordedBy: number,
   notes: string | null = null
 ): Promise<void> {
-  await db.prepare(`
+  await execute(`
     INSERT INTO attendance (student_id, cohort_id, lesson_id, attendance_date, status, check_in_time, recorded_by, notes)
-    VALUES (?, ?, ?, DATE('now'), ?, DATETIME('now'), ?, ?)
-  `).bind(studentId, cohortId, lessonId, status, recordedBy, notes).run();
+    VALUES ($1, $2, $3, CURRENT_DATE, $4, NOW(), $5, $6)
+  `, [studentId, cohortId, lessonId, status, recordedBy, notes]);
 }
 
-/**
- * Get cohort statistics
- */
-export async function getCohortStats(db: D1Database, cohortId: number): Promise<any> {
-  const students = await db.prepare('SELECT COUNT(*) as count FROM enrollments WHERE cohort_id = ? AND status = "active"')
-    .bind(cohortId).first<{ count: number }>();
+export async function getCohortStats(cohortId: number): Promise<any> {
+  const students = await queryOne<{ count: string }>(
+    'SELECT COUNT(*)::text as count FROM enrollments WHERE cohort_id = $1 AND status = \'active\'',
+    [cohortId]
+  );
   
-  const avgAttendance = await db.prepare(`
-    SELECT AVG(rate) as avg_rate FROM (
+  const avgAttendance = await queryOne<{ avg_rate: string }>(`
+    SELECT AVG(rate)::text as avg_rate FROM (
       SELECT 
         student_id,
         (SUM(CASE WHEN status = 'present' THEN 1.0 ELSE 0 END) / COUNT(*)) * 100 as rate
       FROM attendance
-      WHERE cohort_id = ?
+      WHERE cohort_id = $1
       GROUP BY student_id
-    )
-  `).bind(cohortId).first<{ avg_rate: number }>();
+    ) sub
+  `, [cohortId]);
   
   return {
-    totalStudents: students?.count || 0,
-    averageAttendance: Math.round(avgAttendance?.avg_rate || 0)
+    totalStudents: parseInt(students?.count || '0'),
+    averageAttendance: Math.round(parseFloat(avgAttendance?.avg_rate || '0'))
   };
+}
+
+export async function updateLastLogin(userId: number): Promise<void> {
+  await execute('UPDATE users SET last_login = NOW() WHERE id = $1', [userId]);
 }

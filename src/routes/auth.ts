@@ -1,16 +1,10 @@
-// Authentication routes for Finance Course LMS
-
 import { Hono } from 'hono';
-import type { Bindings, ApiResponse } from '../types';
+import type { ApiResponse } from '../types';
 import { hashPassword, verifyPassword, createToken } from '../utils/auth';
-import { getUserByEmail, createUser, enrollStudent, getActiveCohorts } from '../utils/db';
+import { getUserByEmail, createUser, enrollStudent, getActiveCohorts, updateLastLogin } from '../utils/db';
 
-const auth = new Hono<{ Bindings: Bindings }>();
+const auth = new Hono();
 
-/**
- * POST /api/auth/login
- * Login with email and password
- */
 auth.post('/login', async (c) => {
   try {
     const { email, password } = await c.req.json();
@@ -22,7 +16,7 @@ auth.post('/login', async (c) => {
       }, 400);
     }
     
-    const user = await getUserByEmail(c.env.DB, email);
+    const user = await getUserByEmail(email);
     
     if (!user) {
       return c.json<ApiResponse>({ 
@@ -40,12 +34,8 @@ auth.post('/login', async (c) => {
       }, 401);
     }
     
-    // Update last login
-    await c.env.DB.prepare('UPDATE users SET last_login = DATETIME("now") WHERE id = ?')
-      .bind(user.id)
-      .run();
+    await updateLastLogin(user.id);
     
-    // Create JWT token
     const token = await createToken({
       userId: user.id,
       email: user.email,
@@ -74,10 +64,6 @@ auth.post('/login', async (c) => {
   }
 });
 
-/**
- * POST /api/auth/register
- * Register new student account
- */
 auth.post('/register', async (c) => {
   try {
     const { email, password, fullName, studentId } = await c.req.json();
@@ -89,8 +75,7 @@ auth.post('/register', async (c) => {
       }, 400);
     }
     
-    // Check if user already exists
-    const existingUser = await getUserByEmail(c.env.DB, email);
+    const existingUser = await getUserByEmail(email);
     if (existingUser) {
       return c.json<ApiResponse>({ 
         success: false, 
@@ -98,12 +83,9 @@ auth.post('/register', async (c) => {
       }, 409);
     }
     
-    // Hash password
     const passwordHash = await hashPassword(password);
     
-    // Create user as student
     const userId = await createUser(
-      c.env.DB,
       email,
       passwordHash,
       'student',
@@ -111,13 +93,11 @@ auth.post('/register', async (c) => {
       studentId || null
     );
     
-    // Get active cohort and enroll student
-    const cohorts = await getActiveCohorts(c.env.DB);
+    const cohorts = await getActiveCohorts();
     if (cohorts.length > 0) {
-      await enrollStudent(c.env.DB, userId, cohorts[0].id);
+      await enrollStudent(userId, cohorts[0].id);
     }
     
-    // Create JWT token
     const token = await createToken({
       userId,
       email,
@@ -147,13 +127,8 @@ auth.post('/register', async (c) => {
   }
 });
 
-/**
- * GET /api/auth/me
- * Get current user info (requires authentication)
- */
 auth.get('/me', async (c) => {
   try {
-    // This would be protected by auth middleware in the main app
     const authHeader = c.req.header('Authorization');
     if (!authHeader) {
       return c.json<ApiResponse>({ 
