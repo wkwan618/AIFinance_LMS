@@ -1049,7 +1049,7 @@ async function loadAttendance() {
     const lessonsRes = await axios.get(`${API_BASE}/admin/lessons`, {
       headers: { Authorization: `Bearer ${authToken}` }
     });
-    const lessons = lessonsRes.data.success ? lessonsRes.data.data : [];
+    const lessons = lessonsRes.data.success ? (lessonsRes.data.data.lessons || lessonsRes.data.data) : [];
     
     // Load active sessions
     const sessionsRes = await axios.get(`${API_BASE}/attendance/sessions`, {
@@ -1219,7 +1219,7 @@ async function createAttendanceSession() {
     
     if (!lessonsRes.data.success) throw new Error('Failed to load lessons');
     
-    const lessons = lessonsRes.data.data;
+    const lessons = lessonsRes.data.data.lessons || lessonsRes.data.data;
     
     const modal = document.createElement('div');
     modal.className = 'modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
@@ -1333,7 +1333,7 @@ async function takeAttendanceManual() {
     ]);
     
     const cohorts = cohortsRes.data.success ? cohortsRes.data.data : [];
-    const lessons = lessonsRes.data.success ? lessonsRes.data.data : [];
+    const lessons = lessonsRes.data.success ? (lessonsRes.data.data.lessons || lessonsRes.data.data) : [];
     const activeCohort = cohorts.find(c => c.is_active) || cohorts[0];
     
     if (!activeCohort) {
@@ -1483,7 +1483,7 @@ async function viewAttendanceByLesson() {
       headers: { Authorization: `Bearer ${authToken}` }
     });
     
-    const lessons = lessonsRes.data.success ? lessonsRes.data.data : [];
+    const lessons = lessonsRes.data.success ? (lessonsRes.data.data.lessons || lessonsRes.data.data) : [];
     
     const modal = document.createElement('div');
     modal.className = 'modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
@@ -1882,7 +1882,7 @@ async function loadAssignments() {
       headers: { Authorization: `Bearer ${token}` }
     });
     
-    const lessons = lessonsRes.data.data || [];
+    const lessons = (lessonsRes.data.data?.lessons || lessonsRes.data.data) || [];
     
     // Render assignments
     renderAssignments(assignments, lessons);
