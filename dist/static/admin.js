@@ -1859,3 +1859,423 @@ style.textContent = `
   }
 `;
 document.head.appendChild(style);
+
+// ============================================
+// ASSIGNMENTS MANAGEMENT (with AI Grading)
+// ============================================
+
+async function loadAssignments() {
+  try {
+    const token = localStorage.getItem('authToken');
+    
+    // Fetch assignments
+    const assignmentsRes = await axios.get(`${API_BASE}/assignments/admin`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    
+    if (!assignmentsRes.data.success) throw new Error('Failed to load assignments');
+    
+    const assignments = assignmentsRes.data.data;
+    
+    // Fetch lessons for dropdown
+    const lessonsRes = await axios.get(`${API_BASE}/admin/lessons`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    
+    const lessons = lessonsRes.data.data || [];
+    
+    // Render assignments
+    renderAssignments(assignments, lessons);
+  } catch (error) {
+    console.error('Error loading assignments:', error);
+    alert('Failed to load assignments: ' + (error.response?.data?.message || error.message));
+  }
+}
+
+function renderAssignments(assignments, lessons) {
+  const panel = document.getElementById('assignments-panel');
+  
+  panel.innerHTML = `
+    <div class="bg-white rounded-lg shadow p-6">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">
+          <i class="fas fa-clipboard-list mr-2"></i>Manage Assignments
+        </h2>
+        <button onclick="openAssignmentModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg font-semibold transition">
+          <i class="fas fa-plus mr-2"></i>Create Assignment
+        </button>
+      </div>
+      
+      ${assignments.length === 0 ? `
+        <div class="text-center py-12 text-gray-500">
+          <i class="fas fa-clipboard text-6xl mb-4"></i>
+          <p class="text-xl">No assignments yet. Create one to get started!</p>
+        </div>
+      ` : `
+        <div class="space-y-4">
+          ${assignments.map(assignment => `
+            <div class="border border-gray-200 rounded-lg p-6 hover:shadow-md transition">
+              <div class="flex justify-between items-start mb-4">
+                <div class="flex-1">
+                  <div class="flex items-center gap-3 mb-2">
+                    <h3 class="text-xl font-bold text-gray-800">${assignment.title}</h3>
+                    <span class="px-3 py-1 rounded-full text-sm font-semibold ${getAssignmentTypeColor(assignment.type)}">
+                      ${assignment.type.toUpperCase()}
+                    </span>
+                    ${assignment.use_ai_grading ? `
+                      <span class="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm font-semibold">
+                        <i class="fas fa-robot mr-1"></i>AI Grading
+                      </span>
+                    ` : ''}
+                  </div>
+                  <p class="text-gray-600 mb-2">${assignment.description || 'No description'}</p>
+                  <div class="flex gap-4 text-sm text-gray-500">
+                    <span><i class="fas fa-book mr-1"></i>${assignment.lesson_title || 'No lesson'}</span>
+                    <span><i class="fas fa-calendar mr-1"></i>Due: ${formatDate(assignment.due_date)}</span>
+                    <span><i class="fas fa-star mr-1"></i>${assignment.total_points} points</span>
+                    ${assignment.submission_count !== undefined ? `
+                      <span><i class="fas fa-users mr-1"></i>${assignment.submission_count} submissions</span>
+                    ` : ''}
+                  </div>
+                </div>
+                <div class="flex gap-2">
+                  <button onclick='viewSubmissions(${JSON.stringify(assignment).replace(/'/g, "&apos;")})' 
+                          class="px-4 py-2 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg transition">
+                    <i class="fas fa-list mr-1"></i>Submissions
+                  </button>
+                  <button onclick='editAssignment(${JSON.stringify(assignment).replace(/'/g, "&apos;")})' 
+                          class="px-4 py-2 bg-yellow-100 hover:bg-yellow-200 text-yellow-700 rounded-lg transition">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button onclick="deleteAssignment(${assignment.id})" 
+                          class="px-4 py-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg transition">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </div>
+              
+              ${assignment.use_ai_grading && assignment.ai_rubric ? `
+                <div class="mt-4 p-4 bg-purple-50 rounded-lg border border-purple-200">
+                  <h4 class="font-semibold text-purple-900 mb-2">
+                    <i class="fas fa-robot mr-2"></i>AI Grading Configuration
+                  </h4>
+                  <p class="text-sm text-purple-800 mb-2"><strong>Auto-grade:</strong> ${assignment.auto_grade ? 'Yes' : 'No (Professor review required)'}</p>
+                  <details class="text-sm text-purple-700">
+                    <summary class="cursor-pointer hover:text-purple-900 font-medium">View Rubric</summary>
+                    <pre class="mt-2 p-3 bg-white rounded border border-purple-200 overflow-auto max-h-40 text-xs">${assignment.ai_rubric}</pre>
+                  </details>
+                </div>
+              ` : ''}
+            </div>
+          `).join('')}
+        </div>
+      `}
+    </div>
+    
+    <!-- Assignment Modal -->
+    <div id="assignment-modal" class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div class="bg-white rounded-lg shadow-xl p-8 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex justify-between items-center mb-6">
+          <h3 class="text-2xl font-bold text-gray-800" id="assignment-modal-title">Create Assignment</h3>
+          <button onclick="closeAssignmentModal()" class="text-gray-500 hover:text-gray-700">
+            <i class="fas fa-times text-2xl"></i>
+          </button>
+        </div>
+        
+        <form id="assignment-form" onsubmit="saveAssignment(event)">
+          <input type="hidden" id="assignment-id">
+          
+          <div class="space-y-4">
+            <!-- Title -->
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">Title*</label>
+              <input type="text" id="assignment-title" required
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                     placeholder="e.g., Options Pricing Lab 1">
+            </div>
+            
+            <!-- Description -->
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">Description</label>
+              <textarea id="assignment-description" rows="3"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                        placeholder="Assignment instructions and requirements..."></textarea>
+            </div>
+            
+            <!-- Lesson & Type -->
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Lesson</label>
+                <select id="assignment-lesson" 
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                  <option value="">Select a lesson</option>
+                  ${lessons.map(l => `<option value="${l.id}">${l.title}</option>`).join('')}
+                </select>
+              </div>
+              
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Type*</label>
+                <select id="assignment-type" required
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                  <option value="homework">Homework</option>
+                  <option value="lab">Lab</option>
+                  <option value="exercise">Exercise</option>
+                  <option value="project">Project</option>
+                </select>
+              </div>
+            </div>
+            
+            <!-- Due Date & Points -->
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Due Date*</label>
+                <input type="datetime-local" id="assignment-due-date" required
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+              </div>
+              
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Total Points*</label>
+                <input type="number" id="assignment-points" required value="100" min="1"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+              </div>
+            </div>
+            
+            <!-- AI Grading Section -->
+            <div class="border-t pt-4 mt-4">
+              <div class="flex items-center gap-3 mb-4">
+                <input type="checkbox" id="use-ai-grading" 
+                       onchange="toggleAIGradingFields()"
+                       class="w-5 h-5 text-indigo-600 rounded">
+                <label for="use-ai-grading" class="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                  <i class="fas fa-robot text-purple-600"></i>
+                  Enable AI Grading
+                </label>
+              </div>
+              
+              <div id="ai-grading-fields" class="space-y-4 hidden">
+                <div class="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                  <p class="text-sm text-purple-800 mb-3">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    AI will grade submissions based on your rubric. You can review and override AI grades.
+                  </p>
+                  
+                  <!-- AI Rubric -->
+                  <div class="mb-4">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Grading Rubric (Prompt)*</label>
+                    <textarea id="ai-rubric" rows="6" required
+                              class="w-full px-4 py-2 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 font-mono text-sm"
+                              placeholder="Example:
+Grade this derivatives homework based on:
+1. Correct identification of option types (25 points)
+2. Accurate payoff calculations (40 points)
+3. Clear diagram labels (20 points)
+4. Written explanation quality (15 points)
+
+Deduct points for:
+- Missing calculations
+- Incorrect formulas
+- Unclear explanations
+
+Provide a score out of 100 and brief feedback."></textarea>
+                  </div>
+                  
+                  <!-- Auto-grade Toggle -->
+                  <div class="flex items-center gap-3">
+                    <input type="checkbox" id="auto-grade" 
+                           class="w-5 h-5 text-indigo-600 rounded">
+                    <label for="auto-grade" class="text-sm text-gray-700">
+                      <strong>Auto-grade immediately</strong> (AI grades appear instantly; no professor review required)
+                    </label>
+                  </div>
+                  <p class="text-xs text-gray-500 ml-8 mt-1">
+                    If unchecked, AI will suggest grades but professor must approve them.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="flex gap-3 mt-6">
+            <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-lg font-semibold transition">
+              <i class="fas fa-save mr-2"></i>Save Assignment
+            </button>
+            <button type="button" onclick="closeAssignmentModal()" 
+                    class="px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg font-semibold transition">
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+}
+
+function getAssignmentTypeColor(type) {
+  const colors = {
+    homework: 'bg-blue-100 text-blue-800',
+    lab: 'bg-green-100 text-green-800',
+    exercise: 'bg-yellow-100 text-yellow-800',
+    project: 'bg-red-100 text-red-800'
+  };
+  return colors[type] || 'bg-gray-100 text-gray-800';
+}
+
+function openAssignmentModal(assignment = null) {
+  const modal = document.getElementById('assignment-modal');
+  const title = document.getElementById('assignment-modal-title');
+  
+  if (assignment) {
+    title.textContent = 'Edit Assignment';
+    document.getElementById('assignment-id').value = assignment.id;
+    document.getElementById('assignment-title').value = assignment.title;
+    document.getElementById('assignment-description').value = assignment.description || '';
+    document.getElementById('assignment-lesson').value = assignment.lesson_id || '';
+    document.getElementById('assignment-type').value = assignment.type;
+    document.getElementById('assignment-due-date').value = formatDateTimeLocal(assignment.due_date);
+    document.getElementById('assignment-points').value = assignment.total_points;
+    
+    if (assignment.use_ai_grading) {
+      document.getElementById('use-ai-grading').checked = true;
+      document.getElementById('ai-rubric').value = assignment.ai_rubric || '';
+      document.getElementById('auto-grade').checked = assignment.auto_grade || false;
+      toggleAIGradingFields();
+    }
+  } else {
+    title.textContent = 'Create Assignment';
+    document.getElementById('assignment-form').reset();
+    document.getElementById('assignment-id').value = '';
+    toggleAIGradingFields();
+  }
+  
+  modal.classList.add('active');
+}
+
+function closeAssignmentModal() {
+  const modal = document.getElementById('assignment-modal');
+  modal.classList.remove('active');
+  document.getElementById('assignment-form').reset();
+}
+
+function toggleAIGradingFields() {
+  const checked = document.getElementById('use-ai-grading').checked;
+  const fields = document.getElementById('ai-grading-fields');
+  
+  if (checked) {
+    fields.classList.remove('hidden');
+    document.getElementById('ai-rubric').required = true;
+  } else {
+    fields.classList.add('hidden');
+    document.getElementById('ai-rubric').required = false;
+  }
+}
+
+async function saveAssignment(event) {
+  event.preventDefault();
+  
+  const token = localStorage.getItem('authToken');
+  const id = document.getElementById('assignment-id').value;
+  const useAI = document.getElementById('use-ai-grading').checked;
+  
+  const data = {
+    title: document.getElementById('assignment-title').value,
+    description: document.getElementById('assignment-description').value,
+    lesson_id: document.getElementById('assignment-lesson').value || null,
+    type: document.getElementById('assignment-type').value,
+    due_date: document.getElementById('assignment-due-date').value,
+    total_points: parseInt(document.getElementById('assignment-points').value),
+    use_ai_grading: useAI
+  };
+  
+  if (useAI) {
+    data.ai_rubric = document.getElementById('ai-rubric').value;
+    data.auto_grade = document.getElementById('auto-grade').checked;
+  }
+  
+  try {
+    const url = id ? `${API_BASE}/assignments/${id}` : `${API_BASE}/assignments`;
+    const method = id ? 'put' : 'post';
+    
+    const res = await axios[method](url, data, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    
+    if (res.data.success) {
+      alert(id ? 'Assignment updated!' : 'Assignment created!');
+      closeAssignmentModal();
+      loadAssignments();
+    }
+  } catch (error) {
+    console.error('Error saving assignment:', error);
+    alert('Failed to save assignment: ' + (error.response?.data?.message || error.message));
+  }
+}
+
+function editAssignment(assignment) {
+  openAssignmentModal(assignment);
+}
+
+async function deleteAssignment(id) {
+  if (!confirm('Are you sure you want to delete this assignment? This will also delete all submissions.')) {
+    return;
+  }
+  
+  const token = localStorage.getItem('authToken');
+  
+  try {
+    const res = await axios.delete(`${API_BASE}/assignments/${id}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    
+    if (res.data.success) {
+      alert('Assignment deleted!');
+      loadAssignments();
+    }
+  } catch (error) {
+    console.error('Error deleting assignment:', error);
+    alert('Failed to delete assignment: ' + (error.response?.data?.message || error.message));
+  }
+}
+
+// View submissions (placeholder - will implement full grading UI next)
+async function viewSubmissions(assignment) {
+  alert(`Viewing submissions for: ${assignment.title}\n\nSubmissions UI coming next!`);
+  // TODO: Implement full submissions review UI with AI grading interface
+}
+
+function formatDateTimeLocal(dateString) {
+  if (!dateString) return '';
+  const date = new Date(dateString);
+  return date.toISOString().slice(0, 16);
+}
+
+function formatDate(dateString) {
+  if (!dateString) return 'No due date';
+  return new Date(dateString).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
+// Update switchTab to include assignments
+const originalSwitchTab = window.switchTab;
+window.switchTab = function(tab) {
+  if (tab === 'assignments') {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.remove('tab-active');
+      if (btn.dataset.tab === tab) btn.classList.add('tab-active');
+    });
+    
+    document.querySelectorAll('.tab-content').forEach(panel => {
+      panel.classList.add('hidden');
+    });
+    document.getElementById('assignments-panel').classList.remove('hidden');
+    
+    loadAssignments();
+  } else {
+    originalSwitchTab(tab);
+  }
+};
+

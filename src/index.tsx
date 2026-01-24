@@ -11,6 +11,7 @@ import admin from './routes/admin'
 import files from './routes/files'
 import download from './routes/download'
 import attendance from './routes/attendance'
+import assignments from './routes/assignments'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -28,6 +29,7 @@ app.route('/api/admin', admin)
 app.route('/api/admin/files', files)
 app.route('/api/files', download)
 app.route('/api/attendance', attendance)
+app.route('/api/assignments', assignments)
 
 // Health check
 app.get('/api/health', (c) => {
