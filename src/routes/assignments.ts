@@ -2,6 +2,8 @@ import { Hono } from 'hono';
 import type { JWTPayload } from '../types';
 import { requireAuth, requireProfessor } from '../middleware/auth';
 import { query, queryOne, execute } from '../utils/pg';
+import * as fs from 'fs';
+import * as path from 'path';
 
 const app = new Hono<{ Variables: { user: JWTPayload } }>();
 
@@ -241,6 +243,26 @@ app.post('/:id/submit', requireAuth, async (c) => {
       return c.json({ success: false, error: 'Only students can submit' }, 403);
     }
 
+    // Get student's active enrollment
+    const enrollment = await queryOne<{ cohort_id: number }>(`
+      SELECT cohort_id FROM enrollments 
+      WHERE student_id = $1 AND status = 'active'
+      LIMIT 1
+    `, [user.userId]);
+
+    if (!enrollment) {
+      return c.json({ success: false, error: 'You are not enrolled in any active cohort' }, 403);
+    }
+
+    // Check if assignment exists AND belongs to student's cohort
+    const assignment = await queryOne<{ id: number }>(`
+      SELECT id FROM assignments WHERE id = $1 AND cohort_id = $2
+    `, [id, enrollment.cohort_id]);
+
+    if (!assignment) {
+      return c.json({ success: false, error: 'Assignment not found or not available for your cohort' }, 404);
+    }
+
     const data = await c.req.json();
 
     const existing = await queryOne<{ id: number }>(`
@@ -274,6 +296,174 @@ app.post('/:id/submit', requireAuth, async (c) => {
     }
 
     return c.json({ success: true, data: { submissionId } });
+  } catch (error) {
+    console.error('Submit assignment error:', error);
+    return c.json({ success: false, error: 'Failed to submit assignment' }, 500);
+  }
+});
+
+// Alias for /my-assignments (for compatibility)
+app.get('/student', requireAuth, async (c) => {
+  try {
+    const user = c.get('user');
+
+    if (user.role !== 'student') {
+      return c.json({ success: false, error: 'Only students can access this' }, 403);
+    }
+
+    const enrollment = await queryOne<{ cohort_id: number }>(`
+      SELECT cohort_id FROM enrollments 
+      WHERE student_id = $1 AND status = 'active'
+      LIMIT 1
+    `, [user.userId]);
+
+    if (!enrollment) {
+      return c.json({ success: true, data: [] });
+    }
+
+    const assignments = await query(`
+      SELECT a.*,
+             l.title as lesson_title,
+             s.id as submission_id,
+             s.status as submission_status,
+             s.submitted_at,
+             s.final_grade,
+             s.ai_grade,
+             s.feedback,
+             s.professor_comments
+      FROM assignments a
+      LEFT JOIN lessons l ON a.lesson_id = l.id
+      LEFT JOIN submissions s ON a.id = s.assignment_id AND s.student_id = $1
+      WHERE a.cohort_id = $2
+      ORDER BY a.due_date ASC
+    `, [user.userId, enrollment.cohort_id]);
+
+    return c.json({ success: true, data: assignments });
+  } catch (error) {
+    console.error('Get student assignments error:', error);
+    return c.json({ success: false, error: 'Failed to fetch assignments' }, 500);
+  }
+});
+
+// Submit assignment with file uploads (multipart/form-data)
+app.post('/submit', requireAuth, async (c) => {
+  try {
+    const user = c.get('user');
+
+    if (user.role !== 'student') {
+      return c.json({ success: false, error: 'Only students can submit' }, 403);
+    }
+
+    const formData = await c.req.formData();
+    const assignmentId = formData.get('assignment_id');
+    const submissionText = formData.get('submission_text') as string || null;
+    const files = formData.getAll('files');
+
+    if (!assignmentId) {
+      return c.json({ success: false, error: 'Assignment ID is required' }, 400);
+    }
+
+    // Get student's active enrollment
+    const enrollment = await queryOne<{ cohort_id: number }>(`
+      SELECT cohort_id FROM enrollments 
+      WHERE student_id = $1 AND status = 'active'
+      LIMIT 1
+    `, [user.userId]);
+
+    if (!enrollment) {
+      return c.json({ success: false, error: 'You are not enrolled in any active cohort' }, 403);
+    }
+
+    // Check if assignment exists AND belongs to student's cohort
+    const assignment = await queryOne<{ id: number }>(`
+      SELECT id FROM assignments WHERE id = $1 AND cohort_id = $2
+    `, [assignmentId, enrollment.cohort_id]);
+
+    if (!assignment) {
+      return c.json({ success: false, error: 'Assignment not found or not available for your cohort' }, 404);
+    }
+
+    // Check if already submitted
+    const existing = await queryOne<{ id: number }>(`
+      SELECT id FROM submissions WHERE assignment_id = $1 AND student_id = $2
+    `, [assignmentId, user.userId]);
+
+    let submissionId: number;
+
+    if (existing) {
+      // Update existing submission
+      await execute(`
+        UPDATE submissions
+        SET submission_text = $1, status = 'submitted', submitted_at = NOW()
+        WHERE id = $2
+      `, [submissionText, existing.id]);
+      submissionId = existing.id;
+      
+      // Delete old files from filesystem
+      const oldFiles = await query<{ file_path: string }>(`
+        SELECT file_path FROM submission_files WHERE submission_id = $1
+      `, [submissionId]);
+      
+      for (const oldFile of oldFiles || []) {
+        if (oldFile.file_path) {
+          try {
+            fs.unlinkSync(oldFile.file_path);
+          } catch (e) {
+            // File might not exist
+          }
+        }
+      }
+      
+      // Delete old file records
+      await execute(`
+        DELETE FROM submission_files WHERE submission_id = $1
+      `, [submissionId]);
+    } else {
+      // Create new submission
+      const result = await execute(`
+        INSERT INTO submissions (assignment_id, student_id, submission_text, status, submitted_at)
+        VALUES ($1, $2, $3, 'submitted', NOW())
+      `, [assignmentId, user.userId, submissionText]);
+      submissionId = result.insertedId!;
+    }
+
+    // Save uploaded files
+    const uploadsDir = path.join(process.cwd(), 'uploads', 'submissions', String(submissionId));
+    if (!fs.existsSync(uploadsDir)) {
+      fs.mkdirSync(uploadsDir, { recursive: true });
+    }
+
+    let filesUploaded = 0;
+    for (const file of files) {
+      if (!(file instanceof File)) continue;
+
+      const timestamp = Date.now();
+      const randomStr = Math.random().toString(36).substring(7);
+      const fileExt = file.name.split('.').pop() || 'bin';
+      const fileName = `${timestamp}-${randomStr}.${fileExt}`;
+      const filePath = path.join(uploadsDir, fileName);
+
+      // Write file to disk
+      const arrayBuffer = await file.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+      fs.writeFileSync(filePath, buffer);
+
+      // Store file reference in database
+      await execute(`
+        INSERT INTO submission_files (submission_id, file_name, file_type, file_size, file_path)
+        VALUES ($1, $2, $3, $4, $5)
+      `, [submissionId, file.name, file.type, file.size, filePath]);
+      
+      filesUploaded++;
+    }
+
+    return c.json({
+      success: true,
+      data: {
+        submissionId,
+        filesUploaded
+      }
+    });
   } catch (error) {
     console.error('Submit assignment error:', error);
     return c.json({ success: false, error: 'Failed to submit assignment' }, 500);

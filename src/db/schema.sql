@@ -138,7 +138,8 @@ CREATE TABLE IF NOT EXISTS submission_files (
   file_name TEXT NOT NULL,
   file_type TEXT,
   file_size INTEGER,
-  r2_key TEXT NOT NULL,
+  r2_key TEXT,
+  file_path TEXT,
   uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (submission_id) REFERENCES submissions(id) ON DELETE CASCADE
 );
