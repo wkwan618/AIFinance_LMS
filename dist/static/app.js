@@ -278,9 +278,14 @@ function renderStudentDashboard(data) {
       
       <!-- Upcoming Assignments -->
       <div class="bg-white rounded-lg shadow p-6">
-        <h3 class="text-xl font-bold text-gray-800 mb-4">
-          <i class="fas fa-tasks mr-2 text-orange-600"></i>Upcoming Assignments
-        </h3>
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-xl font-bold text-gray-800">
+            <i class="fas fa-tasks mr-2 text-orange-600"></i>Upcoming Assignments
+          </h3>
+          <button onclick="loadStudentAssignments()" class="text-indigo-600 hover:text-indigo-800 font-semibold">
+            View All <i class="fas fa-arrow-right ml-1"></i>
+          </button>
+        </div>
         ${data.upcomingAssignments.length > 0 ? 
           data.upcomingAssignments.map(a => `
             <div class="mb-4 p-4 bg-gray-50 rounded-lg">
@@ -1195,3 +1200,471 @@ function showQRScanMessage(message, type) {
     messageDiv.classList.remove('hidden');
   }
 }
+
+// ============================================
+// STUDENT ASSIGNMENTS (Phase 2)
+// ============================================
+
+async function loadStudentAssignments() {
+  try {
+    const token = localStorage.getItem('authToken');
+    
+    const response = await axios.get(`${API_BASE}/assignments/student`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    
+    if (response.data.success) {
+      renderStudentAssignments(response.data.data);
+    }
+  } catch (error) {
+    console.error('Load assignments error:', error);
+    document.getElementById('dashboard-content').innerHTML = `
+      <div class="text-center py-12">
+        <i class="fas fa-exclamation-circle text-4xl text-red-600"></i>
+        <p class="mt-4 text-gray-600">Failed to load assignments</p>
+      </div>
+    `;
+  }
+}
+
+function renderStudentAssignments(assignments) {
+  const now = new Date();
+  
+  // Separate assignments by status
+  const upcoming = assignments.filter(a => !a.submission_id && new Date(a.due_date) > now);
+  const overdue = assignments.filter(a => !a.submission_id && new Date(a.due_date) <= now);
+  const submitted = assignments.filter(a => a.submission_id);
+  
+  const html = `
+    <div class="mb-8">
+      <h2 class="text-3xl font-bold text-gray-800 mb-4">
+        <i class="fas fa-clipboard-list mr-2"></i>My Assignments
+      </h2>
+      <button onclick="showDashboard()" class="text-indigo-600 hover:text-indigo-800">
+        <i class="fas fa-arrow-left mr-1"></i>Back to Dashboard
+      </button>
+    </div>
+    
+    <!-- Assignment Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div class="bg-white rounded-lg shadow p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-600">To Do</p>
+            <p class="text-3xl font-bold text-orange-600">${upcoming.length}</p>
+          </div>
+          <i class="fas fa-clock text-3xl text-orange-200"></i>
+        </div>
+      </div>
+      
+      <div class="bg-white rounded-lg shadow p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-600">Overdue</p>
+            <p class="text-3xl font-bold text-red-600">${overdue.length}</p>
+          </div>
+          <i class="fas fa-exclamation-triangle text-3xl text-red-200"></i>
+        </div>
+      </div>
+      
+      <div class="bg-white rounded-lg shadow p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-600">Submitted</p>
+            <p class="text-3xl font-bold text-green-600">${submitted.length}</p>
+          </div>
+          <i class="fas fa-check-circle text-3xl text-green-200"></i>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Upcoming Assignments -->
+    ${upcoming.length > 0 ? `
+      <div class="mb-8">
+        <h3 class="text-2xl font-bold text-gray-800 mb-4">
+          <i class="fas fa-clock mr-2 text-orange-600"></i>Upcoming
+        </h3>
+        <div class="space-y-4">
+          ${upcoming.map(a => renderAssignmentCard(a, 'upcoming')).join('')}
+        </div>
+      </div>
+    ` : ''}
+    
+    <!-- Overdue Assignments -->
+    ${overdue.length > 0 ? `
+      <div class="mb-8">
+        <h3 class="text-2xl font-bold text-gray-800 mb-4">
+          <i class="fas fa-exclamation-triangle mr-2 text-red-600"></i>Overdue
+        </h3>
+        <div class="space-y-4">
+          ${overdue.map(a => renderAssignmentCard(a, 'overdue')).join('')}
+        </div>
+      </div>
+    ` : ''}
+    
+    <!-- Submitted Assignments -->
+    ${submitted.length > 0 ? `
+      <div class="mb-8">
+        <h3 class="text-2xl font-bold text-gray-800 mb-4">
+          <i class="fas fa-check-circle mr-2 text-green-600"></i>Submitted
+        </h3>
+        <div class="space-y-4">
+          ${submitted.map(a => renderAssignmentCard(a, 'submitted')).join('')}
+        </div>
+      </div>
+    ` : ''}
+    
+    ${assignments.length === 0 ? `
+      <div class="text-center py-12">
+        <i class="fas fa-clipboard text-6xl text-gray-300 mb-4"></i>
+        <p class="text-xl text-gray-500">No assignments yet</p>
+      </div>
+    ` : ''}
+    
+    <!-- Submission Modal -->
+    <div id="submission-modal" class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" style="display: none;">
+      <div class="bg-white rounded-lg shadow-xl p-8 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex justify-between items-center mb-6">
+          <h3 class="text-2xl font-bold text-gray-800" id="submission-modal-title">Submit Assignment</h3>
+          <button onclick="closeSubmissionModal()" class="text-gray-500 hover:text-gray-700">
+            <i class="fas fa-times text-2xl"></i>
+          </button>
+        </div>
+        
+        <div id="submission-modal-content"></div>
+      </div>
+    </div>
+  `;
+  
+  document.getElementById('dashboard-content').innerHTML = html;
+}
+
+function renderAssignmentCard(assignment, status) {
+  const dueDate = new Date(assignment.due_date);
+  const now = new Date();
+  const daysUntilDue = Math.ceil((dueDate - now) / (1000 * 60 * 60 * 24));
+  
+  const statusColors = {
+    upcoming: 'border-orange-300 bg-orange-50',
+    overdue: 'border-red-300 bg-red-50',
+    submitted: 'border-green-300 bg-green-50'
+  };
+  
+  const typeColors = {
+    lab: 'bg-green-100 text-green-800',
+    homework: 'bg-blue-100 text-blue-800',
+    exercise: 'bg-yellow-100 text-yellow-800',
+    project: 'bg-red-100 text-red-800'
+  };
+  
+  return `
+    <div class="border-2 ${statusColors[status]} rounded-lg p-6 hover:shadow-md transition">
+      <div class="flex justify-between items-start mb-4">
+        <div class="flex-1">
+          <div class="flex items-center gap-3 mb-2">
+            <h4 class="text-xl font-bold text-gray-800">${assignment.title}</h4>
+            <span class="px-3 py-1 rounded-full text-sm font-semibold ${typeColors[assignment.type]}">
+              ${assignment.type.toUpperCase()}
+            </span>
+            ${assignment.ai_grading_enabled ? `
+              <span class="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm font-semibold">
+                <i class="fas fa-robot mr-1"></i>AI Graded
+              </span>
+            ` : ''}
+          </div>
+          
+          ${assignment.description ? `
+            <p class="text-gray-600 mb-3">${assignment.description}</p>
+          ` : ''}
+          
+          <div class="flex flex-wrap gap-4 text-sm text-gray-600">
+            ${assignment.lesson_title ? `
+              <span><i class="fas fa-book mr-1"></i>${assignment.lesson_title}</span>
+            ` : ''}
+            <span>
+              <i class="fas fa-calendar mr-1"></i>
+              Due: ${formatDate(assignment.due_date)}
+            </span>
+            <span><i class="fas fa-star mr-1"></i>${assignment.total_points} points</span>
+            ${status === 'upcoming' && daysUntilDue <= 3 ? `
+              <span class="text-orange-600 font-semibold">
+                <i class="fas fa-exclamation-circle mr-1"></i>
+                Due in ${daysUntilDue} day${daysUntilDue !== 1 ? 's' : ''}
+              </span>
+            ` : ''}
+          </div>
+          
+          ${status === 'submitted' ? `
+            <div class="mt-3 p-3 bg-white rounded border border-green-200">
+              <p class="text-sm text-green-800">
+                <i class="fas fa-check-circle mr-1"></i>
+                Submitted: ${formatDate(assignment.submitted_at)}
+              </p>
+              ${assignment.grade !== null && assignment.grade !== undefined ? `
+                <p class="text-sm text-gray-700 mt-1">
+                  <i class="fas fa-star mr-1"></i>
+                  Grade: ${assignment.grade}/${assignment.total_points}
+                </p>
+              ` : `
+                <p class="text-sm text-gray-600 mt-1">
+                  <i class="fas fa-hourglass-half mr-1"></i>
+                  Awaiting grade
+                </p>
+              `}
+            </div>
+          ` : ''}
+        </div>
+        
+        <div class="ml-4">
+          ${status !== 'submitted' ? `
+            <button onclick='openSubmissionModal(${JSON.stringify(assignment).replace(/'/g, "&apos;")})' 
+                    class="px-6 py-3 ${status === 'overdue' ? 'bg-red-600 hover:bg-red-700' : 'bg-indigo-600 hover:bg-indigo-700'} text-white rounded-lg font-semibold transition">
+              <i class="fas fa-upload mr-2"></i>Submit
+            </button>
+          ` : `
+            <button onclick='viewSubmission(${assignment.submission_id})' 
+                    class="px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition">
+              <i class="fas fa-eye mr-2"></i>View
+            </button>
+          `}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// Open submission modal
+let currentAssignment = null;
+let uploadedFiles = [];
+
+function openSubmissionModal(assignment) {
+  currentAssignment = assignment;
+  uploadedFiles = [];
+  
+  const modal = document.getElementById('submission-modal');
+  const title = document.getElementById('submission-modal-title');
+  const content = document.getElementById('submission-modal-content');
+  
+  title.textContent = `Submit: ${assignment.title}`;
+  
+  content.innerHTML = `
+    <div class="mb-6">
+      <div class="bg-gray-50 rounded-lg p-4 mb-4">
+        <h4 class="font-semibold text-gray-800 mb-2">Assignment Details</h4>
+        <div class="text-sm text-gray-600 space-y-1">
+          <p><strong>Type:</strong> ${assignment.type}</p>
+          <p><strong>Points:</strong> ${assignment.total_points}</p>
+          <p><strong>Due:</strong> ${formatDate(assignment.due_date)}</p>
+          ${assignment.description ? `<p class="mt-2">${assignment.description}</p>` : ''}
+        </div>
+      </div>
+      
+      ${assignment.ai_grading_enabled ? `
+        <div class="bg-purple-50 border border-purple-200 rounded-lg p-4 mb-4">
+          <p class="text-sm text-purple-800">
+            <i class="fas fa-robot mr-2"></i>
+            <strong>AI Grading Enabled:</strong> Your submission will be automatically graded by AI.
+            ${assignment.ai_grading_mode === 'auto' ? 'You will receive instant feedback!' : 'The professor will review the AI-suggested grade before it\'s finalized.'}
+          </p>
+        </div>
+      ` : ''}
+      
+      <!-- Written Response -->
+      <div class="mb-4">
+        <label class="block text-sm font-semibold text-gray-700 mb-2">
+          Written Response / Notes (Optional)
+        </label>
+        <textarea id="submission-text" rows="4" 
+                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                  placeholder="Add any comments or explanations about your submission..."></textarea>
+      </div>
+      
+      <!-- File Upload -->
+      <div class="mb-6">
+        <label class="block text-sm font-semibold text-gray-700 mb-2">
+          Upload Files (Screenshots, PDFs, Documents)*
+        </label>
+        
+        <!-- Drag & Drop Area -->
+        <div id="drop-zone" 
+             class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-indigo-500 transition cursor-pointer"
+             onclick="document.getElementById('file-input').click()">
+          <i class="fas fa-cloud-upload-alt text-5xl text-gray-400 mb-3"></i>
+          <p class="text-gray-600 font-semibold mb-1">Drop files here or click to upload</p>
+          <p class="text-sm text-gray-500">PNG, JPG, PDF, DOCX (Max 10MB per file)</p>
+          <input type="file" id="file-input" multiple accept=".png,.jpg,.jpeg,.pdf,.docx" 
+                 onchange="handleFileSelect(event)" class="hidden">
+        </div>
+        
+        <!-- Uploaded Files List -->
+        <div id="uploaded-files-list" class="mt-4"></div>
+      </div>
+    </div>
+    
+    <div class="flex gap-3">
+      <button onclick="submitAssignment()" 
+              class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-lg font-semibold transition">
+        <i class="fas fa-paper-plane mr-2"></i>Submit Assignment
+      </button>
+      <button onclick="closeSubmissionModal()" 
+              class="px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg font-semibold transition">
+        Cancel
+      </button>
+    </div>
+  `;
+  
+  modal.style.display = 'flex';
+  
+  // Setup drag and drop
+  const dropZone = document.getElementById('drop-zone');
+  
+  dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('border-indigo-500', 'bg-indigo-50');
+  });
+  
+  dropZone.addEventListener('dragleave', () => {
+    dropZone.classList.remove('border-indigo-500', 'bg-indigo-50');
+  });
+  
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('border-indigo-500', 'bg-indigo-50');
+    const files = Array.from(e.dataTransfer.files);
+    addFiles(files);
+  });
+}
+
+function closeSubmissionModal() {
+  document.getElementById('submission-modal').style.display = 'none';
+  currentAssignment = null;
+  uploadedFiles = [];
+}
+
+function handleFileSelect(event) {
+  const files = Array.from(event.target.files);
+  addFiles(files);
+}
+
+function addFiles(files) {
+  // Validate files
+  const maxSize = 10 * 1024 * 1024; // 10MB
+  const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+  
+  for (const file of files) {
+    if (file.size > maxSize) {
+      alert(`File ${file.name} is too large. Max size is 10MB.`);
+      continue;
+    }
+    
+    if (!allowedTypes.includes(file.type)) {
+      alert(`File ${file.name} is not supported. Please upload PNG, JPG, PDF, or DOCX files.`);
+      continue;
+    }
+    
+    uploadedFiles.push(file);
+  }
+  
+  renderUploadedFiles();
+}
+
+function renderUploadedFiles() {
+  const listEl = document.getElementById('uploaded-files-list');
+  
+  if (uploadedFiles.length === 0) {
+    listEl.innerHTML = '';
+    return;
+  }
+  
+  listEl.innerHTML = `
+    <div class="space-y-2">
+      ${uploadedFiles.map((file, index) => `
+        <div class="flex items-center justify-between bg-gray-50 rounded-lg p-3">
+          <div class="flex items-center gap-3">
+            <i class="fas ${getFileIcon(file.type)} text-2xl text-indigo-600"></i>
+            <div>
+              <p class="font-semibold text-gray-800">${file.name}</p>
+              <p class="text-xs text-gray-500">${formatFileSize(file.size)}</p>
+            </div>
+          </div>
+          <button onclick="removeFile(${index})" class="text-red-600 hover:text-red-800">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function removeFile(index) {
+  uploadedFiles.splice(index, 1);
+  renderUploadedFiles();
+}
+
+function getFileIcon(mimeType) {
+  if (mimeType.startsWith('image/')) return 'fa-image';
+  if (mimeType === 'application/pdf') return 'fa-file-pdf';
+  if (mimeType.includes('word')) return 'fa-file-word';
+  return 'fa-file';
+}
+
+function formatFileSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+async function submitAssignment() {
+  if (uploadedFiles.length === 0) {
+    alert('Please upload at least one file.');
+    return;
+  }
+  
+  const submissionText = document.getElementById('submission-text').value;
+  
+  try {
+    const token = localStorage.getItem('authToken');
+    
+    // Create FormData for file upload
+    const formData = new FormData();
+    formData.append('assignment_id', currentAssignment.id);
+    formData.append('submission_text', submissionText);
+    
+    uploadedFiles.forEach((file, index) => {
+      formData.append(`files`, file);
+    });
+    
+    const response = await axios.post(`${API_BASE}/assignments/submit`, formData, {
+      headers: { 
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'multipart/form-data'
+      }
+    });
+    
+    if (response.data.success) {
+      alert('Assignment submitted successfully!');
+      closeSubmissionModal();
+      loadStudentAssignments(); // Reload assignments list
+    }
+  } catch (error) {
+    console.error('Submit assignment error:', error);
+    alert('Failed to submit assignment: ' + (error.response?.data?.error || error.message));
+  }
+}
+
+async function viewSubmission(submissionId) {
+  // TODO: Implement submission detail view
+  alert(`Viewing submission ${submissionId} - Coming in next update!`);
+}
+
+function formatDate(dateString) {
+  if (!dateString) return 'No date';
+  return new Date(dateString).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+

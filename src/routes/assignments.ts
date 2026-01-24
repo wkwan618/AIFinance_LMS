@@ -210,6 +210,52 @@ app.get('/:id/submissions', requireAuth, requireProfessor, async (c) => {
 
 // ==================== STUDENT ROUTES ====================
 
+// Get assignments for student's cohort (alias for /my-assignments)
+app.get('/student', requireAuth, async (c) => {
+  try {
+    const user = c.get('user')
+    const { env } = c
+
+    if (user.role !== 'student') {
+      return c.json({ success: false, error: 'Only students can access this' }, 403)
+    }
+
+    // Get student's cohort
+    const enrollment = await env.DB.prepare(`
+      SELECT cohort_id FROM enrollments 
+      WHERE student_id = ? AND status = 'active'
+      LIMIT 1
+    `).bind(user.userId).first()
+
+    if (!enrollment) {
+      return c.json({ success: true, data: [] })
+    }
+
+    // Get assignments with submission status
+    const assignments = await env.DB.prepare(`
+      SELECT a.*,
+             l.title as lesson_title,
+             s.id as submission_id,
+             s.status as submission_status,
+             s.submitted_at,
+             s.final_grade as grade,
+             s.ai_grade,
+             s.feedback,
+             s.professor_comments
+      FROM assignments a
+      LEFT JOIN lessons l ON a.lesson_id = l.id
+      LEFT JOIN submissions s ON a.id = s.assignment_id AND s.student_id = ?
+      WHERE a.cohort_id = ?
+      ORDER BY a.due_date ASC
+    `).bind(user.userId, enrollment.cohort_id).all()
+
+    return c.json({ success: true, data: assignments.results })
+  } catch (error) {
+    console.error('Get student assignments error:', error)
+    return c.json({ success: false, error: 'Failed to fetch assignments' }, 500)
+  }
+})
+
 // Get assignments for student's cohort
 app.get('/my-assignments', requireAuth, async (c) => {
   try {
@@ -359,3 +405,103 @@ app.get('/:id/my-submission', requireAuth, async (c) => {
 })
 
 export default app
+
+// Submit assignment with file uploads (multipart/form-data)
+app.post('/submit', requireAuth, async (c) => {
+  try {
+    const user = c.get('user')
+    const { env } = c
+
+    if (user.role !== 'student') {
+      return c.json({ success: false, error: 'Only students can submit' }, 403)
+    }
+
+    // Parse multipart form data
+    const formData = await c.req.formData()
+    const assignmentId = formData.get('assignment_id')
+    const submissionText = formData.get('submission_text') || null
+    const files = formData.getAll('files')
+
+    if (!assignmentId) {
+      return c.json({ success: false, error: 'Assignment ID is required' }, 400)
+    }
+
+    if (!files || files.length === 0) {
+      return c.json({ success: false, error: 'At least one file is required' }, 400)
+    }
+
+    // Check if assignment exists
+    const assignment = await env.DB.prepare(`
+      SELECT id FROM assignments WHERE id = ?
+    `).bind(assignmentId).first()
+
+    if (!assignment) {
+      return c.json({ success: false, error: 'Assignment not found' }, 404)
+    }
+
+    // Check if already submitted
+    const existing = await env.DB.prepare(`
+      SELECT id FROM submissions WHERE assignment_id = ? AND student_id = ?
+    `).bind(assignmentId, user.userId).first()
+
+    let submissionId
+
+    if (existing) {
+      // Update existing submission
+      await env.DB.prepare(`
+        UPDATE submissions
+        SET submission_text = ?, status = 'submitted', submitted_at = datetime('now')
+        WHERE id = ?
+      `).bind(submissionText, existing.id).run()
+      submissionId = existing.id
+      
+      // Delete old files
+      await env.DB.prepare(`
+        DELETE FROM submission_files WHERE submission_id = ?
+      `).bind(submissionId).run()
+    } else {
+      // Create new submission
+      const result = await env.DB.prepare(`
+        INSERT INTO submissions (assignment_id, student_id, submission_text, status, submitted_at)
+        VALUES (?, ?, ?, 'submitted', datetime('now'))
+      `).bind(assignmentId, user.userId, submissionText).run()
+      submissionId = result.meta.last_row_id
+    }
+
+    // Upload files to R2 and store references
+    for (const file of files) {
+      if (!(file instanceof File)) continue
+
+      // Generate unique key for R2
+      const timestamp = Date.now()
+      const randomStr = Math.random().toString(36).substring(7)
+      const fileExt = file.name.split('.').pop()
+      const r2Key = `submissions/${submissionId}/${timestamp}-${randomStr}.${fileExt}`
+
+      // Upload to R2
+      await env.R2.put(r2Key, file.stream(), {
+        httpMetadata: {
+          contentType: file.type
+        }
+      })
+
+      // Store file reference in database
+      await env.DB.prepare(`
+        INSERT INTO submission_files (submission_id, file_name, file_type, file_size, r2_key)
+        VALUES (?, ?, ?, ?, ?)
+      `).bind(submissionId, file.name, file.type, file.size, r2Key).run()
+    }
+
+    return c.json({
+      success: true,
+      data: {
+        submissionId,
+        filesUploaded: files.length
+      }
+    })
+  } catch (error) {
+    console.error('Submit assignment error:', error)
+    return c.json({ success: false, error: 'Failed to submit assignment' }, 500)
+  }
+})
+
