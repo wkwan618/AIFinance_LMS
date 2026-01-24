@@ -246,6 +246,22 @@ function renderStudentDashboard(data) {
       </div>
     </div>
     
+    <!-- Quick Check-In Section -->
+    <div class="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-lg shadow-lg p-6 mb-8">
+      <div class="flex items-center justify-between text-white">
+        <div class="flex items-center">
+          <i class="fas fa-qrcode text-4xl mr-4"></i>
+          <div>
+            <h3 class="text-xl font-bold mb-1">Quick Check-In</h3>
+            <p class="text-indigo-100 text-sm">Enter session code from your professor</p>
+          </div>
+        </div>
+        <button onclick="showQuickCheckIn()" class="bg-white text-indigo-600 px-6 py-3 rounded-lg font-semibold hover:bg-indigo-50 transition shadow-lg">
+          <i class="fas fa-check-circle mr-2"></i>Check In Now
+        </button>
+      </div>
+    </div>
+    
     <!-- Main Content -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
       <!-- Lessons -->
@@ -879,3 +895,127 @@ window.renderLessonsList = function(lessons) {
 
 console.log('✅ Lesson Viewer initialized');
 
+
+// ==================== QUICK CHECK-IN ====================
+
+function showQuickCheckIn() {
+  const modal = document.createElement('div');
+  modal.id = 'quick-checkin-modal';
+  modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
+  modal.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">
+          <i class="fas fa-qrcode text-indigo-600 mr-2"></i>Quick Check-In
+        </h2>
+        <button onclick="closeQuickCheckIn()" class="text-gray-500 hover:text-gray-700">
+          <i class="fas fa-times text-2xl"></i>
+        </button>
+      </div>
+      
+      <div id="checkin-message" class="hidden mb-4 p-4 rounded-lg"></div>
+      
+      <form id="quick-checkin-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">
+            <i class="fas fa-hashtag mr-1"></i>Session Code
+          </label>
+          <input type="text" id="session-code-input" required 
+                 class="w-full px-4 py-3 border-2 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-2xl font-bold text-center tracking-widest"
+                 placeholder="000000"
+                 maxlength="6"
+                 pattern="[0-9]{6}">
+          <p class="text-xs text-gray-500 mt-2">Enter the 6-digit code displayed by your professor</p>
+        </div>
+        
+        <button type="submit" class="w-full bg-indigo-600 text-white py-4 rounded-lg font-semibold hover:bg-indigo-700 transition shadow-lg">
+          <i class="fas fa-check-circle mr-2"></i>Check In
+        </button>
+      </form>
+      
+      <div class="mt-6 p-4 bg-blue-50 rounded-lg">
+        <p class="text-sm text-blue-800">
+          <i class="fas fa-info-circle mr-2"></i>
+          <strong>Tip:</strong> Ask your professor for today's session code. You can only check in once per lesson per day.
+        </p>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+  
+  // Focus on input
+  setTimeout(() => {
+    document.getElementById('session-code-input').focus();
+  }, 100);
+  
+  // Handle form submission
+  document.getElementById('quick-checkin-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await performQuickCheckIn();
+  });
+}
+
+function closeQuickCheckIn() {
+  const modal = document.getElementById('quick-checkin-modal');
+  if (modal) {
+    modal.remove();
+  }
+}
+
+async function performQuickCheckIn() {
+  const sessionCode = document.getElementById('session-code-input').value.trim();
+  const messageDiv = document.getElementById('checkin-message');
+  const submitBtn = document.querySelector('#quick-checkin-form button[type="submit"]');
+  
+  if (!sessionCode || sessionCode.length !== 6) {
+    showCheckinMessage('Please enter a valid 6-digit session code', 'error');
+    return;
+  }
+  
+  // Disable button
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Checking in...';
+  
+  try {
+    // First, we need to find which lesson this session belongs to
+    // Check with the API
+    const response = await axios.post(`${API_BASE}/attendance/checkin`, {
+      sessionCode: sessionCode
+    }, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      showCheckinMessage('✅ Check-in successful! Have a great class!', 'success');
+      
+      // Close modal after 2 seconds and reload dashboard
+      setTimeout(() => {
+        closeQuickCheckIn();
+        loadDashboard(); // Reload to update attendance stats
+      }, 2000);
+    } else {
+      showCheckinMessage(response.data.error || 'Check-in failed', 'error');
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<i class="fas fa-check-circle mr-2"></i>Check In';
+    }
+  } catch (error) {
+    console.error('Check-in error:', error);
+    const errorMsg = error.response?.data?.error || 'Check-in failed. Please try again.';
+    showCheckinMessage(errorMsg, 'error');
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = '<i class="fas fa-check-circle mr-2"></i>Check In';
+  }
+}
+
+function showCheckinMessage(message, type) {
+  const messageDiv = document.getElementById('checkin-message');
+  messageDiv.className = `mb-4 p-4 rounded-lg ${type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`;
+  messageDiv.innerHTML = `
+    <div class="flex items-center">
+      <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'} mr-2"></i>
+      <span>${message}</span>
+    </div>
+  `;
+  messageDiv.classList.remove('hidden');
+}

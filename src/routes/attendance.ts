@@ -29,23 +29,34 @@ app.post('/checkin', requireAuth, async (c) => {
       return c.json({ success: false, error: 'You are not enrolled in any cohort' }, 400)
     }
 
-    // If session code provided, verify it
+    // Determine the actual lesson ID
+    let actualLessonId = lessonId
+
+    // If session code provided, verify it and get lesson ID from session
     if (sessionCode) {
       const session = await env.DB.prepare(`
         SELECT * FROM attendance_sessions 
-        WHERE lesson_id = ? AND session_code = ? AND expires_at > datetime('now')
-      `).bind(lessonId, sessionCode).first()
+        WHERE session_code = ? AND expires_at > datetime('now')
+      `).bind(sessionCode).first()
 
       if (!session) {
         return c.json({ success: false, error: 'Invalid or expired session code' }, 400)
       }
+
+      // Use lesson ID from session if not provided
+      actualLessonId = actualLessonId || session.lesson_id
+    }
+
+    // Ensure we have a lesson ID
+    if (!actualLessonId) {
+      return c.json({ success: false, error: 'Lesson ID is required' }, 400)
     }
 
     // Check if already checked in
     const existing = await env.DB.prepare(`
       SELECT id FROM attendance 
       WHERE student_id = ? AND lesson_id = ? AND attendance_date = date('now')
-    `).bind(user.userId, lessonId).first()
+    `).bind(user.userId, actualLessonId).first()
 
     if (existing) {
       return c.json({ success: false, error: 'You have already checked in for this lesson today' }, 400)
@@ -55,7 +66,7 @@ app.post('/checkin', requireAuth, async (c) => {
     const result = await env.DB.prepare(`
       INSERT INTO attendance (student_id, cohort_id, lesson_id, attendance_date, status, check_in_time)
       VALUES (?, ?, ?, date('now'), 'present', time('now'))
-    `).bind(user.userId, enrollment.cohort_id, lessonId).run()
+    `).bind(user.userId, enrollment.cohort_id, actualLessonId).run()
 
     return c.json({ 
       success: true, 

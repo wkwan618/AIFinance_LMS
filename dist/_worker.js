@@ -140,16 +140,16 @@ var Nt=Object.defineProperty;var Ke=e=>{throw TypeError(e)};var Ct=(e,t,s)=>t in
       SELECT cohort_id FROM enrollments 
       WHERE student_id = ? AND status = 'active'
       LIMIT 1
-    `).bind(r.userId).first();if(!a)return e.json({success:!1,error:"You are not enrolled in any cohort"},400);if(s&&!await n.DB.prepare(`
+    `).bind(r.userId).first();if(!a)return e.json({success:!1,error:"You are not enrolled in any cohort"},400);let o=t;if(s){const d=await n.DB.prepare(`
         SELECT * FROM attendance_sessions 
-        WHERE lesson_id = ? AND session_code = ? AND expires_at > datetime('now')
-      `).bind(t,s).first())return e.json({success:!1,error:"Invalid or expired session code"},400);if(await n.DB.prepare(`
+        WHERE session_code = ? AND expires_at > datetime('now')
+      `).bind(s).first();if(!d)return e.json({success:!1,error:"Invalid or expired session code"},400);o=o||d.lesson_id}if(!o)return e.json({success:!1,error:"Lesson ID is required"},400);if(await n.DB.prepare(`
       SELECT id FROM attendance 
       WHERE student_id = ? AND lesson_id = ? AND attendance_date = date('now')
-    `).bind(r.userId,t).first())return e.json({success:!1,error:"You have already checked in for this lesson today"},400);const i=await n.DB.prepare(`
+    `).bind(r.userId,o).first())return e.json({success:!1,error:"You have already checked in for this lesson today"},400);const l=await n.DB.prepare(`
       INSERT INTO attendance (student_id, cohort_id, lesson_id, attendance_date, status, check_in_time)
       VALUES (?, ?, ?, date('now'), 'present', time('now'))
-    `).bind(r.userId,a.cohort_id,t).run();return e.json({success:!0,message:"Check-in successful!",data:{attendanceId:i.meta.last_row_id}})}catch(t){return e.json({success:!1,error:t.message||"Check-in failed"},500)}});A.get("/student/:studentId",T,async e=>{try{const t=parseInt(e.req.param("studentId")),s=e.get("user");if(s.role==="student"&&s.userId!==t)return e.json({success:!1,error:"Access denied"},403);const{env:r}=e,n=await r.DB.prepare(`
+    `).bind(r.userId,a.cohort_id,o).run();return e.json({success:!0,message:"Check-in successful!",data:{attendanceId:l.meta.last_row_id}})}catch(t){return e.json({success:!1,error:t.message||"Check-in failed"},500)}});A.get("/student/:studentId",T,async e=>{try{const t=parseInt(e.req.param("studentId")),s=e.get("user");if(s.role==="student"&&s.userId!==t)return e.json({success:!1,error:"Access denied"},403);const{env:r}=e,n=await r.DB.prepare(`
       SELECT 
         a.*,
         l.title as lesson_title,
