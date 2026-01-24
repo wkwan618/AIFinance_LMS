@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Attendance Rendering</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="p-8">
+    <h1 class="text-2xl font-bold mb-4">Testing Attendance Panel Rendering</h1>
+    <div id="test-results" class="space-y-4"></div>
+    <div id="attendance-panel" class="mt-8"></div>
+
+    <script>
+        const API_BASE = '/api';
+        let authToken = null;
+        
+        async function testAttendance() {
+            const resultsDiv = document.getElementById('test-results');
+            
+            try {
+                // Step 1: Login
+                resultsDiv.innerHTML += '<p>🔐 Logging in...</p>';
+                const loginRes = await axios.post(`${API_BASE}/auth/login`, {
+                    email: 'prof@cityu.edu.hk',
+                    password: 'demo123'
+                });
+                
+                authToken = loginRes.data.data.token;
+                resultsDiv.innerHTML += '<p>✅ Login successful</p>';
+                
+                // Step 2: Test Cohorts
+                resultsDiv.innerHTML += '<p>📚 Loading cohorts...</p>';
+                const cohortsRes = await axios.get(`${API_BASE}/admin/cohorts`, {
+                    headers: { Authorization: `Bearer ${authToken}` }
+                });
+                resultsDiv.innerHTML += `<p>✅ Cohorts loaded: ${cohortsRes.data.data.length}</p>`;
+                
+                const cohorts = cohortsRes.data.data;
+                const activeCohort = cohorts.find(c => c.is_active) || cohorts[0];
+                
+                if (!activeCohort) {
+                    resultsDiv.innerHTML += '<p>❌ No cohorts found</p>';
+                    return;
+                }
+                
+                resultsDiv.innerHTML += `<p>📊 Active Cohort: ${activeCohort.name}</p>`;
+                
+                // Step 3: Load attendance summary
+                resultsDiv.innerHTML += '<p>👥 Loading attendance summary...</p>';
+                const summaryRes = await axios.get(`${API_BASE}/attendance/summary/${activeCohort.id}`, {
+                    headers: { Authorization: `Bearer ${authToken}` }
+                });
+                resultsDiv.innerHTML += `<p>✅ Summary loaded: ${summaryRes.data.data.length} students</p>`;
+                
+                // Step 4: Load lessons
+                resultsDiv.innerHTML += '<p>📖 Loading lessons...</p>';
+                const lessonsRes = await axios.get(`${API_BASE}/admin/lessons`, {
+                    headers: { Authorization: `Bearer ${authToken}` }
+                });
+                resultsDiv.innerHTML += `<p>✅ Lessons loaded: ${lessonsRes.data.data.lessons.length}</p>`;
+                
+                // Step 5: Load sessions
+                resultsDiv.innerHTML += '<p>📋 Loading active sessions...</p>';
+                const sessionsRes = await axios.get(`${API_BASE}/attendance/sessions`, {
+                    headers: { Authorization: `Bearer ${authToken}` }
+                });
+                resultsDiv.innerHTML += `<p>✅ Sessions loaded: ${sessionsRes.data.data.length}</p>`;
+                
+                resultsDiv.innerHTML += '<p class="text-green-600 font-bold">🎉 ALL API CALLS SUCCESSFUL!</p>';
+                resultsDiv.innerHTML += '<p class="mt-4">Now rendering the attendance panel...</p>';
+                
+                // Now try to render
+                const students = summaryRes.data.data;
+                const lessons = lessonsRes.data.data.lessons;
+                const activeSessions = sessionsRes.data.data;
+                
+                document.getElementById('attendance-panel').innerHTML = `
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h2 class="text-xl font-bold mb-4">Attendance Panel Test</h2>
+                        <p>Cohort: ${activeCohort.name}</p>
+                        <p>Students: ${students.length}</p>
+                        <p>Lessons: ${lessons.length}</p>
+                        <p>Active Sessions: ${activeSessions.length}</p>
+                    </div>
+                `;
+                
+                resultsDiv.innerHTML += '<p class="text-green-600 font-bold">✅ RENDERING SUCCESSFUL!</p>';
+                
+            } catch (error) {
+                resultsDiv.innerHTML += `<p class="text-red-600">❌ Error: ${error.message}</p>`;
+                console.error('Test error:', error);
+            }
+        }
+        
+        // Run test on page load
+        testAttendance();
+    </script>
+</body>
+</html>

@@ -1025,7 +1025,8 @@ async function loadAttendance() {
     
     if (!cohortsRes.data.success) throw new Error('Failed to load cohorts');
     
-    const cohorts = cohortsRes.data.data;
+    // FIX: cohorts are nested under data.cohorts, not data directly
+    const cohorts = cohortsRes.data.data.cohorts || [];
     const activeCohort = cohorts.find(c => c.is_active) || cohorts[0];
     
     if (!activeCohort) {
