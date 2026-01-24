@@ -503,3 +503,379 @@ function getFileMaterialIcon(fileType) {
   if (fileType.includes('powerpoint') || fileType.includes('presentation')) return 'file-powerpoint';
   return 'file';
 }
+
+// ========================================
+// LESSON VIEWER FUNCTIONALITY
+// ========================================
+
+let currentSlideIndex = 1;
+let totalSlides = 0;
+let currentLessonId = null;
+
+// Open lesson viewer
+async function openLessonViewer(lessonId) {
+  try {
+    // Fetch lesson details with HTML content
+    const response = await axios.get(`${API_BASE}/lessons/${lessonId}`);
+    
+    if (!response.data.success) {
+      alert('Failed to load lesson');
+      return;
+    }
+
+    const lesson = response.data.data.lesson;
+    const materials = response.data.data.materials || [];
+    
+    currentLessonId = lessonId;
+    currentSlideIndex = 1;
+    
+    // Create viewer modal if it doesn't exist
+    if (!document.getElementById('lesson-viewer-modal')) {
+      createLessonViewerModal();
+    }
+    
+    // Set viewer title
+    document.querySelector('.lesson-viewer-title h2').textContent = lesson.title;
+    document.querySelector('.lesson-viewer-title p').textContent = lesson.module || '';
+    
+    // Load content
+    const contentDiv = document.querySelector('.lesson-viewer-content');
+    
+    if (lesson.content_html) {
+      // Display HTML content
+      contentDiv.innerHTML = lesson.content_html;
+      
+      // Count slides
+      const slides = contentDiv.querySelectorAll('.lesson-slide');
+      totalSlides = slides.length;
+      
+      if (totalSlides > 0) {
+        // Show first slide
+        showSlide(1);
+        
+        // Update navigation
+        updateNavigation();
+        
+        // Show viewer
+        document.getElementById('lesson-viewer-modal').classList.add('active');
+      } else {
+        alert('No slides found in this lesson');
+      }
+    } else {
+      // No HTML content, show message with download link
+      let html = `
+        <div style="text-align: center; padding: 60px 20px;">
+          <i class="fas fa-file-powerpoint" style="font-size: 4rem; color: #667eea; margin-bottom: 20px;"></i>
+          <h3 style="color: #1f2937; margin-bottom: 15px;">Lesson Content Available for Download</h3>
+          <p style="color: #6b7280; margin-bottom: 30px;">${lesson.description || ''}</p>
+      `;
+      
+      if (materials.length > 0) {
+        html += `<div style="margin-top: 30px;">`;
+        materials.forEach(material => {
+          const sizeMB = (material.file_size / (1024 * 1024)).toFixed(2);
+          html += `
+            <div style="background: #f9fafb; border-radius: 8px; padding: 20px; margin-bottom: 15px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 15px;">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                  <i class="fas fa-file-powerpoint" style="font-size: 2rem; color: #667eea;"></i>
+                  <div style="text-align: left;">
+                    <p style="font-weight: 600; color: #1f2937; margin-bottom: 5px;">${material.file_name}</p>
+                    <p style="font-size: 0.875rem; color: #6b7280;">${sizeMB} MB</p>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                  <a href="${material.download_url}" target="_blank" class="nav-btn" style="text-decoration: none;">
+                    <i class="fas fa-eye"></i> View
+                  </a>
+                  <a href="${material.download_url}" download class="nav-btn" style="text-decoration: none;">
+                    <i class="fas fa-download"></i> Download
+                  </a>
+                </div>
+              </div>
+            </div>
+          `;
+        });
+        html += `</div>`;
+      }
+      
+      html += `</div>`;
+      contentDiv.innerHTML = html;
+      
+      // Hide navigation for download-only lessons
+      document.querySelector('.lesson-viewer-nav').style.display = 'none';
+      
+      // Show viewer
+      document.getElementById('lesson-viewer-modal').classList.add('active');
+    }
+    
+    // Load and restore progress
+    loadLessonProgress(lessonId);
+    
+  } catch (error) {
+    console.error('Error loading lesson:', error);
+    alert('Failed to load lesson content');
+  }
+}
+
+// Create lesson viewer modal
+function createLessonViewerModal() {
+  const modalHTML = `
+    <div id="lesson-viewer-modal" class="lesson-viewer-modal">
+      <div class="lesson-viewer">
+        <div class="lesson-viewer-header">
+          <div class="lesson-viewer-title">
+            <h2>Lesson Title</h2>
+            <p>Module Info</p>
+          </div>
+          <button class="lesson-viewer-close" onclick="closeLessonViewer()">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        
+        <div class="lesson-viewer-content">
+          <!-- Lesson content will be loaded here -->
+        </div>
+        
+        <div class="lesson-viewer-nav">
+          <div class="nav-buttons">
+            <button class="nav-btn" id="prev-slide-btn" onclick="previousSlide()">
+              <i class="fas fa-chevron-left"></i> Previous
+            </button>
+            <button class="nav-btn" id="next-slide-btn" onclick="nextSlide()">
+              Next <i class="fas fa-chevron-right"></i>
+            </button>
+          </div>
+          
+          <div class="slide-progress">
+            <span class="slide-counter" id="slide-counter">Slide 1 of 12</span>
+            <div class="progress-bar">
+              <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+          
+          <div class="nav-actions">
+            <button class="action-btn" onclick="markLessonComplete()">
+              <i class="fas fa-check"></i> Mark Complete
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  document.body.insertAdjacentHTML('beforeend', modalHTML);
+  
+  // Keyboard navigation
+  document.addEventListener('keydown', handleKeyboardNav);
+}
+
+// Show specific slide
+function showSlide(index) {
+  const slides = document.querySelectorAll('.lesson-slide');
+  
+  if (index < 1) index = 1;
+  if (index > slides.length) index = slides.length;
+  
+  // Hide all slides
+  slides.forEach(slide => slide.classList.remove('active'));
+  
+  // Show current slide
+  if (slides[index - 1]) {
+    slides[index - 1].classList.add('active');
+    currentSlideIndex = index;
+    
+    // Update navigation
+    updateNavigation();
+    
+    // Save progress
+    saveLessonProgress(currentLessonId, index);
+    
+    // Scroll to top
+    document.querySelector('.lesson-viewer-content').scrollTop = 0;
+  }
+}
+
+// Update navigation buttons and progress
+function updateNavigation() {
+  const prevBtn = document.getElementById('prev-slide-btn');
+  const nextBtn = document.getElementById('next-slide-btn');
+  const counter = document.getElementById('slide-counter');
+  const progressFill = document.getElementById('progress-fill');
+  
+  // Update counter
+  counter.textContent = `Slide ${currentSlideIndex} of ${totalSlides}`;
+  
+  // Update progress bar
+  const progress = ((currentSlideIndex - 1) / (totalSlides - 1)) * 100;
+  progressFill.style.width = `${progress}%`;
+  
+  // Enable/disable buttons
+  prevBtn.disabled = currentSlideIndex === 1;
+  nextBtn.disabled = currentSlideIndex === totalSlides;
+  
+  // Change last slide button text
+  if (currentSlideIndex === totalSlides) {
+    nextBtn.innerHTML = '<i class="fas fa-check"></i> Finish';
+  } else {
+    nextBtn.innerHTML = 'Next <i class="fas fa-chevron-right"></i>';
+  }
+}
+
+// Navigation functions
+function previousSlide() {
+  showSlide(currentSlideIndex - 1);
+}
+
+function nextSlide() {
+  if (currentSlideIndex < totalSlides) {
+    showSlide(currentSlideIndex + 1);
+  } else {
+    // On last slide, mark as complete
+    markLessonComplete();
+  }
+}
+
+// Keyboard navigation
+function handleKeyboardNav(e) {
+  const modal = document.getElementById('lesson-viewer-modal');
+  if (!modal || !modal.classList.contains('active')) return;
+  
+  if (e.key === 'ArrowLeft') {
+    previousSlide();
+  } else if (e.key === 'ArrowRight') {
+    nextSlide();
+  } else if (e.key === 'Escape') {
+    closeLessonViewer();
+  }
+}
+
+// Close lesson viewer
+function closeLessonViewer() {
+  const modal = document.getElementById('lesson-viewer-modal');
+  if (modal) {
+    modal.classList.remove('active');
+  }
+  
+  // Save progress before closing
+  if (currentLessonId) {
+    saveLessonProgress(currentLessonId, currentSlideIndex);
+  }
+}
+
+// Save lesson progress
+function saveLessonProgress(lessonId, slideIndex) {
+  const progress = {
+    lessonId,
+    slideIndex,
+    totalSlides,
+    lastViewed: new Date().toISOString(),
+    completed: slideIndex === totalSlides
+  };
+  
+  localStorage.setItem(`lesson_progress_${lessonId}`, JSON.stringify(progress));
+}
+
+// Load lesson progress
+function loadLessonProgress(lessonId) {
+  const savedProgress = localStorage.getItem(`lesson_progress_${lessonId}`);
+  if (savedProgress) {
+    try {
+      const progress = JSON.parse(savedProgress);
+      if (progress.slideIndex && progress.slideIndex > 1) {
+        // Restore to last viewed slide
+        showSlide(progress.slideIndex);
+        
+        // Show notification
+        const notification = document.createElement('div');
+        notification.style.cssText = `
+          position: fixed;
+          top: 100px;
+          right: 20px;
+          background: #667eea;
+          color: white;
+          padding: 15px 20px;
+          border-radius: 8px;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+          z-index: 10000;
+          animation: slideIn 0.3s ease;
+        `;
+        notification.innerHTML = `
+          <i class="fas fa-info-circle"></i>
+          Resumed from Slide ${progress.slideIndex}
+          <button onclick="this.parentElement.remove()" style="background: transparent; border: none; color: white; margin-left: 10px; cursor: pointer;">
+            <i class="fas fa-times"></i>
+          </button>
+        `;
+        document.body.appendChild(notification);
+        
+        // Auto-remove after 3 seconds
+        setTimeout(() => notification.remove(), 3000);
+      }
+    } catch (error) {
+      console.error('Error loading progress:', error);
+    }
+  }
+}
+
+// Mark lesson as complete
+async function markLessonComplete() {
+  if (!currentLessonId) return;
+  
+  try {
+    // Save completion status
+    const progress = {
+      lessonId: currentLessonId,
+      slideIndex: totalSlides,
+      totalSlides,
+      lastViewed: new Date().toISOString(),
+      completed: true
+    };
+    
+    localStorage.setItem(`lesson_progress_${currentLessonId}`, JSON.stringify(progress));
+    
+    // Show success message
+    alert('✅ Lesson marked as complete! Great job!');
+    
+    // Optionally close viewer
+    closeLessonViewer();
+    
+    // Reload dashboard to update progress
+    if (currentUser && currentUser.role === 'student') {
+      loadStudentDashboard(currentUser.id);
+    }
+    
+  } catch (error) {
+    console.error('Error marking lesson complete:', error);
+    alert('Failed to mark lesson as complete');
+  }
+}
+
+// Update renderLessonsList function to add view button
+const originalRenderLessonsList = window.renderLessonsList;
+window.renderLessonsList = function(lessons) {
+  const html = lessons.map(lesson => `
+    <div class="bg-white p-5 rounded-lg border border-gray-200 hover:shadow-md transition">
+      <div class="flex justify-between items-start">
+        <div class="flex-1">
+          <h4 class="font-semibold text-gray-800">Lesson ${lesson.lesson_number}: ${lesson.title}</h4>
+          <p class="text-sm text-gray-600 mt-1">${lesson.description || 'No description'}</p>
+          <span class="inline-block mt-2 px-3 py-1 bg-indigo-100 text-indigo-700 text-xs font-medium rounded-full">
+            ${lesson.module}
+          </span>
+        </div>
+        <div class="ml-4 flex gap-2">
+          <button onclick="openLessonViewer(${lesson.id})" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700 transition flex items-center gap-2">
+            <i class="fas fa-book-open"></i>
+            View Lesson
+          </button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('lessons-list').innerHTML = html;
+};
+
+console.log('✅ Lesson Viewer initialized');
+

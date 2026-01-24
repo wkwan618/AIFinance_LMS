@@ -49,6 +49,7 @@ app.get('/admin', (c) => {
         <title>Admin Panel - Finance Course LMS</title>
         <script src="https://cdn.tailwindcss.com"></script>
         <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+        <link href="/static/lesson-viewer.css" rel="stylesheet">
         <style>
           .tab-active { border-bottom: 2px solid #4f46e5; color: #4f46e5; }
           .modal { display: none; }
@@ -158,6 +159,7 @@ app.get('/', (c) => {
         <title>Finance Course LMS - Advanced Derivatives & AI</title>
         <script src="https://cdn.tailwindcss.com"></script>
         <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+        <link href="/static/lesson-viewer.css" rel="stylesheet">
         <style>
           .gradient-bg {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);

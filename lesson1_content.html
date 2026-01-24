@@ -1,0 +1,527 @@
+<!-- Lesson 1: Derivatives Language Bootcamp - HTML Content -->
+
+<div class="lesson-container" data-lesson-id="1" data-total-slides="12">
+
+  <!-- Slide 1: Cover -->
+  <div class="lesson-slide" data-slide="1">
+    <div class="slide-content cover-slide">
+      <h1 class="cover-title">MBA Course</h1>
+      <h2 class="cover-subtitle">Applications of Advanced Derivatives and AI in Finance</h2>
+      <p class="cover-tagline">Bridging Financial Engineering with Artificial Intelligence</p>
+      <div class="cover-institution">
+        <p class="institution-name">CityU MBA</p>
+        <p class="department">Department of Finance</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 2: Overview -->
+  <div class="lesson-slide" data-slide="2">
+    <div class="slide-header">
+      <h2 class="slide-number">Lesson 01</h2>
+      <h3 class="slide-title">Derivatives Language Bootcamp</h3>
+      <p class="slide-module">Module 1: Fundamentals</p>
+    </div>
+
+    <div class="slide-content">
+      <section class="topic-section">
+        <h4 class="section-title">Market Structure: ETD vs OTC</h4>
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>Exchange-Traded</th>
+              <th>Over-the-Counter</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Terms</strong></td>
+              <td>Standardized</td>
+              <td>Customized</td>
+            </tr>
+            <tr>
+              <td><strong>Risk</strong></td>
+              <td>Central Clearing</td>
+              <td>Counterparty Risk</td>
+            </tr>
+            <tr>
+              <td><strong>Example</strong></td>
+              <td>ES Futures</td>
+              <td>Exotic Options</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="topic-section">
+        <h4 class="section-title">The Power of Leverage</h4>
+        <p class="description">Controlling a large notional value with a small upfront capital layout (margin/premium).</p>
+        
+        <div class="leverage-example">
+          <div class="leverage-visual">
+            <div class="box capital-box">
+              <div class="amount">$5k</div>
+              <div class="label">Capital</div>
+            </div>
+            <div class="arrow">→</div>
+            <div class="box notional-box">
+              <div class="amount">$100k</div>
+              <div class="label">Notional Value</div>
+            </div>
+          </div>
+          <div class="leverage-ratio">20x Leverage</div>
+          <p class="impact-note">Small moves in underlying = Large P&L impact</p>
+        </div>
+      </section>
+
+      <section class="topic-section">
+        <h4 class="section-title">Essential Vocabulary</h4>
+        <dl class="vocab-grid">
+          <div class="vocab-item">
+            <dt>Underlying</dt>
+            <dd>Asset deriving value</dd>
+          </div>
+          <div class="vocab-item">
+            <dt>Notional</dt>
+            <dd>Face value amount</dd>
+          </div>
+          <div class="vocab-item">
+            <dt>Strike (K)</dt>
+            <dd>Exercise price</dd>
+          </div>
+          <div class="vocab-item">
+            <dt>Expiry (T)</dt>
+            <dd>Maturity date</dd>
+          </div>
+        </dl>
+      </section>
+
+      <div class="key-insight">
+        <i class="fas fa-lightbulb"></i>
+        <strong>Key Insight:</strong> All derivatives are either commitments (Linear) or rights (Non-Linear/Options).
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 3: Lecture Notes - Derivatives Fundamentals -->
+  <div class="lesson-slide" data-slide="3">
+    <div class="slide-header">
+      <h3 class="slide-title">Lecture Notes: Derivatives Fundamentals</h3>
+    </div>
+
+    <div class="slide-content lecture-notes">
+      <div class="note-item">
+        <h4>What is a Derivative?</h4>
+        <p>A financial contract that derives its value from an underlying asset (stocks, bonds, commodities). It is an agreement regarding the asset, not the asset itself.</p>
+      </div>
+
+      <div class="note-item">
+        <h4>Hedging vs. Speculation</h4>
+        <p>Derivatives are used to manage risk (like insurance) or to bet on price movements for profit.</p>
+      </div>
+
+      <div class="note-item">
+        <h4>Leverage</h4>
+        <p>The ability to control a large notional amount of an asset with a relatively small amount of capital.</p>
+      </div>
+
+      <div class="note-item">
+        <h4>Forwards</h4>
+        <p>Customized, private agreements to buy or sell an asset at a specific future date and price. Traded Over-The-Counter (OTC).</p>
+      </div>
+
+      <div class="note-item">
+        <h4>Futures</h4>
+        <p>Standardized versions of forwards traded on exchanges. Clearinghouses guarantee the trades, reducing counterparty risk.</p>
+      </div>
+
+      <div class="note-item">
+        <h4>Options</h4>
+        <p>Contracts granting the right, but not the obligation, to buy (Call) or sell (Put) an asset at a set price.</p>
+      </div>
+
+      <div class="note-item">
+        <h4>Swaps</h4>
+        <p>Agreements to exchange cash flows over time, such as swapping a fixed interest rate for a floating one.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 4: Learning Objectives -->
+  <div class="lesson-slide" data-slide="4">
+    <div class="slide-header">
+      <h3 class="slide-title">Learning Objectives</h3>
+    </div>
+
+    <div class="slide-content objectives">
+      <ul class="objectives-list">
+        <li>
+          <i class="fas fa-check-circle"></i>
+          <span>Develop an intuitive understanding of call and put options.</span>
+        </li>
+        <li>
+          <i class="fas fa-check-circle"></i>
+          <span>Understand the concept of moneyness (ITM, ATM, OTM).</span>
+        </li>
+        <li>
+          <i class="fas fa-check-circle"></i>
+          <span>Grasp the non-linear payoff profiles of options compared to linear instruments like futures.</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Slide 5: Lecture Notes - Options Intuition -->
+  <div class="lesson-slide" data-slide="5">
+    <div class="slide-header">
+      <h3 class="slide-title">Lecture Notes: Options Intuition</h3>
+    </div>
+
+    <div class="slide-content lecture-notes">
+      <div class="note-item">
+        <h4>Call Option (The Right to Buy)</h4>
+        <p>Gives the holder the right to buy an asset at a specific strike price. It is a bullish instrument, profiting when prices rise.</p>
+        <div class="formula">Payoff = Max(S - K, 0)</div>
+      </div>
+
+      <div class="note-item">
+        <h4>Put Option (The Right to Sell)</h4>
+        <p>Gives the holder the right to sell an asset at a specific strike price. It is a bearish instrument (or insurance), profiting when prices fall.</p>
+        <div class="formula">Payoff = Max(K - S, 0)</div>
+      </div>
+
+      <div class="note-item">
+        <h4>Moneyness</h4>
+        <p>Describes the relationship between the Spot Price (S) and Strike Price (K):</p>
+        <ul>
+          <li><strong>ITM (In-The-Money):</strong> Has intrinsic value.</li>
+          <li><strong>ATM (At-The-Money):</strong> S equals K.</li>
+          <li><strong>OTM (Out-The-Money):</strong> No intrinsic value.</li>
+        </ul>
+      </div>
+
+      <div class="note-item">
+        <h4>Non-Linearity</h4>
+        <p>Unlike futures (linear payoff), options have an asymmetric "hockey stick" profile. This allows for limited downside risk (premium paid) with unlimited (Call) or substantial (Put) upside potential.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 6: Step-by-Step Exercise -->
+  <div class="lesson-slide" data-slide="6">
+    <div class="slide-header">
+      <h3 class="slide-title">Step-by-Step Exercise: Option Payoff Diagrams</h3>
+      <p class="slide-subtitle">Objective: Visualize the profit and loss profile of call and put options to understand risk and reward.</p>
+    </div>
+
+    <div class="slide-content exercise">
+      <ol class="exercise-steps">
+        <li>
+          <span class="step-number">1</span>
+          <span class="step-text">Open Excel or take a piece of paper.</span>
+        </li>
+        <li>
+          <span class="step-number">2</span>
+          <span class="step-text">Draw an X-axis (Stock Price at Maturity) and Y-axis (Profit/Loss).</span>
+        </li>
+        <li>
+          <span class="step-number">3</span>
+          <div class="step-text">
+            <strong>Plot a Long Call Option (Strike $100, Premium $5).</strong>
+            <ul>
+              <li>Below $100: Loss is limited to -$5.</li>
+              <li>Above $100: Profit rises linearly. Break-even at $105.</li>
+            </ul>
+          </div>
+        </li>
+        <li>
+          <span class="step-number">4</span>
+          <div class="step-text">
+            <strong>Plot a Short Put Option (Strike $100, Premium $5).</strong>
+            <ul>
+              <li>Above $100: Profit is limited to +$5.</li>
+              <li>Below $100: Loss increases linearly as stock falls.</li>
+            </ul>
+          </div>
+        </li>
+        <li>
+          <span class="step-number">5</span>
+          <span class="step-text">Compare the two diagrams. Notice how they are mirror images of their counterparts.</span>
+        </li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- Slide 7: Options Intuition & Payoffs -->
+  <div class="lesson-slide" data-slide="7">
+    <div class="slide-header">
+      <h3 class="slide-title">Options Intuition & Payoffs</h3>
+      <p class="slide-module">Module 1: Fundamentals</p>
+    </div>
+
+    <div class="slide-content">
+      <section class="topic-section">
+        <h4 class="section-title">The "Hockey Stick" Payoff Profile</h4>
+        <div class="payoff-profiles">
+          <div class="profile-card">
+            <h5>Long Call</h5>
+            <p>Unlimited upside, limited downside (premium paid)</p>
+          </div>
+          <div class="profile-card">
+            <h5>Long Put</h5>
+            <p>Profit from decline, limited downside (premium paid)</p>
+          </div>
+        </div>
+        <p class="insight"><strong>Visual Insight:</strong> Notice the asymmetric profile. Unlike stocks (linear risk), options offer limited downside with substantial upside potential (convexity).</p>
+      </section>
+
+      <section class="topic-section">
+        <h4 class="section-title">Understanding Moneyness</h4>
+        <p class="subtitle">Relating Spot Price (S) to Strike (K)</p>
+        <div class="moneyness-comparison">
+          <div class="moneyness-view">
+            <h5>Call Option View:</h5>
+            <div class="moneyness-states">
+              <span class="state otm">OTM (S &lt; K)</span>
+              <span class="state atm">ATM</span>
+              <span class="state itm">ITM (S &gt; K)</span>
+            </div>
+          </div>
+          <div class="moneyness-view">
+            <h5>Put Option View:</h5>
+            <div class="moneyness-states">
+              <span class="state itm">ITM (S &lt; K)</span>
+              <span class="state atm">ATM</span>
+              <span class="state otm">OTM (S &gt; K)</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="concept-cards">
+        <div class="concept-card">
+          <h5>Limited Liability</h5>
+          <p>For buyers, the maximum loss is limited to the premium paid, acting as insurance against adverse moves.</p>
+        </div>
+        <div class="concept-card">
+          <h5>Convexity (Gamma)</h5>
+          <p>Profits accelerate as the trade goes in your favor. "Heads I win big, tails I lose small."</p>
+        </div>
+        <div class="concept-card">
+          <h5>Time Decay (Theta)</h5>
+          <p>The "rent" paid for optionality. Options lose value daily as expiration approaches.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Slide 8: From Single Options to Strategies -->
+  <div class="lesson-slide" data-slide="8">
+    <div class="slide-header">
+      <h3 class="slide-title">From Single Options to Strategies: Building Blocks → Structures</h3>
+      <p class="slide-subtitle">Moving from "Betting" to "Engineering"</p>
+    </div>
+
+    <div class="slide-content">
+      <section class="topic-section">
+        <h4 class="section-title">PAYOFF COMPONENTS</h4>
+        <div class="components-section">
+          <h5>The Extremes of Single Options</h5>
+          <ul>
+            <li><strong>Long Call:</strong> Unlimited upside potential, defined risk.</li>
+            <li><strong>Long Put:</strong> Profit from price decline, defined risk.</li>
+            <li><strong>Reality:</strong> Real investors rarely want these extreme "all-or-nothing" outcomes.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="topic-section">
+        <h4 class="section-title">Why We Build Strategies</h4>
+        <div class="strategy-reasons">
+          <div class="reason-card">
+            <i class="fas fa-chart-line"></i>
+            <h5>Cap Upside</h5>
+            <p>Selling further OTM options reduces upfront cost.</p>
+          </div>
+          <div class="reason-card">
+            <i class="fas fa-percentage"></i>
+            <h5>Increase Probability</h5>
+            <p>Defined outcomes are easier to predict.</p>
+          </div>
+          <div class="reason-card">
+            <i class="fas fa-sliders-h"></i>
+            <h5>Shape Risk</h5>
+            <p>Create specific risk-reward profiles.</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="key-takeaway">
+        <strong>Key Takeaway:</strong> Strategies trade magnitude for probability.
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 9: Bull Call Spread -->
+  <div class="lesson-slide" data-slide="9">
+    <div class="slide-header">
+      <h3 class="slide-title">Bull Call Spread: Directional View with Defined Risk</h3>
+    </div>
+
+    <div class="slide-content strategy-slide">
+      <section class="strategy-structure">
+        <h4>PAYOFF DIAGRAM</h4>
+        <div class="structure-box">
+          <h5>Structure & Payoff</h5>
+          <p><strong>Setup:</strong> Buy Call (K1) + Sell Call (K2)</p>
+          <ul>
+            <li><strong>Max Loss:</strong> Net Premium Paid (Limited)</li>
+            <li><strong>Max Profit:</strong> (K2 - K1) - Net Premium</li>
+            <li><strong>Breakeven:</strong> K1 + Net Premium</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="strategy-usage">
+        <h4>When to Use</h4>
+        <ul>
+          <li><strong>View:</strong> Moderately bullish. Expect a rise, not a moonshot.</li>
+          <li><strong>Cost Control:</strong> Cheaper than a naked call. Reduces "entry ticket" price.</li>
+          <li><strong>Logic:</strong> Willing to give up home-run potential for a higher probability of profit.</li>
+        </ul>
+      </section>
+
+      <div class="engineering-insight">
+        <strong>Engineering Insight:</strong> You are selling extreme upside to finance probability.
+        <p class="subtitle">Optimizing the Risk/Reward Ratio</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 10: Bear Put Spread -->
+  <div class="lesson-slide" data-slide="10">
+    <div class="slide-header">
+      <h3 class="slide-title">Bear Put Spread: Protective Hedging with Defined Cost</h3>
+    </div>
+
+    <div class="slide-content strategy-slide">
+      <section class="strategy-structure">
+        <h4>PAYOFF DIAGRAM</h4>
+        <div class="structure-box">
+          <h5>Structure & Logic</h5>
+          <ol>
+            <li><strong>Buy Put (Higher K2):</strong> Provides downside protection against price drops.</li>
+            <li><strong>Sell Put (Lower K1):</strong> Funds the purchase but caps the maximum profit.</li>
+          </ol>
+          <ul>
+            <li><strong>Max Profit:</strong> K2 - K1 - Net Premium</li>
+            <li><strong>Max Loss:</strong> Net Premium Paid</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="strategy-analogy">
+        <h4>The "Insurance" Analogy</h4>
+        <p class="quote">"Like buying car insurance with a high deductible."</p>
+        <ul>
+          <li><strong>Lower Cost:</strong> You accept risk below K1 to significantly lower the premium cost.</li>
+          <li><strong>Smart Hedging:</strong> Protects against moderate crashes, not extreme "Armageddon" scenarios.</li>
+        </ul>
+      </section>
+
+      <div class="key-takeaway">
+        <strong>Key Takeaway:</strong> Most hedging is partial hedging, not full protection.
+        <p>Trade complete safety for affordability</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 11: Strategic Trade-off -->
+  <div class="lesson-slide" data-slide="11">
+    <div class="slide-header">
+      <h3 class="slide-title">Option Strategies: Trading Payoff Magnitude for Probability</h3>
+    </div>
+
+    <div class="slide-content">
+      <section class="tradeoff-section">
+        <h4 class="section-title">STRATEGIC TRADE-OFF</h4>
+        <h5>The Strategic Trade-off</h5>
+        
+        <div class="comparison-grid">
+          <div class="comparison-item">
+            <h5>Single Options</h5>
+            <ul>
+              <li>Lottery profile</li>
+              <li>Unlimited payoff</li>
+              <li>Low probability</li>
+            </ul>
+          </div>
+          <div class="arrow-divider">⇄</div>
+          <div class="comparison-item">
+            <h5>Option Spreads</h5>
+            <ul>
+              <li>Predictable outcomes</li>
+              <li>Defined/Capped payoff</li>
+              <li>Higher probability</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="institutional-section">
+        <h4>Why Institutions Prefer Spreads</h4>
+        <ul>
+          <li><strong>Stable Distributions:</strong> More consistent P&L outcomes over time.</li>
+          <li><strong>Risk Management:</strong> Defined maximum loss makes hedging easier.</li>
+          <li><strong>Structured Products:</strong> Foundation for products like Fixed Coupon Notes (FCNs).</li>
+        </ul>
+      </section>
+
+      <div class="core-principle">
+        <i class="fas fa-quote-left"></i>
+        <p>"You don't get paid for being right. You get paid for being right often enough."</p>
+        <p class="attribution">Core Principle of Systematic Trading</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 12: Discussion Questions -->
+  <div class="lesson-slide" data-slide="12">
+    <div class="slide-header">
+      <h3 class="slide-title">Discussion Questions</h3>
+      <p class="slide-subtitle">Lesson 02 Preview</p>
+    </div>
+
+    <div class="slide-content discussion-questions">
+      <div class="question-item">
+        <span class="question-number">01</span>
+        <div class="question-content">
+          <p>Buying a call option is often compared to buying insurance. Is this analogy perfect? Where does it break down?</p>
+        </div>
+      </div>
+
+      <div class="question-item">
+        <span class="question-number">02</span>
+        <div class="question-content">
+          <p>Why is the potential loss for an option buyer limited to the premium, while the potential loss for an option seller can be unlimited?</p>
+        </div>
+      </div>
+
+      <div class="question-item">
+        <span class="question-number">03</span>
+        <div class="question-content">
+          <p>If you believe a stock will stay exactly flat for the next month, which option strategy might you consider? Why?</p>
+        </div>
+      </div>
+
+      <div class="question-item">
+        <span class="question-number">04</span>
+        <div class="question-content">
+          <p>Given that Options involve "leverage," allowing a small amount of capital to control a large notional value, what risks does this pose for the market maker?</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
