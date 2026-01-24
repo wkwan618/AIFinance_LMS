@@ -103,10 +103,13 @@ app.post('/session', requireAuth, requireProfessor, async (c) => {
     const sessionCode = Math.floor(100000 + Math.random() * 900000).toString();
     const durationMinutes = duration || 30;
     
+    // Calculate expiration time in JavaScript
+    const expiresAt = new Date(Date.now() + durationMinutes * 60 * 1000);
+    
     const result = await execute(`
       INSERT INTO attendance_sessions (lesson_id, session_code, created_by, expires_at)
-      VALUES ($1, $2, $3, NOW() + INTERVAL '${durationMinutes} minutes')
-    `, [lessonId, sessionCode, user.userId]);
+      VALUES ($1, $2, $3, $4)
+    `, [lessonId, sessionCode, user.userId, expiresAt.toISOString()]);
 
     return c.json({ 
       success: true, 
