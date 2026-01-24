@@ -50,6 +50,7 @@ app.get('/admin', (c) => {
         <script src="https://cdn.tailwindcss.com"></script>
         <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
         <link href="/static/lesson-viewer.css" rel="stylesheet">
+        <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
         <style>
           .tab-active { border-bottom: 2px solid #4f46e5; color: #4f46e5; }
           .modal { display: none; }
@@ -160,6 +161,7 @@ app.get('/', (c) => {
         <script src="https://cdn.tailwindcss.com"></script>
         <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
         <link href="/static/lesson-viewer.css" rel="stylesheet">
+        <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
         <style>
           .gradient-bg {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);

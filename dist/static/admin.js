@@ -1752,3 +1752,110 @@ async function exportAttendance(cohortId) {
   }
 }
 
+
+// ==================== QR CODE GENERATION ====================
+
+function showQRCode(sessionCode) {
+  const checkinUrl = `${window.location.origin}/checkin?code=${sessionCode}`;
+  
+  const modal = document.createElement('div');
+  modal.id = 'qr-modal';
+  modal.className = 'fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4';
+  modal.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full text-center">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">
+          <i class="fas fa-qrcode text-indigo-600 mr-2"></i>Scan to Check In
+        </h2>
+        <button onclick="closeQRModal()" class="text-gray-500 hover:text-gray-700">
+          <i class="fas fa-times text-2xl"></i>
+        </button>
+      </div>
+      
+      <div class="mb-6 p-6 bg-indigo-50 rounded-xl">
+        <div id="qrcode" class="flex justify-center"></div>
+      </div>
+      
+      <div class="mb-4 p-4 bg-gray-50 rounded-lg">
+        <p class="text-sm text-gray-600 mb-2">Session Code:</p>
+        <p class="text-4xl font-bold text-indigo-600 tracking-wider">${sessionCode}</p>
+      </div>
+      
+      <div class="text-left space-y-2 mb-6">
+        <p class="text-sm text-gray-600">
+          <i class="fas fa-mobile-alt mr-2 text-indigo-500"></i>
+          <strong>Students:</strong> Scan this QR code with your phone camera
+        </p>
+        <p class="text-sm text-gray-600">
+          <i class="fas fa-link mr-2 text-indigo-500"></i>
+          <strong>Or visit:</strong> <span class="text-xs">/checkin?code=${sessionCode}</span>
+        </p>
+      </div>
+      
+      <div class="flex gap-2">
+        <button onclick="downloadQR('${sessionCode}')" class="flex-1 bg-green-600 hover:bg-green-700 text-white px-4 py-3 rounded-lg font-semibold">
+          <i class="fas fa-download mr-2"></i>Download
+        </button>
+        <button onclick="printQR()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-3 rounded-lg font-semibold">
+          <i class="fas fa-print mr-2"></i>Print
+        </button>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+  
+  // Generate QR Code using qrcodejs library
+  new QRCode(document.getElementById("qrcode"), {
+    text: checkinUrl,
+    width: 256,
+    height: 256,
+    colorDark: "#4f46e5",
+    colorLight: "#ffffff",
+    correctLevel: QRCode.CorrectLevel.H
+  });
+}
+
+function closeQRModal() {
+  const modal = document.getElementById('qr-modal');
+  if (modal) modal.remove();
+}
+
+function downloadQR(sessionCode) {
+  const canvas = document.querySelector('#qrcode canvas');
+  if (canvas) {
+    const url = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.download = `attendance-qr-${sessionCode}.png`;
+    a.href = url;
+    a.click();
+  }
+}
+
+function printQR() {
+  window.print();
+}
+
+// Print styles for QR code
+const style = document.createElement('style');
+style.textContent = `
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+    #qr-modal, #qr-modal * {
+      visibility: visible;
+    }
+    #qr-modal {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      background: white !important;
+    }
+    #qr-modal button {
+      display: none;
+    }
+  }
+`;
+document.head.appendChild(style);

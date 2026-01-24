@@ -939,6 +939,13 @@ function showQuickCheckIn() {
           <strong>Tip:</strong> Ask your professor for today's session code. You can only check in once per lesson per day.
         </p>
       </div>
+      
+      <div class="mt-4 text-center">
+        <p class="text-sm text-gray-600 mb-2">or</p>
+        <button onclick="showQRScanner()" class="text-indigo-600 hover:text-indigo-800 font-semibold">
+          <i class="fas fa-camera mr-2"></i>Scan QR Code
+        </button>
+      </div>
     </div>
   `;
   
@@ -1018,4 +1025,173 @@ function showCheckinMessage(message, type) {
     </div>
   `;
   messageDiv.classList.remove('hidden');
+}
+
+// ==================== QR CODE SCANNER ====================
+
+function showQRScanner() {
+  closeQuickCheckIn();
+  
+  const modal = document.createElement('div');
+  modal.id = 'qr-scanner-modal';
+  modal.className = 'fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center z-50 p-4';
+  modal.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">
+          <i class="fas fa-camera text-indigo-600 mr-2"></i>Scan QR Code
+        </h2>
+        <button onclick="closeQRScanner()" class="text-gray-500 hover:text-gray-700">
+          <i class="fas fa-times text-2xl"></i>
+        </button>
+      </div>
+      
+      <div id="qr-reader" class="mb-4 bg-black rounded-lg overflow-hidden" style="width: 100%; aspect-ratio: 1;"></div>
+      
+      <div id="qr-scan-message" class="hidden mb-4 p-4 rounded-lg"></div>
+      
+      <div class="p-4 bg-blue-50 rounded-lg">
+        <p class="text-sm text-blue-800">
+          <i class="fas fa-info-circle mr-2"></i>
+          Point your camera at the QR code displayed by your professor
+        </p>
+      </div>
+      
+      <div class="mt-4 text-center">
+        <button onclick="closeQRScanner(); showQuickCheckIn();" class="text-indigo-600 hover:text-indigo-800">
+          <i class="fas fa-keyboard mr-2"></i>Enter code manually instead
+        </button>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+  
+  // Use Html5Qrcode library for QR scanning
+  if (typeof Html5Qrcode !== 'undefined') {
+    const html5QrCode = new Html5Qrcode("qr-reader");
+    
+    html5QrCode.start(
+      { facingMode: "environment" },
+      {
+        fps: 10,
+        qrbox: { width: 250, height: 250 }
+      },
+      (decodedText, decodedResult) => {
+        // QR code successfully scanned
+        html5QrCode.stop().then(() => {
+          // Extract session code from URL
+          const url = new URL(decodedText);
+          const sessionCode = url.searchParams.get('code');
+          
+          if (sessionCode) {
+            closeQRScanner();
+            // Auto check-in with scanned code
+            performQRCheckIn(sessionCode);
+          } else {
+            showQRScanMessage('Invalid QR code. Please try again.', 'error');
+          }
+        });
+      },
+      (errorMessage) => {
+        // QR code scan error (ignore, continuous scanning)
+      }
+    ).catch(err => {
+      showQRScanMessage('Camera access denied. Please allow camera access or enter code manually.', 'error');
+    });
+    
+    // Store reference for cleanup
+    window.currentQRScanner = html5QrCode;
+  } else {
+    showQRScanMessage('QR scanner not available. Please enter code manually.', 'error');
+    setTimeout(() => {
+      closeQRScanner();
+      showQuickCheckIn();
+    }, 2000);
+  }
+}
+
+function closeQRScanner() {
+  if (window.currentQRScanner) {
+    window.currentQRScanner.stop().catch(err => console.error('Error stopping scanner:', err));
+    window.currentQRScanner = null;
+  }
+  
+  const modal = document.getElementById('qr-scanner-modal');
+  if (modal) modal.remove();
+}
+
+async function performQRCheckIn(sessionCode) {
+  const modal = document.createElement('div');
+  modal.id = 'qr-checkin-progress';
+  modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
+  modal.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md text-center">
+      <i class="fas fa-spinner fa-spin text-5xl text-indigo-600 mb-4"></i>
+      <p class="text-xl font-semibold text-gray-800">Checking in...</p>
+      <p class="text-sm text-gray-600 mt-2">Session Code: ${sessionCode}</p>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  
+  try {
+    const response = await axios.post(`${API_BASE}/attendance/checkin`, {
+      sessionCode: sessionCode
+    }, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      modal.innerHTML = `
+        <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md text-center">
+          <i class="fas fa-check-circle text-6xl text-green-600 mb-4"></i>
+          <p class="text-2xl font-bold text-gray-800 mb-2">Check-in Successful!</p>
+          <p class="text-gray-600">Have a great class!</p>
+        </div>
+      `;
+      
+      setTimeout(() => {
+        modal.remove();
+        loadDashboard();
+      }, 2000);
+    } else {
+      modal.innerHTML = `
+        <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md text-center">
+          <i class="fas fa-exclamation-circle text-6xl text-red-600 mb-4"></i>
+          <p class="text-xl font-bold text-gray-800 mb-2">Check-in Failed</p>
+          <p class="text-gray-600">${response.data.error}</p>
+          <button onclick="document.getElementById('qr-checkin-progress').remove(); showQuickCheckIn();" 
+                  class="mt-4 bg-indigo-600 text-white px-6 py-2 rounded-lg">
+            Try Again
+          </button>
+        </div>
+      `;
+    }
+  } catch (error) {
+    modal.innerHTML = `
+      <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md text-center">
+        <i class="fas fa-exclamation-circle text-6xl text-red-600 mb-4"></i>
+        <p class="text-xl font-bold text-gray-800 mb-2">Check-in Failed</p>
+        <p class="text-gray-600">${error.response?.data?.error || 'Please try again'}</p>
+        <button onclick="document.getElementById('qr-checkin-progress').remove(); showQuickCheckIn();" 
+                class="mt-4 bg-indigo-600 text-white px-6 py-2 rounded-lg">
+          Try Again
+        </button>
+      </div>
+    `;
+  }
+}
+
+function showQRScanMessage(message, type) {
+  const messageDiv = document.getElementById('qr-scan-message');
+  if (messageDiv) {
+    messageDiv.className = `mb-4 p-4 rounded-lg ${type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`;
+    messageDiv.innerHTML = `
+      <div class="flex items-center">
+        <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'} mr-2"></i>
+        <span>${message}</span>
+      </div>
+    `;
+    messageDiv.classList.remove('hidden');
+  }
 }
