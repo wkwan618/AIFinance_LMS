@@ -1219,7 +1219,7 @@ async function createAttendanceSession() {
     
     if (!lessonsRes.data.success) throw new Error('Failed to load lessons');
     
-    const lessons = lessonsRes.data.data;
+    const lessons = lessonsRes.data.data.lessons || [];
     
     const modal = document.createElement('div');
     modal.className = 'modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';

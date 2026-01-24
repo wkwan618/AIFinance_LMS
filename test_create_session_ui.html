@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Create Session</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/js/all.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+</head>
+<body class="p-8">
+    <h1 class="text-2xl font-bold mb-4">Test Create Session Button</h1>
+    
+    <button id="test-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg">
+        <i class="fas fa-plus mr-2"></i>New Session (Test)
+    </button>
+    
+    <div id="log" class="mt-4 p-4 bg-gray-100 rounded"></div>
+    
+    <script>
+        const API_BASE = '/api';
+        let authToken = localStorage.getItem('authToken');
+        
+        function log(message) {
+            const logDiv = document.getElementById('log');
+            logDiv.innerHTML += message + '<br>';
+            console.log(message);
+        }
+        
+        document.getElementById('test-btn').addEventListener('click', async function() {
+            log('Button clicked!');
+            log('Auth token: ' + (authToken ? authToken.substring(0, 20) + '...' : 'NOT FOUND'));
+            
+            if (!authToken) {
+                alert('Please login first by visiting /admin and then come back to this page');
+                return;
+            }
+            
+            try {
+                log('Fetching lessons...');
+                const lessonsRes = await axios.get(`${API_BASE}/admin/lessons`, {
+                    headers: { Authorization: `Bearer ${authToken}` }
+                });
+                
+                log('Lessons loaded: ' + lessonsRes.data.success);
+                log('Lesson count: ' + lessonsRes.data.data.length);
+                
+                const lessons = lessonsRes.data.data;
+                
+                log('Creating modal...');
+                const modal = document.createElement('div');
+                modal.className = 'modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+                modal.innerHTML = `
+                  <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+                    <h2 class="text-2xl font-bold mb-4">Create Check-In Session</h2>
+                    
+                    <div class="space-y-4">
+                      <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Select Lesson *</label>
+                        <select id="session-lesson" class="w-full px-3 py-2 border rounded-lg" required>
+                          <option value="">-- Select Lesson --</option>
+                          ${lessons.map(l => `<option value="${l.id}">Lesson ${l.lesson_number}: ${l.title}</option>`).join('')}
+                        </select>
+                      </div>
+                      
+                      <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Session Duration (minutes) *</label>
+                        <input type="number" id="session-duration" class="w-full px-3 py-2 border rounded-lg" value="30" min="5" max="180" required>
+                        <p class="text-xs text-gray-500 mt-1">Students can check in within this time period</p>
+                      </div>
+                    </div>
+                    
+                    <div class="mt-6 flex justify-end space-x-3">
+                      <button onclick="this.closest('.modal').remove()" class="px-4 py-2 border rounded-lg hover:bg-gray-100">
+                        Cancel
+                      </button>
+                      <button onclick="submitSession()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg">
+                        <i class="fas fa-plus mr-2"></i>Create Session
+                      </button>
+                    </div>
+                  </div>
+                `;
+                
+                document.body.appendChild(modal);
+                log('Modal added to page!');
+                
+            } catch (error) {
+                log('ERROR: ' + error.message);
+                console.error('Error:', error);
+            }
+        });
+        
+        window.submitSession = async function() {
+            log('Submit clicked');
+            const lessonId = parseInt(document.getElementById('session-lesson').value);
+            const duration = parseInt(document.getElementById('session-duration').value);
+            
+            log('Lesson ID: ' + lessonId);
+            log('Duration: ' + duration);
+            
+            if (!lessonId || !duration) {
+                alert('Please fill all required fields');
+                return;
+            }
+            
+            try {
+                log('Creating session via API...');
+                const response = await axios.post(`${API_BASE}/attendance/session`, 
+                  { lessonId, duration },
+                  { headers: { Authorization: `Bearer ${authToken}` } }
+                );
+                
+                log('API response: ' + JSON.stringify(response.data));
+                
+                if (response.data.success) {
+                    alert(`Session created successfully!\n\nSession Code: ${response.data.data.sessionCode}`);
+                    document.querySelector('.modal').remove();
+                } else {
+                    alert('Error: ' + (response.data.error || 'Failed to create session'));
+                }
+            } catch (error) {
+                log('ERROR creating session: ' + error.message);
+                alert('Failed to create session');
+            }
+        };
+    </script>
+</body>
+</html>
