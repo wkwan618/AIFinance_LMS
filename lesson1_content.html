@@ -263,17 +263,95 @@
     <div class="slide-content">
       <section class="topic-section">
         <h4 class="section-title">The "Hockey Stick" Payoff Profile</h4>
-        <div class="payoff-profiles">
-          <div class="profile-card">
-            <h5>Long Call</h5>
-            <p>Unlimited upside, limited downside (premium paid)</p>
+        
+        <!-- Visual Payoff Diagrams -->
+        <div class="payoff-comparison">
+          <!-- Long Call Diagram -->
+          <div class="payoff-panel">
+            <h5>Long Call Payoff</h5>
+            <div class="payoff-diagram">
+              <div class="payoff-chart">
+                <div class="payoff-axes">
+                  <div class="payoff-axis-x"></div>
+                  <div class="payoff-axis-y"></div>
+                  <span class="payoff-axis-label x-axis">Stock Price</span>
+                  <span class="payoff-axis-label y-axis">Profit/Loss</span>
+                </div>
+                <div class="strike-markers">
+                  <div class="strike-marker" style="left: 50%;">
+                    <span class="strike-marker-label">Strike $100</span>
+                  </div>
+                  <div class="strike-marker" style="left: 60%;">
+                    <span class="strike-marker-label">B/E $105</span>
+                  </div>
+                </div>
+                <div class="payoff-line long-call">
+                  <svg viewBox="0 0 400 300" preserveAspectRatio="none">
+                    <path d="M 0 170 L 200 170" stroke="#ef4444" stroke-width="3" stroke-dasharray="5,5"/>
+                    <path d="M 200 170 L 400 70" stroke="#10b981" stroke-width="4"/>
+                    <circle cx="200" cy="170" r="5" fill="#fbbf24"/>
+                    <circle cx="240" cy="150" r="5" fill="#fbbf24"/>
+                    <circle cx="300" cy="120" r="5" fill="#10b981"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="payoff-labels">
+                <div class="payoff-label">
+                  <div class="payoff-label-color call"></div>
+                  <span>Max Loss: -$5 (Premium)</span>
+                </div>
+                <div class="payoff-label">
+                  <div class="payoff-label-color call"></div>
+                  <span>Unlimited Upside</span>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="profile-card">
-            <h5>Long Put</h5>
-            <p>Profit from decline, limited downside (premium paid)</p>
+
+          <!-- Long Put Diagram -->
+          <div class="payoff-panel">
+            <h5>Long Put Payoff</h5>
+            <div class="payoff-diagram">
+              <div class="payoff-chart">
+                <div class="payoff-axes">
+                  <div class="payoff-axis-x"></div>
+                  <div class="payoff-axis-y"></div>
+                  <span class="payoff-axis-label x-axis">Stock Price</span>
+                  <span class="payoff-axis-label y-axis">Profit/Loss</span>
+                </div>
+                <div class="strike-markers">
+                  <div class="strike-marker" style="left: 40%;">
+                    <span class="strike-marker-label">B/E $95</span>
+                  </div>
+                  <div class="strike-marker" style="left: 50%;">
+                    <span class="strike-marker-label">Strike $100</span>
+                  </div>
+                </div>
+                <div class="payoff-line long-put">
+                  <svg viewBox="0 0 400 300" preserveAspectRatio="none">
+                    <path d="M 0 70 L 200 170" stroke="#ef4444" stroke-width="4"/>
+                    <path d="M 200 170 L 400 170" stroke="#ef4444" stroke-width="3" stroke-dasharray="5,5"/>
+                    <circle cx="100" cy="120" r="5" fill="#10b981"/>
+                    <circle cx="160" cy="150" r="5" fill="#fbbf24"/>
+                    <circle cx="200" cy="170" r="5" fill="#fbbf24"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="payoff-labels">
+                <div class="payoff-label">
+                  <div class="payoff-label-color put"></div>
+                  <span>Max Loss: -$5 (Premium)</span>
+                </div>
+                <div class="payoff-label">
+                  <div class="payoff-label-color put"></div>
+                  <span>Profit from Decline</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-        <p class="insight"><strong>Visual Insight:</strong> Notice the asymmetric profile. Unlike stocks (linear risk), options offer limited downside with substantial upside potential (convexity).</p>
+        
+        <p class="insight" style="margin-top: 25px;"><strong>Visual Insight:</strong> Notice the asymmetric profile. Unlike stocks (linear risk), options offer limited downside with substantial upside potential (convexity).</p>
       </section>
 
       <section class="topic-section">
@@ -372,6 +450,51 @@
     <div class="slide-content strategy-slide">
       <section class="strategy-structure">
         <h4>PAYOFF DIAGRAM</h4>
+        
+        <!-- Bull Call Spread Visual Diagram -->
+        <div class="payoff-diagram spread-diagram">
+          <div class="payoff-chart">
+            <div class="payoff-axes">
+              <div class="payoff-axis-x"></div>
+              <div class="payoff-axis-y"></div>
+              <span class="payoff-axis-label x-axis">Stock Price</span>
+              <span class="payoff-axis-label y-axis">Profit/Loss</span>
+            </div>
+            <div class="strike-markers">
+              <div class="strike-marker" style="left: 35%;">
+                <span class="strike-marker-label">K1 $100</span>
+              </div>
+              <div class="strike-marker" style="left: 65%;">
+                <span class="strike-marker-label">K2 $110</span>
+              </div>
+            </div>
+            <div class="payoff-line bull-call-spread">
+              <svg viewBox="0 0 400 300" preserveAspectRatio="none">
+                <!-- Flat loss region (left of K1) -->
+                <path d="M 0 200 L 140 200" stroke="#ef4444" stroke-width="3" stroke-dasharray="5,5"/>
+                <!-- Rising profit region (K1 to K2) -->
+                <path d="M 140 200 L 260 100" stroke="#10b981" stroke-width="4"/>
+                <!-- Flat max profit region (right of K2) -->
+                <path d="M 260 100 L 400 100" stroke="#10b981" stroke-width="3"/>
+                <!-- Key points -->
+                <circle cx="140" cy="200" r="6" fill="#fbbf24"/>
+                <circle cx="200" cy="150" r="6" fill="#10b981"/>
+                <circle cx="260" cy="100" r="6" fill="#10b981"/>
+              </svg>
+            </div>
+          </div>
+          <div class="spread-labels">
+            <div class="spread-label loss">
+              <span class="label-marker"></span>
+              <span>Max Loss: Net Premium</span>
+            </div>
+            <div class="spread-label profit">
+              <span class="label-marker"></span>
+              <span>Max Profit: (K2-K1) - Premium</span>
+            </div>
+          </div>
+        </div>
+        
         <div class="structure-box">
           <h5>Structure & Payoff</h5>
           <p><strong>Setup:</strong> Buy Call (K1) + Sell Call (K2)</p>
@@ -408,6 +531,51 @@
     <div class="slide-content strategy-slide">
       <section class="strategy-structure">
         <h4>PAYOFF DIAGRAM</h4>
+        
+        <!-- Bear Put Spread Visual Diagram -->
+        <div class="payoff-diagram spread-diagram">
+          <div class="payoff-chart">
+            <div class="payoff-axes">
+              <div class="payoff-axis-x"></div>
+              <div class="payoff-axis-y"></div>
+              <span class="payoff-axis-label x-axis">Stock Price</span>
+              <span class="payoff-axis-label y-axis">Profit/Loss</span>
+            </div>
+            <div class="strike-markers">
+              <div class="strike-marker" style="left: 35%;">
+                <span class="strike-marker-label">K1 $90</span>
+              </div>
+              <div class="strike-marker" style="left: 65%;">
+                <span class="strike-marker-label">K2 $100</span>
+              </div>
+            </div>
+            <div class="payoff-line bear-put-spread">
+              <svg viewBox="0 0 400 300" preserveAspectRatio="none">
+                <!-- Flat max profit region (left of K1) -->
+                <path d="M 0 100 L 140 100" stroke="#10b981" stroke-width="3"/>
+                <!-- Declining profit region (K1 to K2) -->
+                <path d="M 140 100 L 260 200" stroke="#fbbf24" stroke-width="4"/>
+                <!-- Flat loss region (right of K2) -->
+                <path d="M 260 200 L 400 200" stroke="#ef4444" stroke-width="3" stroke-dasharray="5,5"/>
+                <!-- Key points -->
+                <circle cx="140" cy="100" r="6" fill="#10b981"/>
+                <circle cx="200" cy="150" r="6" fill="#fbbf24"/>
+                <circle cx="260" cy="200" r="6" fill="#ef4444"/>
+              </svg>
+            </div>
+          </div>
+          <div class="spread-labels">
+            <div class="spread-label profit">
+              <span class="label-marker"></span>
+              <span>Max Profit: (K2-K1) - Premium</span>
+            </div>
+            <div class="spread-label loss">
+              <span class="label-marker"></span>
+              <span>Max Loss: Net Premium</span>
+            </div>
+          </div>
+        </div>
+        
         <div class="structure-box">
           <h5>Structure & Logic</h5>
           <ol>

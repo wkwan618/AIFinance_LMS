@@ -1,0 +1,210 @@
+<!-- PAYOFF DIAGRAMS TO ADD TO SLIDES -->
+
+<!-- For Slide 7: Add after "The Hockey Stick Payoff Profile" section -->
+<div class="payoff-comparison">
+  <!-- Long Call Diagram -->
+  <div class="payoff-panel">
+    <h5>Long Call Payoff</h5>
+    <div class="payoff-diagram">
+      <div class="payoff-chart">
+        <!-- Axes -->
+        <div class="payoff-axes">
+          <div class="payoff-axis-x"></div>
+          <div class="payoff-axis-y"></div>
+          <span class="payoff-axis-label x-axis">Stock Price</span>
+          <span class="payoff-axis-label y-axis">Profit/Loss</span>
+        </div>
+        
+        <!-- Strike Marker -->
+        <div class="strike-markers">
+          <div class="strike-marker" style="left: 50%;">
+            <span class="strike-marker-label">Strike $100</span>
+          </div>
+          <div class="strike-marker" style="left: 60%;">
+            <span class="strike-marker-label">B/E $105</span>
+          </div>
+        </div>
+        
+        <!-- Payoff Line -->
+        <div class="payoff-line long-call">
+          <svg viewBox="0 0 400 300" preserveAspectRatio="none">
+            <!-- Horizontal line at -5 (premium loss) from 0 to strike -->
+            <path d="M 0 170 L 200 170" stroke="#ef4444" stroke-width="3" stroke-dasharray="5,5"/>
+            <!-- Kink at strike -->
+            <path d="M 200 170 L 400 70" stroke="#10b981" stroke-width="4"/>
+            <!-- Profit points -->
+            <circle cx="200" cy="170" r="5" fill="#fbbf24"/>
+            <circle cx="240" cy="150" r="5" fill="#fbbf24"/>
+            <circle cx="300" cy="120" r="5" fill="#10b981"/>
+          </svg>
+        </div>
+      </div>
+      <div class="payoff-labels">
+        <div class="payoff-label">
+          <div class="payoff-label-color call"></div>
+          <span>Max Loss: -$5 (Premium)</span>
+        </div>
+        <div class="payoff-label">
+          <div class="payoff-label-color call"></div>
+          <span>Unlimited Upside</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Long Put Diagram -->
+  <div class="payoff-panel">
+    <h5>Long Put Payoff</h5>
+    <div class="payoff-diagram">
+      <div class="payoff-chart">
+        <!-- Axes -->
+        <div class="payoff-axes">
+          <div class="payoff-axis-x"></div>
+          <div class="payoff-axis-y"></div>
+          <span class="payoff-axis-label x-axis">Stock Price</span>
+          <span class="payoff-axis-label y-axis">Profit/Loss</span>
+        </div>
+        
+        <!-- Strike Marker -->
+        <div class="strike-markers">
+          <div class="strike-marker" style="left: 40%;">
+            <span class="strike-marker-label">B/E $95</span>
+          </div>
+          <div class="strike-marker" style="left: 50%;">
+            <span class="strike-marker-label">Strike $100</span>
+          </div>
+        </div>
+        
+        <!-- Payoff Line -->
+        <div class="payoff-line long-put">
+          <svg viewBox="0 0 400 300" preserveAspectRatio="none">
+            <!-- Declining line from left to strike -->
+            <path d="M 0 70 L 200 170" stroke="#ef4444" stroke-width="4"/>
+            <!-- Horizontal line at -5 from strike to right -->
+            <path d="M 200 170 L 400 170" stroke="#ef4444" stroke-width="3" stroke-dasharray="5,5"/>
+            <!-- Profit points -->
+            <circle cx="100" cy="120" r="5" fill="#10b981"/>
+            <circle cx="160" cy="150" r="5" fill="#fbbf24"/>
+            <circle cx="200" cy="170" r="5" fill="#fbbf24"/>
+          </svg>
+        </div>
+      </div>
+      <div class="payoff-labels">
+        <div class="payoff-label">
+          <div class="payoff-label-color put"></div>
+          <span>Max Loss: -$5 (Premium)</span>
+        </div>
+        <div class="payoff-label">
+          <div class="payoff-label-color put"></div>
+          <span>Profit from Decline</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- For Slide 9: Bull Call Spread - Add after "PAYOFF DIAGRAM" heading -->
+<div class="payoff-diagram">
+  <h5 style="text-align: center; color: #3b82f6; margin-bottom: 20px;">Bull Call Spread Visual</h5>
+  <div class="payoff-chart">
+    <!-- Axes -->
+    <div class="payoff-axes">
+      <div class="payoff-axis-x"></div>
+      <div class="payoff-axis-y"></div>
+      <span class="payoff-axis-label x-axis">Stock Price</span>
+      <span class="payoff-axis-label y-axis">Profit/Loss</span>
+    </div>
+    
+    <!-- Strike Markers -->
+    <div class="strike-markers">
+      <div class="strike-marker" style="left: 40%;">
+        <span class="strike-marker-label">K1 (Buy)</span>
+      </div>
+      <div class="strike-marker" style="left: 50%;">
+        <span class="strike-marker-label">B/E</span>
+      </div>
+      <div class="strike-marker" style="left: 70%;">
+        <span class="strike-marker-label">K2 (Sell)</span>
+      </div>
+    </div>
+    
+    <!-- Payoff Line -->
+    <div class="payoff-line bull-call-spread">
+      <svg viewBox="0 0 400 300" preserveAspectRatio="none">
+        <!-- Flat line at max loss -->
+        <path d="M 0 180 L 160 180" stroke="#ef4444" stroke-width="3" stroke-dasharray="5,5"/>
+        <!-- Rising line from K1 to K2 -->
+        <path d="M 160 180 L 280 120" stroke="#3b82f6" stroke-width="4"/>
+        <!-- Flat line at max profit -->
+        <path d="M 280 120 L 400 120" stroke="#10b981" stroke-width="3" stroke-dasharray="5,5"/>
+        <!-- Key points -->
+        <circle cx="160" cy="180" r="5" fill="#ef4444"/>
+        <circle cx="200" cy="150" r="5" fill="#fbbf24"/>
+        <circle cx="280" cy="120" r="5" fill="#10b981"/>
+      </svg>
+    </div>
+  </div>
+  <div class="payoff-labels">
+    <div class="payoff-label">
+      <div class="payoff-label-color spread"></div>
+      <span>Max Loss: Net Premium (Limited)</span>
+    </div>
+    <div class="payoff-label">
+      <div class="payoff-label-color spread"></div>
+      <span>Max Profit: (K2-K1) - Premium (Capped)</span>
+    </div>
+  </div>
+</div>
+
+<!-- For Slide 10: Bear Put Spread - Add after "PAYOFF DIAGRAM" heading -->
+<div class="payoff-diagram">
+  <h5 style="text-align: center; color: #f59e0b; margin-bottom: 20px;">Bear Put Spread Visual</h5>
+  <div class="payoff-chart">
+    <!-- Axes -->
+    <div class="payoff-axes">
+      <div class="payoff-axis-x"></div>
+      <div class="payoff-axis-y"></div>
+      <span class="payoff-axis-label x-axis">Stock Price</span>
+      <span class="payoff-axis-label y-axis">Profit/Loss</span>
+    </div>
+    
+    <!-- Strike Markers -->
+    <div class="strike-markers">
+      <div class="strike-marker" style="left: 30%;">
+        <span class="strike-marker-label">K1 (Sell)</span>
+      </div>
+      <div class="strike-marker" style="left: 50%;">
+        <span class="strike-marker-label">B/E</span>
+      </div>
+      <div class="strike-marker" style="left: 60%;">
+        <span class="strike-marker-label">K2 (Buy)</span>
+      </div>
+    </div>
+    
+    <!-- Payoff Line -->
+    <div class="payoff-line bear-put-spread">
+      <svg viewBox="0 0 400 300" preserveAspectRatio="none">
+        <!-- Flat line at max profit (left side) -->
+        <path d="M 0 120 L 120 120" stroke="#10b981" stroke-width="3" stroke-dasharray="5,5"/>
+        <!-- Declining line from K1 to K2 -->
+        <path d="M 120 120 L 240 180" stroke="#f59e0b" stroke-width="4"/>
+        <!-- Flat line at max loss (right side) -->
+        <path d="M 240 180 L 400 180" stroke="#ef4444" stroke-width="3" stroke-dasharray="5,5"/>
+        <!-- Key points -->
+        <circle cx="120" cy="120" r="5" fill="#10b981"/>
+        <circle cx="200" cy="160" r="5" fill="#fbbf24"/>
+        <circle cx="240" cy="180" r="5" fill="#ef4444"/>
+      </svg>
+    </div>
+  </div>
+  <div class="payoff-labels">
+    <div class="payoff-label">
+      <div class="payoff-label-color spread"></div>
+      <span>Max Loss: Net Premium (Limited)</span>
+    </div>
+    <div class="payoff-label">
+      <div class="payoff-label-color spread"></div>
+      <span>Max Profit: (K2-K1) - Premium (Capped)</span>
+    </div>
+  </div>
+</div>
