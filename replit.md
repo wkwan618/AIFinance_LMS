@@ -1,61 +1,69 @@
 # Finance Course LMS
 
 ## Overview
-Learning Management System for CityU MBA Program's "Advanced Derivatives & AI in Finance" course. Migrated from Cloudflare Pages (D1/R2) to Replit environment with PostgreSQL.
 
-## Recent Changes
-- **January 2026**: Full migration from Cloudflare to Replit
-  - Replaced D1 (SQLite) with PostgreSQL
-  - Created PostgreSQL adapter utilities in src/utils/pg.ts
-  - Removed Cloudflare-specific type definitions
-  - Configured Vite for Replit (port 5000, allow all hosts)
-
-## Project Architecture
-
-### Tech Stack
-- **Framework**: Hono (lightweight web framework)
-- **Frontend**: JSX/TSX with Tailwind CSS (via CDN)
-- **Database**: PostgreSQL (via pg package)
-- **Build Tool**: Vite with @hono/vite-dev-server
-
-### Directory Structure
-```
-src/
-  index.tsx          # Main entry point with routes
-  types.ts           # TypeScript type definitions
-  db/
-    schema.sql       # PostgreSQL schema
-  middleware/
-    auth.ts          # Authentication middleware
-  routes/
-    admin.tsx        # Admin panel routes
-    api.tsx          # API routes
-    lessons.tsx      # Lesson delivery routes
-  utils/
-    pg.ts            # PostgreSQL connection pool
-    db.ts            # Database query utilities
-    auth.tsx         # Auth utilities
-public/
-  static/            # Static assets (JS, CSS)
-```
-
-### Database Schema
-- `users`: Student and professor accounts
-- `cohorts`: Course cohorts
-- `lessons`: Course lesson content
-- `attendance`: Session attendance tracking
-- `assignments`: Course assignments
-- `submissions`: Student assignment submissions
-- `admin_sessions`: Authentication sessions
-
-### Demo Credentials
-- Email: professor@cityu.edu.hk
-- Password: Admin123!
+A Learning Management System (LMS) for the CityU MBA course "Applications of Advanced Derivatives and AI in Finance." The platform supports student enrollment, lesson management, attendance tracking with QR code check-in, assignment submissions with AI-powered grading, and comprehensive admin functionality for professors.
 
 ## User Preferences
-- Keep configuration in single config files where possible
-- Use PostgreSQL for all data persistence
 
-## Notes
-- R2 storage functionality is not available in Replit; file uploads store metadata only
-- AI grading functionality requires OpenAI API key configuration
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Backend Framework
+- **Hono** - Lightweight TypeScript web framework chosen for Cloudflare Workers compatibility
+- RESTful API design with routes organized by feature domain (auth, lessons, admin, attendance, assignments)
+- JWT-based authentication with role-based access control (student, professor, admin)
+
+### Database
+- **PostgreSQL** via `pg` library for data persistence
+- Schema includes: users, cohorts, enrollments, lessons, lesson_materials, assignments, submissions, attendance, attendance_sessions, feedback
+- Connection pooling through pg.Pool for efficient database connections
+
+### Frontend
+- Vanilla JavaScript with server-rendered HTML pages
+- Tailwind CSS for styling (loaded via CDN)
+- Separate admin panel (`/admin`) with tabbed interface for lesson, assignment, student, cohort, and attendance management
+- Interactive lesson viewer with slide navigation and progress tracking
+
+### Authentication
+- Custom JWT implementation using Web Crypto API
+- Password hashing with SHA-256 and salt
+- Middleware pattern for route protection (`requireAuth`, `requireProfessor`)
+
+### Key Features
+- **Attendance System**: Session codes (6-digit) with QR code generation, self-service student check-in, manual attendance recording
+- **AI Grading**: Configurable per-assignment with custom rubrics, supports auto-grade or professor review modes
+- **File Uploads**: Support for lesson materials and assignment submissions (R2 storage planned)
+- **Lesson Content**: HTML-based slide content with visual payoff diagrams for finance concepts
+
+### Build and Development
+- **Vite** for development server and build tooling
+- **Wrangler** for Cloudflare Workers deployment
+- Development runs on port 5000, sandbox on port 3000
+
+## External Dependencies
+
+### Runtime Dependencies
+- `hono` - Web framework
+- `pg` - PostgreSQL client
+- `@types/pg` - TypeScript types for pg
+
+### Development/Deployment
+- `wrangler` - Cloudflare Workers CLI
+- `vite` - Build tool
+- `@hono/vite-dev-server` - Vite integration for Hono
+
+### CDN Resources (Frontend)
+- Tailwind CSS
+- Font Awesome icons
+- Axios HTTP client
+- QRCode.js for QR code generation
+
+### Database
+- PostgreSQL database (connection via DATABASE_URL environment variable)
+- Originally designed for Cloudflare D1 SQLite, migrated to PostgreSQL
+
+### Planned Integrations
+- Cloudflare R2 for file storage (file metadata stored, actual storage not yet implemented)
+- AI grading service integration (infrastructure in place, API integration pending)
