@@ -16,6 +16,7 @@
     "db:reset": "rm -rf .wrangler/state/v3/d1 && npm run db:migrate:local && npm run db:seed",
     "db:console:local": "wrangler d1 execute finance-lms-production --local",
     "db:console:prod": "wrangler d1 execute finance-lms-production",
+    "db:load-lessons": "npx tsx scripts/load-lesson-content.ts",
     "clean-port": "fuser -k 3000/tcp 2>/dev/null || true"
   },
   "dependencies": {

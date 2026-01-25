@@ -64,6 +64,13 @@ Preferred communication style: Simple, everyday language.
 - PostgreSQL database (connection via DATABASE_URL environment variable)
 - Originally designed for Cloudflare D1 SQLite, migrated to PostgreSQL
 
+### Lesson Content
+- Lesson HTML content stored in database `lessons.content_html` column
+- Source files persisted in `src/data/lessons/` directory
+- Lesson 1 includes interactive SVG payoff diagrams (Long Call, Long Put, Bull Call Spread, Bear Put Spread)
+- Moneyness spectrum visual with gradient arrows for Call and Put options
+- To reload lesson content: `npm run db:load-lessons`
+
 ### Planned Integrations
 - Cloudflare R2 for file storage (file metadata stored, actual storage not yet implemented)
 - AI grading service integration (infrastructure in place, API integration pending)
