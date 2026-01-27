@@ -1973,7 +1973,7 @@ function renderAssignments(assignments, lessons) {
     </div>
     
     <!-- Assignment Modal -->
-    <div id="assignment-modal" class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div id="assignment-modal" class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
       <div class="bg-white rounded-lg shadow-xl p-8 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
         <div class="flex justify-between items-center mb-6">
           <h3 class="text-2xl font-bold text-gray-800" id="assignment-modal-title">Create Assignment</h3>
@@ -2147,12 +2147,12 @@ function openAssignmentModal(assignment = null) {
     toggleAIGradingFields();
   }
   
-  modal.classList.add('active');
+  modal.classList.remove('hidden');
 }
 
 function closeAssignmentModal() {
   const modal = document.getElementById('assignment-modal');
-  modal.classList.remove('active');
+  modal.classList.add('hidden');
   document.getElementById('assignment-form').reset();
 }
 
