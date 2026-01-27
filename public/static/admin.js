@@ -2095,6 +2095,26 @@ Provide a score out of 100 and brief feedback."></textarea>
             </div>
           </div>
           
+          <!-- Questions Section -->
+          <div class="border-t pt-4 mt-4">
+            <div class="flex items-center justify-between mb-4">
+              <label class="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                <i class="fas fa-question-circle text-blue-600"></i>
+                Questions
+              </label>
+              <button type="button" onclick="addQuestion()" class="px-3 py-1 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition">
+                <i class="fas fa-plus mr-1"></i>Add Question
+              </button>
+            </div>
+            <div id="questions-container" class="space-y-4">
+              <!-- Questions will be added here dynamically -->
+            </div>
+            <p class="text-xs text-gray-500 mt-2">
+              <i class="fas fa-info-circle mr-1"></i>
+              Add questions for students to answer. Points per question will be used for AI grading.
+            </p>
+          </div>
+          
           <div class="flex gap-3 mt-6">
             <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-lg font-semibold transition">
               <i class="fas fa-save mr-2"></i>Save Assignment
@@ -2124,6 +2144,8 @@ function openAssignmentModal(assignment = null) {
   const modal = document.getElementById('assignment-modal');
   const title = document.getElementById('assignment-modal-title');
   
+  clearQuestions();
+  
   if (assignment) {
     title.textContent = 'Edit Assignment';
     document.getElementById('assignment-id').value = assignment.id;
@@ -2134,11 +2156,20 @@ function openAssignmentModal(assignment = null) {
     document.getElementById('assignment-due-date').value = formatDateTimeLocal(assignment.due_date);
     document.getElementById('assignment-points').value = assignment.total_points;
     
-    if (assignment.use_ai_grading) {
+    if (assignment.ai_grading_enabled) {
       document.getElementById('use-ai-grading').checked = true;
-      document.getElementById('ai-rubric').value = assignment.ai_rubric || '';
-      document.getElementById('auto-grade').checked = assignment.auto_grade || false;
+      document.getElementById('ai-rubric').value = assignment.ai_grading_prompt || '';
+      document.getElementById('auto-grade').checked = assignment.ai_grading_mode === 'auto';
       toggleAIGradingFields();
+    }
+    
+    if (assignment.questions_json) {
+      try {
+        const questions = JSON.parse(assignment.questions_json);
+        loadQuestions(questions);
+      } catch (e) {
+        console.error('Error parsing questions:', e);
+      }
     }
   } else {
     title.textContent = 'Create Assignment';
@@ -2154,6 +2185,7 @@ function closeAssignmentModal() {
   const modal = document.getElementById('assignment-modal');
   modal.classList.add('hidden');
   document.getElementById('assignment-form').reset();
+  clearQuestions();
 }
 
 function toggleAIGradingFields() {
@@ -2169,12 +2201,124 @@ function toggleAIGradingFields() {
   }
 }
 
+let questionCounter = 0;
+
+function addQuestion(question = null) {
+  questionCounter++;
+  const container = document.getElementById('questions-container');
+  const qId = question?.id || questionCounter;
+  
+  const questionHtml = `
+    <div class="question-item bg-gray-50 border rounded-lg p-4" data-question-id="${qId}">
+      <div class="flex justify-between items-start mb-3">
+        <span class="text-sm font-semibold text-gray-600">Question ${container.children.length + 1}</span>
+        <button type="button" onclick="removeQuestion(this)" class="text-red-500 hover:text-red-700">
+          <i class="fas fa-trash"></i>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div class="grid grid-cols-4 gap-3">
+          <div class="col-span-3">
+            <input type="text" class="question-text w-full px-3 py-2 border rounded-lg" 
+                   placeholder="Question text..." value="${question?.text || ''}">
+          </div>
+          <div>
+            <input type="number" class="question-points w-full px-3 py-2 border rounded-lg" 
+                   placeholder="Points" value="${question?.points || 10}" min="1">
+          </div>
+        </div>
+        <div>
+          <select class="question-type w-full px-3 py-2 border rounded-lg" onchange="toggleQuestionOptions(this)">
+            <option value="essay" ${question?.type === 'essay' ? 'selected' : ''}>Essay (Long Answer)</option>
+            <option value="short_answer" ${question?.type === 'short_answer' ? 'selected' : ''}>Short Answer</option>
+            <option value="multiple_choice" ${question?.type === 'multiple_choice' ? 'selected' : ''}>Multiple Choice</option>
+          </select>
+        </div>
+        <div class="mc-options ${question?.type === 'multiple_choice' ? '' : 'hidden'}">
+          <label class="text-xs text-gray-600 mb-1 block">Options (comma-separated)</label>
+          <input type="text" class="question-options w-full px-3 py-2 border rounded-lg" 
+                 placeholder="Option A, Option B, Option C, Option D" value="${question?.options?.join(', ') || ''}">
+          <label class="text-xs text-gray-600 mt-2 mb-1 block">Correct Answer</label>
+          <input type="text" class="question-correct w-full px-3 py-2 border rounded-lg" 
+                 placeholder="e.g., Option A" value="${question?.correctAnswer || ''}">
+        </div>
+      </div>
+    </div>
+  `;
+  
+  container.insertAdjacentHTML('beforeend', questionHtml);
+}
+
+function removeQuestion(btn) {
+  btn.closest('.question-item').remove();
+  renumberQuestions();
+}
+
+function renumberQuestions() {
+  const container = document.getElementById('questions-container');
+  const items = container.querySelectorAll('.question-item');
+  items.forEach((item, idx) => {
+    item.querySelector('.text-gray-600').textContent = `Question ${idx + 1}`;
+  });
+}
+
+function toggleQuestionOptions(select) {
+  const mcOptions = select.closest('.space-y-3').querySelector('.mc-options');
+  if (select.value === 'multiple_choice') {
+    mcOptions.classList.remove('hidden');
+  } else {
+    mcOptions.classList.add('hidden');
+  }
+}
+
+function getQuestionsData() {
+  const container = document.getElementById('questions-container');
+  const items = container.querySelectorAll('.question-item');
+  const questions = [];
+  
+  items.forEach((item, idx) => {
+    const type = item.querySelector('.question-type').value;
+    const q = {
+      id: idx + 1,
+      text: item.querySelector('.question-text').value,
+      points: parseInt(item.querySelector('.question-points').value) || 10,
+      type: type
+    };
+    
+    if (type === 'multiple_choice') {
+      const optionsStr = item.querySelector('.question-options').value;
+      q.options = optionsStr.split(',').map(o => o.trim()).filter(o => o);
+      q.correctAnswer = item.querySelector('.question-correct').value;
+    }
+    
+    if (q.text.trim()) {
+      questions.push(q);
+    }
+  });
+  
+  return questions;
+}
+
+function clearQuestions() {
+  document.getElementById('questions-container').innerHTML = '';
+  questionCounter = 0;
+}
+
+function loadQuestions(questions) {
+  clearQuestions();
+  if (questions && Array.isArray(questions)) {
+    questions.forEach(q => addQuestion(q));
+  }
+}
+
 async function saveAssignment(event) {
   event.preventDefault();
   
   const token = localStorage.getItem('authToken');
   const id = document.getElementById('assignment-id').value;
   const useAI = document.getElementById('use-ai-grading').checked;
+  
+  const questions = getQuestionsData();
   
   const data = {
     title: document.getElementById('assignment-title').value,
@@ -2183,7 +2327,8 @@ async function saveAssignment(event) {
     type: document.getElementById('assignment-type').value,
     due_date: document.getElementById('assignment-due-date').value,
     total_points: parseInt(document.getElementById('assignment-points').value),
-    use_ai_grading: useAI
+    use_ai_grading: useAI,
+    questions: questions.length > 0 ? questions : null
   };
   
   if (useAI) {
@@ -2236,10 +2381,244 @@ async function deleteAssignment(id) {
   }
 }
 
-// View submissions (placeholder - will implement full grading UI next)
 async function viewSubmissions(assignment) {
-  alert(`Viewing submissions for: ${assignment.title}\n\nSubmissions UI coming next!`);
-  // TODO: Implement full submissions review UI with AI grading interface
+  const token = localStorage.getItem('authToken');
+  
+  try {
+    const response = await axios.get(`${API_BASE}/assignments/${assignment.id}/submissions`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    
+    if (!response.data.success) {
+      alert('Failed to load submissions');
+      return;
+    }
+    
+    const submissions = response.data.data || [];
+    let questions = [];
+    try {
+      questions = JSON.parse(assignment.questions_json || '[]');
+    } catch (e) {}
+    
+    const modal = document.createElement('div');
+    modal.id = 'submissions-modal';
+    modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
+    modal.innerHTML = `
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col">
+        <div class="p-6 border-b flex justify-between items-start">
+          <div>
+            <h2 class="text-2xl font-bold text-gray-800">Submissions: ${assignment.title}</h2>
+            <p class="text-gray-500 mt-1">${submissions.length} submission(s)</p>
+          </div>
+          <button onclick="closeSubmissionsModal()" class="text-gray-400 hover:text-gray-600 text-2xl">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        
+        <div class="flex-1 overflow-auto p-6">
+          ${submissions.length === 0 ? `
+            <div class="text-center text-gray-500 py-12">
+              <i class="fas fa-inbox text-4xl mb-4"></i>
+              <p>No submissions yet</p>
+            </div>
+          ` : `
+            <div class="space-y-4">
+              ${submissions.map(sub => {
+                let answers = [];
+                try { answers = JSON.parse(sub.answers_json || '[]'); } catch (e) {}
+                let aiResults = null;
+                try { aiResults = sub.ai_feedback ? JSON.parse(sub.ai_feedback) : null; } catch (e) {}
+                
+                return `
+                  <div class="border rounded-lg p-4 hover:shadow-md transition-shadow" id="submission-${sub.id}">
+                    <div class="flex justify-between items-start mb-3">
+                      <div>
+                        <h4 class="font-semibold text-gray-800">${sub.student_name || 'Unknown Student'}</h4>
+                        <p class="text-sm text-gray-500">Submitted: ${new Date(sub.submitted_at).toLocaleString()}</p>
+                      </div>
+                      <div class="flex items-center gap-3">
+                        <span class="px-3 py-1 rounded-full text-sm font-semibold ${
+                          sub.status === 'graded' ? 'bg-green-100 text-green-800' :
+                          sub.status === 'submitted' ? 'bg-blue-100 text-blue-800' :
+                          'bg-gray-100 text-gray-800'
+                        }">
+                          ${(sub.status || 'submitted').toUpperCase()}
+                        </span>
+                        ${sub.score !== null ? `
+                          <span class="text-lg font-bold text-indigo-600">
+                            ${sub.score}/${assignment.total_points}
+                          </span>
+                        ` : ''}
+                      </div>
+                    </div>
+                    
+                    ${answers.length > 0 ? `
+                      <div class="mb-4 space-y-3">
+                        ${answers.map((a, idx) => {
+                          const q = questions.find(qu => qu.id === a.questionId) || {};
+                          const aiResult = aiResults?.results?.find(r => r.questionId === a.questionId);
+                          return `
+                            <div class="bg-gray-50 rounded-lg p-3">
+                              <div class="flex justify-between items-start">
+                                <div class="flex-1">
+                                  <span class="text-sm font-semibold text-gray-600">Q${idx + 1}: ${q.text || ''}</span>
+                                  <p class="text-gray-800 mt-1">${a.answer || '(No answer)'}</p>
+                                </div>
+                                ${aiResult ? `
+                                  <div class="ml-4 text-right">
+                                    <span class="text-sm font-bold ${aiResult.score === aiResult.maxScore ? 'text-green-600' : 'text-orange-600'}">
+                                      ${aiResult.score}/${aiResult.maxScore}
+                                    </span>
+                                  </div>
+                                ` : ''}
+                              </div>
+                              ${aiResult?.feedback ? `
+                                <p class="text-sm text-purple-700 mt-2 bg-purple-50 p-2 rounded">
+                                  <i class="fas fa-robot mr-1"></i>${aiResult.feedback}
+                                </p>
+                              ` : ''}
+                            </div>
+                          `;
+                        }).join('')}
+                      </div>
+                    ` : ''}
+                    
+                    ${aiResults ? `
+                      <div class="bg-purple-50 border border-purple-200 rounded-lg p-3 mb-4">
+                        <div class="flex items-center gap-2 text-purple-700 mb-2">
+                          <i class="fas fa-robot"></i>
+                          <span class="font-semibold">AI Score: ${aiResults.totalScore}/${aiResults.maxScore} (${aiResults.percentage}%)</span>
+                        </div>
+                        ${aiResults.overallFeedback ? `
+                          <p class="text-sm text-purple-600">${aiResults.overallFeedback}</p>
+                        ` : ''}
+                      </div>
+                    ` : ''}
+                    
+                    <div class="flex gap-2 mt-3">
+                      ${!aiResults && assignment.ai_grading_enabled ? `
+                        <button onclick="runAIGrade(${sub.id})" 
+                                class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                          <i class="fas fa-robot mr-2"></i>Run AI Grading
+                        </button>
+                      ` : ''}
+                      <button onclick="openGradeModal(${sub.id}, ${assignment.total_points}, ${sub.ai_score || 'null'}, '${(aiResults?.overallFeedback || '').replace(/'/g, "\\'")}')" 
+                              class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
+                        <i class="fas fa-check-circle mr-2"></i>${sub.status === 'graded' ? 'Update Grade' : 'Finalize Grade'}
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(modal);
+  } catch (error) {
+    console.error('Error loading submissions:', error);
+    alert('Failed to load submissions');
+  }
+}
+
+function closeSubmissionsModal() {
+  const modal = document.getElementById('submissions-modal');
+  if (modal) modal.remove();
+}
+
+async function runAIGrade(submissionId) {
+  const token = localStorage.getItem('authToken');
+  const btn = event.target.closest('button');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Grading...';
+  
+  try {
+    const response = await axios.post(`${API_BASE}/assignments/submissions/${submissionId}/ai-grade`, {}, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    
+    if (response.data.success) {
+      alert(`AI Grading Complete!\n\nScore: ${response.data.data.totalScore}/${response.data.data.maxScore}`);
+      closeSubmissionsModal();
+    }
+  } catch (error) {
+    console.error('AI grading error:', error);
+    alert('AI grading failed: ' + (error.response?.data?.error || error.message));
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-robot mr-2"></i>Run AI Grading';
+  }
+}
+
+function openGradeModal(submissionId, maxPoints, suggestedScore, suggestedFeedback) {
+  const modal = document.createElement('div');
+  modal.id = 'grade-modal';
+  modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4';
+  modal.innerHTML = `
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
+      <h3 class="text-xl font-bold text-gray-800 mb-4">Finalize Grade</h3>
+      
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Score (out of ${maxPoints})</label>
+          <input type="number" id="final-score" min="0" max="${maxPoints}" 
+                 value="${suggestedScore !== null ? suggestedScore : ''}"
+                 class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500"
+                 placeholder="Enter score...">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Feedback</label>
+          <textarea id="final-feedback" rows="4" 
+                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500"
+                    placeholder="Add feedback for the student...">${suggestedFeedback || ''}</textarea>
+        </div>
+      </div>
+      
+      <div class="flex gap-3 mt-6">
+        <button onclick="finalizeGrade(${submissionId})" 
+                class="flex-1 bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition-colors">
+          <i class="fas fa-check mr-2"></i>Save Grade
+        </button>
+        <button onclick="document.getElementById('grade-modal').remove()" 
+                class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors">
+          Cancel
+        </button>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+}
+
+async function finalizeGrade(submissionId) {
+  const token = localStorage.getItem('authToken');
+  const score = document.getElementById('final-score').value;
+  const feedback = document.getElementById('final-feedback').value;
+  
+  if (score === '') {
+    alert('Please enter a score');
+    return;
+  }
+  
+  try {
+    const response = await axios.post(`${API_BASE}/assignments/submissions/${submissionId}/finalize-grade`, {
+      score: parseInt(score),
+      feedback: feedback
+    }, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    
+    if (response.data.success) {
+      alert('Grade saved successfully!');
+      document.getElementById('grade-modal').remove();
+      closeSubmissionsModal();
+    }
+  } catch (error) {
+    console.error('Finalize grade error:', error);
+    alert('Failed to save grade: ' + (error.response?.data?.error || error.message));
+  }
 }
 
 function formatDateTimeLocal(dateString) {

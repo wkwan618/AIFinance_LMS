@@ -4,6 +4,7 @@ import { requireAuth, requireProfessor } from '../middleware/auth';
 import { query, queryOne, execute } from '../utils/pg';
 import * as fs from 'fs';
 import * as path from 'path';
+import { gradeSubmission, Question, Answer } from '../services/aiGrading';
 
 const app = new Hono<{ Variables: { user: JWTPayload } }>();
 
@@ -89,8 +90,8 @@ app.post('/', requireAuth, requireProfessor, async (c) => {
       INSERT INTO assignments (
         cohort_id, lesson_id, title, description, type, due_date, total_points,
         ai_grading_enabled, ai_grading_mode, ai_grading_prompt, rubric_json,
-        require_professor_review, created_by
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+        require_professor_review, created_by, questions_json
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
     `, [
       cohortResult.id,
       data.lesson_id || null,
@@ -104,7 +105,8 @@ app.post('/', requireAuth, requireProfessor, async (c) => {
       data.ai_rubric || null,
       null,
       data.auto_grade ? false : true,
-      user.userId
+      user.userId,
+      data.questions ? JSON.stringify(data.questions) : null
     ]);
 
     return c.json({ 
@@ -126,20 +128,21 @@ app.put('/:id', requireAuth, requireProfessor, async (c) => {
       UPDATE assignments 
       SET title = $1, description = $2, type = $3, due_date = $4, total_points = $5,
           ai_grading_enabled = $6, ai_grading_mode = $7, ai_grading_prompt = $8,
-          rubric_json = $9, require_professor_review = $10,
+          rubric_json = $9, require_professor_review = $10, questions_json = $11,
           updated_at = NOW()
-      WHERE id = $11
+      WHERE id = $12
     `, [
       data.title,
       data.description,
       data.type,
-      data.dueDate,
-      data.totalPoints,
-      data.aiGradingEnabled ? true : false,
-      data.aiGradingMode,
-      data.aiGradingPrompt,
+      data.due_date || data.dueDate,
+      data.total_points || data.totalPoints,
+      data.use_ai_grading || data.aiGradingEnabled ? true : false,
+      data.auto_grade ? 'auto' : (data.aiGradingMode || 'assisted'),
+      data.ai_rubric || data.aiGradingPrompt,
       data.rubric ? JSON.stringify(data.rubric) : null,
-      data.requireProfessorReview ? true : false,
+      data.auto_grade === false || data.requireProfessorReview ? true : false,
+      data.questions ? JSON.stringify(data.questions) : null,
       id
     ]);
 
@@ -169,7 +172,7 @@ app.get('/:id/submissions', requireAuth, requireProfessor, async (c) => {
 
     const submissions = await query(`
       SELECT s.*,
-             u.student_id, u.full_name, u.email,
+             u.student_id, u.full_name as student_name, u.email,
              grader.full_name as graded_by_name
       FROM submissions s
       JOIN users u ON s.student_id = u.id
@@ -507,6 +510,189 @@ app.get('/:id/my-submission', requireAuth, async (c) => {
   } catch (error) {
     console.error('Get my submission error:', error);
     return c.json({ success: false, error: 'Failed to fetch submission' }, 500);
+  }
+});
+
+app.get('/:id', requireAuth, async (c) => {
+  try {
+    const { id } = c.req.param();
+    const user = c.get('user');
+    
+    const assignment = await queryOne<any>(`
+      SELECT a.*, l.title as lesson_title
+      FROM assignments a
+      LEFT JOIN lessons l ON a.lesson_id = l.id
+      WHERE a.id = $1
+    `, [id]);
+    
+    if (!assignment) {
+      return c.json({ success: false, error: 'Assignment not found' }, 404);
+    }
+    
+    if (assignment.questions_json) {
+      try {
+        assignment.questions = JSON.parse(assignment.questions_json);
+      } catch (e) {
+        assignment.questions = [];
+      }
+    } else {
+      assignment.questions = [];
+    }
+    
+    const existingSubmission = await queryOne<any>(`
+      SELECT * FROM submissions WHERE assignment_id = $1 AND student_id = $2
+    `, [id, user.userId]);
+    
+    if (existingSubmission?.answers_json) {
+      try {
+        existingSubmission.answers = JSON.parse(existingSubmission.answers_json);
+      } catch (e) {
+        existingSubmission.answers = [];
+      }
+    }
+    if (existingSubmission?.ai_feedback) {
+      try {
+        existingSubmission.ai_feedback = JSON.parse(existingSubmission.ai_feedback);
+      } catch (e) {}
+    }
+    
+    return c.json({ 
+      success: true, 
+      data: { 
+        assignment, 
+        submission: existingSubmission 
+      } 
+    });
+  } catch (error) {
+    console.error('Get assignment error:', error);
+    return c.json({ success: false, error: 'Failed to fetch assignment' }, 500);
+  }
+});
+
+app.post('/:id/submit-answers', requireAuth, async (c) => {
+  try {
+    const { id } = c.req.param();
+    const user = c.get('user');
+    const data = await c.req.json();
+    
+    const assignment = await queryOne<any>(`
+      SELECT * FROM assignments WHERE id = $1
+    `, [id]);
+    
+    if (!assignment) {
+      return c.json({ success: false, error: 'Assignment not found' }, 404);
+    }
+    
+    const existingSubmission = await queryOne<any>(`
+      SELECT * FROM submissions WHERE assignment_id = $1 AND student_id = $2
+    `, [id, user.userId]);
+    
+    let submissionId: number;
+    const answersJson = JSON.stringify(data.answers);
+    
+    if (existingSubmission) {
+      await execute(`
+        UPDATE submissions SET answers_json = $1, status = 'submitted', submitted_at = NOW(), updated_at = NOW()
+        WHERE id = $2
+      `, [answersJson, existingSubmission.id]);
+      submissionId = existingSubmission.id;
+    } else {
+      const result = await execute(`
+        INSERT INTO submissions (assignment_id, student_id, answers_json, status, submitted_at)
+        VALUES ($1, $2, $3, 'submitted', NOW())
+      `, [id, user.userId, answersJson]);
+      submissionId = result.insertedId as number;
+    }
+    
+    if (assignment.ai_grading_enabled && assignment.ai_grading_mode === 'auto') {
+      try {
+        const questions: Question[] = JSON.parse(assignment.questions_json || '[]');
+        const answers: Answer[] = data.answers;
+        
+        const gradingResult = await gradeSubmission(questions, answers, assignment.ai_grading_prompt);
+        
+        await execute(`
+          UPDATE submissions 
+          SET ai_feedback = $1, ai_score = $2, 
+              score = $3, status = 'graded', graded_at = NOW()
+          WHERE id = $4
+        `, [
+          JSON.stringify(gradingResult),
+          gradingResult.totalScore,
+          assignment.require_professor_review ? null : gradingResult.totalScore,
+          submissionId
+        ]);
+        
+        return c.json({ 
+          success: true, 
+          data: { 
+            submissionId, 
+            autoGraded: true, 
+            gradingResult 
+          } 
+        });
+      } catch (gradeError) {
+        console.error('AI grading error:', gradeError);
+      }
+    }
+    
+    return c.json({ success: true, data: { submissionId, autoGraded: false } });
+  } catch (error) {
+    console.error('Submit answers error:', error);
+    return c.json({ success: false, error: 'Failed to submit answers' }, 500);
+  }
+});
+
+app.post('/submissions/:submissionId/ai-grade', requireAuth, requireProfessor, async (c) => {
+  try {
+    const { submissionId } = c.req.param();
+    
+    const submission = await queryOne<any>(`
+      SELECT s.*, a.questions_json, a.ai_grading_prompt, a.total_points
+      FROM submissions s
+      JOIN assignments a ON s.assignment_id = a.id
+      WHERE s.id = $1
+    `, [submissionId]);
+    
+    if (!submission) {
+      return c.json({ success: false, error: 'Submission not found' }, 404);
+    }
+    
+    const questions: Question[] = JSON.parse(submission.questions_json || '[]');
+    const answers: Answer[] = JSON.parse(submission.answers_json || '[]');
+    
+    const gradingResult = await gradeSubmission(questions, answers, submission.ai_grading_prompt);
+    
+    await execute(`
+      UPDATE submissions 
+      SET ai_feedback = $1, ai_score = $2, updated_at = NOW()
+      WHERE id = $3
+    `, [JSON.stringify(gradingResult), gradingResult.totalScore, submissionId]);
+    
+    return c.json({ success: true, data: gradingResult });
+  } catch (error) {
+    console.error('AI grade error:', error);
+    return c.json({ success: false, error: 'Failed to grade with AI' }, 500);
+  }
+});
+
+app.post('/submissions/:submissionId/finalize-grade', requireAuth, requireProfessor, async (c) => {
+  try {
+    const { submissionId } = c.req.param();
+    const user = c.get('user');
+    const data = await c.req.json();
+    
+    await execute(`
+      UPDATE submissions 
+      SET score = $1, feedback = $2, status = 'graded', 
+          graded_by = $3, graded_at = NOW(), updated_at = NOW()
+      WHERE id = $4
+    `, [data.score, data.feedback, user.userId, submissionId]);
+    
+    return c.json({ success: true });
+  } catch (error) {
+    console.error('Finalize grade error:', error);
+    return c.json({ success: false, error: 'Failed to finalize grade' }, 500);
   }
 });
 

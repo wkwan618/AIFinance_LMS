@@ -1392,17 +1392,36 @@ function renderAssignmentCard(assignment, status) {
   `;
 }
 
-function openSubmissionModal(assignmentId) {
+async function openSubmissionModal(assignmentId) {
   const assignment = studentAssignments.find(a => a.id === assignmentId);
   if (!assignment) return;
   
   uploadedFiles = [];
   
+  let questions = [];
+  let existingAnswers = [];
+  
+  try {
+    const response = await axios.get(`${API_BASE}/assignments/${assignmentId}`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    if (response.data.success) {
+      questions = response.data.data.assignment.questions || [];
+      if (response.data.data.submission?.answers) {
+        existingAnswers = response.data.data.submission.answers;
+      }
+    }
+  } catch (error) {
+    console.error('Error loading assignment details:', error);
+  }
+  
+  const hasQuestions = questions.length > 0;
+  
   const modal = document.createElement('div');
   modal.id = 'submission-modal';
   modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
   modal.innerHTML = `
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
       <div class="p-6 border-b">
         <div class="flex justify-between items-start">
           <div>
@@ -1431,38 +1450,83 @@ function openSubmissionModal(assignmentId) {
           ${assignment.description ? `
             <p class="text-gray-600 mt-3">${assignment.description}</p>
           ` : ''}
+          ${assignment.ai_grading_enabled ? `
+            <div class="mt-3 flex items-center text-sm text-purple-700">
+              <i class="fas fa-robot mr-2"></i>
+              This assignment uses AI-powered grading
+            </div>
+          ` : ''}
         </div>
         
-        <!-- File Upload Area -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">
-            Upload Files <span class="text-red-500">*</span>
-          </label>
-          <div id="file-drop-zone" 
-               class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-indigo-500 transition-colors cursor-pointer"
-               ondragover="handleDragOver(event)" 
-               ondragleave="handleDragLeave(event)" 
-               ondrop="handleFileDrop(event)"
-               onclick="document.getElementById('file-input').click()">
-            <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-3"></i>
-            <p class="text-gray-600">Drag & drop files here or click to browse</p>
-            <p class="text-sm text-gray-400 mt-2">PNG, JPG, PDF, DOCX (Max 10MB each)</p>
-            <input type="file" id="file-input" class="hidden" multiple accept=".png,.jpg,.jpeg,.pdf,.docx,.doc" onchange="handleFileSelect(event)">
+        ${hasQuestions ? `
+          <!-- Questions Section -->
+          <div id="questions-section" class="space-y-6">
+            ${questions.map((q, idx) => {
+              const existingAnswer = existingAnswers.find(a => a.questionId === q.id)?.answer || '';
+              return `
+                <div class="border rounded-lg p-4 bg-white">
+                  <div class="flex justify-between items-start mb-3">
+                    <h4 class="font-semibold text-gray-800">Question ${idx + 1}</h4>
+                    <span class="text-sm text-indigo-600 font-medium">${q.points} pts</span>
+                  </div>
+                  <p class="text-gray-700 mb-4">${q.text}</p>
+                  ${q.type === 'multiple_choice' && q.options ? `
+                    <div class="space-y-2">
+                      ${q.options.map((opt, optIdx) => `
+                        <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+                          <input type="radio" name="q_${q.id}" value="${opt}" 
+                                 ${existingAnswer === opt ? 'checked' : ''}
+                                 class="mr-3 text-indigo-600 focus:ring-indigo-500">
+                          <span>${opt}</span>
+                        </label>
+                      `).join('')}
+                    </div>
+                  ` : q.type === 'short_answer' ? `
+                    <input type="text" id="answer_${q.id}" 
+                           class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-indigo-500"
+                           placeholder="Enter your answer..."
+                           value="${existingAnswer}">
+                  ` : `
+                    <textarea id="answer_${q.id}" rows="6" 
+                              class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-indigo-500"
+                              placeholder="Write your answer here...">${existingAnswer}</textarea>
+                  `}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : `
+          <!-- File Upload Area -->
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+              Upload Files <span class="text-red-500">*</span>
+            </label>
+            <div id="file-drop-zone" 
+                 class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-indigo-500 transition-colors cursor-pointer"
+                 ondragover="handleDragOver(event)" 
+                 ondragleave="handleDragLeave(event)" 
+                 ondrop="handleFileDrop(event)"
+                 onclick="document.getElementById('file-input').click()">
+              <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-3"></i>
+              <p class="text-gray-600">Drag & drop files here or click to browse</p>
+              <p class="text-sm text-gray-400 mt-2">PNG, JPG, PDF, DOCX (Max 10MB each)</p>
+              <input type="file" id="file-input" class="hidden" multiple accept=".png,.jpg,.jpeg,.pdf,.docx,.doc" onchange="handleFileSelect(event)">
+            </div>
+            
+            <!-- Uploaded Files List -->
+            <div id="uploaded-files-list" class="mt-4 space-y-2"></div>
           </div>
           
-          <!-- Uploaded Files List -->
-          <div id="uploaded-files-list" class="mt-4 space-y-2"></div>
-        </div>
-        
-        <!-- Notes -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">
-            Notes (Optional)
-          </label>
-          <textarea id="submission-notes" rows="4" 
-                    class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                    placeholder="Add any comments or explanations for your submission..."></textarea>
-        </div>
+          <!-- Notes -->
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+              Notes (Optional)
+            </label>
+            <textarea id="submission-notes" rows="4" 
+                      class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                      placeholder="Add any comments or explanations for your submission..."></textarea>
+          </div>
+        `}
       </div>
       
       <div class="p-6 border-t bg-gray-50 flex justify-end gap-3">
@@ -1470,7 +1534,7 @@ function openSubmissionModal(assignmentId) {
                 class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors">
           Cancel
         </button>
-        <button onclick="submitAssignment(${assignmentId})" 
+        <button onclick="${hasQuestions ? `submitQuestionAnswers(${assignmentId}, ${JSON.stringify(questions).replace(/"/g, '&quot;')})` : `submitAssignment(${assignmentId})`}" 
                 class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
           <i class="fas fa-paper-plane mr-2"></i>Submit Assignment
         </button>
@@ -1728,11 +1792,49 @@ async function viewSubmission(assignmentId) {
             </div>
           ` : ''}
           
-          <!-- Professor Comments -->
-          ${submission.professor_comments ? `
+          <!-- AI Feedback -->
+          ${submission.ai_feedback ? `
             <div>
-              <h4 class="font-semibold text-gray-800 mb-2">Professor Comments</h4>
-              <p class="text-gray-600 bg-yellow-50 rounded-lg p-3">${submission.professor_comments}</p>
+              <h4 class="font-semibold text-gray-800 mb-3 flex items-center gap-2">
+                <i class="fas fa-robot text-purple-600"></i>
+                AI Grading Results
+              </h4>
+              <div class="bg-purple-50 border border-purple-200 rounded-lg p-4 space-y-4">
+                <div class="flex items-center gap-4">
+                  <div class="text-2xl font-bold text-purple-700">
+                    ${submission.ai_feedback.totalScore || 0}/${submission.ai_feedback.maxScore || 100}
+                  </div>
+                  <div class="text-purple-600">(${submission.ai_feedback.percentage || 0}%)</div>
+                </div>
+                ${submission.ai_feedback.results ? `
+                  <div class="space-y-3">
+                    ${submission.ai_feedback.results.map((r, idx) => `
+                      <div class="bg-white rounded-lg p-3 border border-purple-100">
+                        <div class="flex justify-between items-center mb-2">
+                          <span class="font-medium text-gray-700">Question ${r.questionId}</span>
+                          <span class="text-sm font-semibold ${r.score === r.maxScore ? 'text-green-600' : 'text-orange-600'}">
+                            ${r.score}/${r.maxScore} pts
+                          </span>
+                        </div>
+                        <p class="text-sm text-gray-600">${r.feedback}</p>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
+                ${submission.ai_feedback.overallFeedback ? `
+                  <div class="mt-3 pt-3 border-t border-purple-200">
+                    <p class="text-purple-800">${submission.ai_feedback.overallFeedback}</p>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          ` : ''}
+          
+          <!-- Professor Comments -->
+          ${submission.professor_comments || submission.feedback ? `
+            <div>
+              <h4 class="font-semibold text-gray-800 mb-2">Professor Feedback</h4>
+              <p class="text-gray-600 bg-yellow-50 rounded-lg p-3">${submission.professor_comments || submission.feedback}</p>
             </div>
           ` : ''}
         </div>
@@ -1750,5 +1852,66 @@ async function viewSubmission(assignmentId) {
   } catch (error) {
     console.error('Error loading submission:', error);
     alert('Failed to load submission details');
+  }
+}
+
+async function submitQuestionAnswers(assignmentId, questions) {
+  const answers = [];
+  
+  for (const q of questions) {
+    let answer = '';
+    
+    if (q.type === 'multiple_choice') {
+      const selected = document.querySelector(`input[name="q_${q.id}"]:checked`);
+      answer = selected ? selected.value : '';
+    } else {
+      const input = document.getElementById(`answer_${q.id}`);
+      answer = input ? input.value : '';
+    }
+    
+    answers.push({
+      questionId: q.id,
+      answer: answer
+    });
+  }
+  
+  const unanswered = answers.filter(a => !a.answer.trim()).length;
+  if (unanswered > 0 && !confirm(`You have ${unanswered} unanswered question(s). Continue anyway?`)) {
+    return;
+  }
+  
+  const submitBtn = document.querySelector('#submission-modal button[onclick*="submitQuestionAnswers"]');
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Submitting...';
+  }
+  
+  try {
+    const response = await axios.post(`${API_BASE}/assignments/${assignmentId}/submit-answers`, {
+      answers: answers
+    }, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      closeSubmissionModal();
+      
+      if (response.data.data.autoGraded && response.data.data.gradingResult) {
+        const result = response.data.data.gradingResult;
+        alert(`Assignment submitted and graded!\n\nScore: ${result.totalScore}/${result.maxScore} (${result.percentage}%)\n\n${result.overallFeedback}`);
+      } else {
+        alert('Assignment submitted successfully!');
+      }
+      
+      await loadStudentAssignments();
+    }
+  } catch (error) {
+    console.error('Error submitting answers:', error);
+    alert(error.response?.data?.error || 'Failed to submit answers. Please try again.');
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<i class="fas fa-paper-plane mr-2"></i>Submit Assignment';
+    }
   }
 }
