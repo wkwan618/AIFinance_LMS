@@ -33,8 +33,12 @@ Preferred communication style: Simple, everyday language.
 
 ### Key Features
 - **Attendance System**: Session codes (6-digit) with QR code generation, self-service student check-in, manual attendance recording
-- **AI Grading**: Configurable per-assignment with custom rubrics, supports auto-grade or professor review modes
-- **File Uploads**: Support for lesson materials and assignment submissions (R2 storage planned)
+- **AI Grading**: Fully integrated with OpenAI via Replit AI Integrations. Supports:
+  - Structured questions (essay, short answer, multiple choice) with per-question points
+  - Auto-grade mode (instant AI grading on submission) or assisted mode (professor review)
+  - Custom rubrics/prompts for AI grading context
+  - Professor grading panel to view submissions, run AI grading, and finalize scores
+- **File Uploads**: Support for lesson materials and assignment submissions (local file storage)
 - **Lesson Content**: HTML-based slide content with visual payoff diagrams for finance concepts
 
 ### Build and Development
@@ -71,6 +75,5 @@ Preferred communication style: Simple, everyday language.
 - Moneyness spectrum visual with gradient arrows for Call and Put options
 - To reload lesson content: `npm run db:load-lessons`
 
-### Planned Integrations
-- Cloudflare R2 for file storage (file metadata stored, actual storage not yet implemented)
-- AI grading service integration (infrastructure in place, API integration pending)
+### Integrations
+- **OpenAI via Replit AI Integrations**: Uses gpt-4.1-mini model for AI grading (no API key needed, uses AI_INTEGRATIONS_OPENAI_* env vars automatically configured by Replit)
