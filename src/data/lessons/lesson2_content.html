@@ -1,0 +1,605 @@
+<!-- Lesson 2: Black-Scholes - What It Is and What It Isn't - HTML Content -->
+
+<div class="lesson-container" data-lesson-id="2" data-total-slides="10">
+
+  <!-- Slide 1: Cover -->
+  <div class="lesson-slide" data-slide="1">
+    <div class="slide-content cover-slide">
+      <h1 class="cover-title">Lesson 02</h1>
+      <h2 class="cover-subtitle">Black-Scholes: What It Is and What It Isn't</h2>
+      <p class="cover-tagline">Understanding the Foundation of Option Pricing</p>
+      <div class="cover-institution">
+        <p class="institution-name">CityU MBA</p>
+        <p class="department">Module 1: Fundamentals</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 2: Black-Scholes Pricing Formula -->
+  <div class="lesson-slide" data-slide="2">
+    <div class="slide-header">
+      <h2 class="slide-number">Lesson 02</h2>
+      <h3 class="slide-title">Black-Scholes Pricing Formula (Call Option)</h3>
+      <p class="slide-module">Module 1: Fundamentals</p>
+    </div>
+
+    <div class="slide-content">
+      <div class="formula-showcase">
+        <div class="main-formula">
+          <span class="formula-label">Call Option Price:</span>
+          <div class="formula-box">
+            C = S₀ · N(d₁) - K · e<sup>-rT</sup> · N(d₂)
+          </div>
+        </div>
+        
+        <div class="sub-formulas">
+          <div class="sub-formula">
+            <span class="formula-var">d₁</span> = [ln(S/K) + (r + σ²/2)T] / (σ√T)
+          </div>
+          <div class="sub-formula">
+            <span class="formula-var">d₂</span> = d₁ - σ√T
+          </div>
+        </div>
+      </div>
+
+      <div class="components-grid">
+        <div class="component-card">
+          <h4>N(d₁) : Delta (Δ)</h4>
+          <p>The hedge ratio. It represents the number of shares to hold in the replicating portfolio to be risk-free.</p>
+        </div>
+        
+        <div class="component-card">
+          <h4>N(d₂) : Probability</h4>
+          <p>The risk-neutral probability that the option finishes In-The-Money (S > K) at expiration.</p>
+        </div>
+        
+        <div class="component-card">
+          <h4>K · e<sup>-rT</sup></h4>
+          <p>Present value of the strike price (cash). The amount you'd need to invest today to pay K at expiration.</p>
+        </div>
+        
+        <div class="component-card">
+          <h4>Replication Logic</h4>
+          <p>Formula = "Value of Stock Position" minus "Borrowed Cash".<br><strong>C = Asset - Liability</strong></p>
+        </div>
+      </div>
+
+      <div class="key-insight">
+        <i class="fas fa-lightbulb"></i>
+        <strong>Key Insight:</strong> We don't need to know the stock's expected return. By hedging, we create a risk-free portfolio that MUST earn the risk-free rate.
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 3: Risk-Neutral Pricing Concept -->
+  <div class="lesson-slide" data-slide="3">
+    <div class="slide-header">
+      <h3 class="slide-title">Risk-Neutral Pricing</h3>
+      <p class="slide-module">The Mathematical Foundation</p>
+    </div>
+
+    <div class="slide-content">
+      <div class="world-comparison">
+        <div class="world-card real-world">
+          <h4><i class="fas fa-globe"></i> Real World (P)</h4>
+          <div class="world-details">
+            <div class="detail-item">
+              <span class="label">Return:</span>
+              <span class="value">r + risk premium</span>
+            </div>
+            <div class="detail-item warning">
+              <i class="fas fa-exclamation-triangle"></i>
+              Impossible to estimate μ accurately
+            </div>
+          </div>
+        </div>
+
+        <div class="arrow-connector">
+          <div class="arrow-line"></div>
+          <div class="arrow-label">Hedging removes risk</div>
+          <div class="arrow-line"></div>
+        </div>
+
+        <div class="world-card risk-neutral">
+          <h4><i class="fas fa-balance-scale"></i> Risk-Neutral World (Q)</h4>
+          <div class="world-details">
+            <div class="detail-item">
+              <span class="label">Return:</span>
+              <span class="value highlight">r (risk-free)</span>
+            </div>
+            <div class="detail-item success">
+              <i class="fas fa-check-circle"></i>
+              Easy to calculate!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="topic-section">
+        <h4 class="section-title">Real World vs Risk-Neutral Comparison</h4>
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th>Aspect</th>
+              <th>Real World (P)</th>
+              <th>Risk-Neutral (Q)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Expected Return</strong></td>
+              <td>μ (includes risk premium)</td>
+              <td>r (risk-free rate)</td>
+            </tr>
+            <tr>
+              <td><strong>Discount Rate</strong></td>
+              <td>Varies by risk</td>
+              <td>r (always risk-free)</td>
+            </tr>
+            <tr>
+              <td><strong>Probabilities</strong></td>
+              <td>Actual probabilities</td>
+              <td>Risk-neutral probs</td>
+            </tr>
+            <tr>
+              <td><strong>Used For</strong></td>
+              <td>Forecasting, VaR</td>
+              <td>Option pricing</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <div class="key-insight">
+        <i class="fas fa-lightbulb"></i>
+        <strong>Key Insight:</strong> Risk-neutral pricing doesn't assume investors are risk-neutral. It's a mathematical trick that gives the correct price regardless of risk preferences.
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 4: Strike Price & Leverage -->
+  <div class="lesson-slide" data-slide="4">
+    <div class="slide-header">
+      <h3 class="slide-title">Strike Price & Leverage</h3>
+      <p class="slide-module">Understanding C = S·N(d₁) - K·N(d₂)</p>
+    </div>
+
+    <div class="slide-content">
+      <div class="leverage-scenarios">
+        <div class="scenario-card foundation">
+          <div class="scenario-header">
+            <span class="strike-badge">K = $0</span>
+            <span class="scenario-label">Foundation</span>
+          </div>
+          <div class="scenario-values">
+            <div class="value-row">
+              <span>Spot:</span>
+              <span class="price">$100</span>
+            </div>
+            <div class="value-row">
+              <span>Strike:</span>
+              <span class="price">$0</span>
+            </div>
+            <div class="value-row highlight">
+              <span>Call Price:</span>
+              <span class="price">≈ $100</span>
+            </div>
+          </div>
+          <p class="scenario-note">You own the stock directly. No leverage, no risk of loss.</p>
+        </div>
+
+        <div class="scenario-card itm">
+          <div class="scenario-header">
+            <span class="strike-badge">K = $80</span>
+            <span class="scenario-label">In-The-Money</span>
+          </div>
+          <div class="scenario-values">
+            <div class="value-row">
+              <span>Spot:</span>
+              <span class="price">$100</span>
+            </div>
+            <div class="value-row highlight">
+              <span>Call Price:</span>
+              <span class="price">≈ $25</span>
+            </div>
+          </div>
+          <div class="breakdown">
+            <span class="intrinsic">Intrinsic: $20</span>
+            <span class="time-value">Time: $5</span>
+          </div>
+          <p class="scenario-note leverage-highlight">4x leverage: Control $100 stock for $25</p>
+        </div>
+
+        <div class="scenario-card otm">
+          <div class="scenario-header">
+            <span class="strike-badge">K = $120</span>
+            <span class="scenario-label">Out-of-The-Money</span>
+          </div>
+          <div class="scenario-values">
+            <div class="value-row">
+              <span>Spot:</span>
+              <span class="price">$100</span>
+            </div>
+            <div class="value-row highlight">
+              <span>Call Price:</span>
+              <span class="price">≈ $3</span>
+            </div>
+          </div>
+          <div class="breakdown">
+            <span class="time-value">Time Value: $3 (pure probability)</span>
+          </div>
+          <p class="scenario-note leverage-highlight">33x leverage: Betting on 20%+ move for $3</p>
+        </div>
+      </div>
+
+      <div class="formula-breakdown">
+        <h4>Formula Breakdown</h4>
+        <div class="formula-parts">
+          <div class="formula-line">C = S·N(d₁) - K·e<sup>-rT</sup>·N(d₂)</div>
+          <div class="formula-explanation">
+            <span class="part positive">S·N(d₁) = Stock component</span>
+            <span class="part negative">K·e<sup>-rT</sup>·N(d₂) = Strike component</span>
+          </div>
+          <p class="formula-insight">As K ↑, 2nd term ↑, so C ↓</p>
+        </div>
+      </div>
+
+      <div class="key-insight">
+        <i class="fas fa-lightbulb"></i>
+        <strong>Key Pattern:</strong> As K increases, intrinsic value disappears. Call becomes pure time value—betting on a bigger move.
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 5: Risk-Neutral Pricing Formula -->
+  <div class="lesson-slide" data-slide="5">
+    <div class="slide-header">
+      <h3 class="slide-title">Risk-Neutral Pricing</h3>
+      <p class="slide-module">The Core Formula</p>
+    </div>
+
+    <div class="slide-content">
+      <div class="formula-showcase centered">
+        <div class="main-formula large">
+          <div class="formula-box accent">
+            V₀ = e<sup>-rT</sup> · E<sub>Q</sub>[Payoff]
+          </div>
+          <p class="formula-description">Option value = Discounted expected payoff under risk-neutral measure Q</p>
+        </div>
+      </div>
+
+      <div class="concept-cards">
+        <div class="concept-card">
+          <h4><i class="fas fa-brain"></i> The Core Idea</h4>
+          <p>In a risk-neutral world, all assets earn the risk-free rate. We don't need to estimate expected returns or risk premiums — we simply discount expected payoffs at the risk-free rate.</p>
+        </div>
+
+        <div class="concept-card">
+          <h4><i class="fas fa-cogs"></i> Why It Works</h4>
+          <p>Through dynamic hedging, we can replicate any option payoff using the underlying stock and bonds. Since the hedge is riskless, it must earn the risk-free rate — otherwise arbitrage exists.</p>
+        </div>
+      </div>
+
+      <div class="practical-box">
+        <h4><i class="fas fa-chart-line"></i> Practical Implication</h4>
+        <p>In Monte Carlo simulation, we simulate stock paths using <strong>drift = r</strong> (not μ), then discount payoffs at <strong>r</strong>. This gives the arbitrage-free price.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 6: Log-Normal Distribution -->
+  <div class="lesson-slide" data-slide="6">
+    <div class="slide-header">
+      <h3 class="slide-title">Log-Normal Distribution</h3>
+      <p class="slide-module">Why Stock Prices Follow This Pattern</p>
+    </div>
+
+    <div class="slide-content">
+      <div class="gbm-showcase">
+        <div class="formula-box accent">
+          <span class="formula-label">Geometric Brownian Motion (GBM):</span>
+          <div class="formula">dS = μS dt + σS dW</div>
+          <p class="formula-note">Stock price follows GBM → S<sub>T</sub> is log-normally distributed</p>
+        </div>
+
+        <div class="formula-box secondary">
+          <span class="formula-label">Log-Normal Property:</span>
+          <div class="formula">ln(S<sub>T</sub>) ~ N(ln(S₀) + (μ - σ²/2)T, σ²T)</div>
+          <p class="formula-note">Log of price is normal → Price itself is log-normal</p>
+        </div>
+      </div>
+
+      <div class="reasons-list">
+        <div class="reason-card">
+          <div class="reason-number">01</div>
+          <div class="reason-content">
+            <h4>Prices Can't Go Negative</h4>
+            <p>Stock prices are bounded at zero. Normal distribution allows negative values; log-normal ensures S<sub>T</sub> > 0 always.</p>
+          </div>
+        </div>
+
+        <div class="reason-card">
+          <div class="reason-number">02</div>
+          <div class="reason-content">
+            <h4>Returns Are Additive</h4>
+            <p>Log returns (ln(S<sub>t</sub>/S₀)) are normally distributed and can be summed across periods. This makes multi-period modeling tractable.</p>
+          </div>
+        </div>
+
+        <div class="reason-card">
+          <div class="reason-number">03</div>
+          <div class="reason-content">
+            <h4>Percentage Changes Matter</h4>
+            <p>A $10 move means different things for a $20 stock vs $200 stock. Log-normal captures that returns (not dollar changes) are the natural unit.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="reality-check">
+        <h4><i class="fas fa-exclamation-circle"></i> Reality Check</h4>
+        <p>Log-normal assumes smooth, continuous price paths. In reality, markets have <strong>jumps</strong> (earnings, news) and <strong>fat tails</strong> (extreme moves more frequent than predicted). This is why Black-Scholes can underestimate tail risk.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 7: Building Black-Scholes in Excel -->
+  <div class="lesson-slide" data-slide="7">
+    <div class="slide-header">
+      <h3 class="slide-title">Building Black-Scholes in Excel</h3>
+      <p class="slide-module">Implementation Workflow</p>
+    </div>
+
+    <div class="slide-content">
+      <div class="implementation-steps">
+        <div class="step-card">
+          <div class="step-number">1</div>
+          <div class="step-content">
+            <h4>Set Up Inputs</h4>
+            <p>Create clear cells for 5 key variables. Use percentages for Rate/Vol.</p>
+            <code class="excel-code">S (B1), K (B2), T (B3), r (B4), σ (B5)</code>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-number">2</div>
+          <div class="step-content">
+            <h4>Calculate d₁ and d₂</h4>
+            <p>Break down the complex LN terms first to avoid errors.</p>
+            <code class="excel-code">d1 = (LN(S/K)+(r+σ^2/2)*T)/(σ*SQRT(T))</code>
+            <code class="excel-code">d2 = d1 - σ*SQRT(T)</code>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-number">3</div>
+          <div class="step-content">
+            <h4>Calculate Probabilities N(d)</h4>
+            <p>Use Excel's cumulative normal distribution function.</p>
+            <code class="excel-code">Nd1 = NORM.S.DIST(d1, TRUE)</code>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-number">4</div>
+          <div class="step-content">
+            <h4>Final Pricing Formula</h4>
+            <p>Combine terms to get Call and Put prices.</p>
+            <code class="excel-code">Call = S*Nd1 - K*EXP(-r*T)*Nd2</code>
+          </div>
+        </div>
+      </div>
+
+      <div class="spreadsheet-preview">
+        <h4>Spreadsheet Structure</h4>
+        <table class="excel-table">
+          <thead>
+            <tr>
+              <th></th>
+              <th>A</th>
+              <th>B</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td>Spot Price (S)</td>
+              <td class="input-cell">100</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>Strike (K)</td>
+              <td class="input-cell">100</td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>Time (T)</td>
+              <td class="input-cell">1.0</td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td>Risk-Free (r)</td>
+              <td class="input-cell">5%</td>
+            </tr>
+            <tr>
+              <td>5</td>
+              <td>Volatility (σ)</td>
+              <td class="input-cell">20%</td>
+            </tr>
+            <tr>
+              <td>6</td>
+              <td>Call Price</td>
+              <td class="output-cell">10.45</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pro-tips">
+        <h4><i class="fas fa-star"></i> Pro Tips</h4>
+        <ul>
+          <li><strong>Input Validation:</strong> Ensure T (Time) is in years, not days.</li>
+          <li><strong>Sanity Check:</strong> Use Put-Call Parity to verify: C - P = S - K*exp(-rT)</li>
+          <li><strong>Formatting:</strong> Color code inputs (Blue) vs calculations (Black) for clarity.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 8: Building the Model - Summary -->
+  <div class="lesson-slide" data-slide="8">
+    <div class="slide-header">
+      <h3 class="slide-title">Building the Model</h3>
+      <p class="slide-module">Lecture Notes Summary</p>
+    </div>
+
+    <div class="slide-content">
+      <div class="model-flow">
+        <div class="flow-card inputs">
+          <h4>1. The Inputs</h4>
+          <div class="variables-list">
+            <div class="var-item"><span class="var">S:</span> Spot Price</div>
+            <div class="var-item"><span class="var">K:</span> Strike Price</div>
+            <div class="var-item"><span class="var">T:</span> Time (Years)</div>
+            <div class="var-item"><span class="var">r:</span> Risk-free Rate</div>
+            <div class="var-item"><span class="var">σ:</span> Volatility</div>
+          </div>
+          <div class="excel-tip">
+            <i class="fas fa-info-circle"></i>
+            <strong>Excel Tip:</strong> Create a dedicated input area. Name your cells for clarity.
+          </div>
+        </div>
+
+        <div class="flow-arrow">→</div>
+
+        <div class="flow-card engine">
+          <h4>2. The Engine (d₁ & d₂)</h4>
+          <div class="formula-block">
+            <div class="formula-item">
+              <span class="label">d₁ Formula:</span>
+              <code>=(LN(S/K)+(r+0.5*σ^2)*T) / (σ*SQRT(T))</code>
+            </div>
+            <div class="formula-item">
+              <span class="label">d₂ Formula:</span>
+              <code>=d₁ - σ*SQRT(T)</code>
+            </div>
+          </div>
+          <p class="note">These represent the standardized distance of the option from the strike.</p>
+        </div>
+
+        <div class="flow-arrow">→</div>
+
+        <div class="flow-card output">
+          <h4>3. The Output (Price)</h4>
+          <div class="formula-block">
+            <div class="formula-item">
+              <span class="label">N(x) Function:</span>
+              <code>NORM.S.DIST(z, TRUE)</code>
+            </div>
+            <div class="formula-item">
+              <span class="label">Call Price:</span>
+              <code>=S*N(d₁) - K*EXP(-r*T)*N(d₂)</code>
+            </div>
+          </div>
+          <p class="note">Calculates the cumulative normal distribution probability.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 9: Lecture Notes -->
+  <div class="lesson-slide" data-slide="9">
+    <div class="slide-header">
+      <h3 class="slide-title">Lecture Notes: Black-Scholes Essentials</h3>
+    </div>
+
+    <div class="slide-content lecture-notes">
+      <div class="note-item">
+        <h4>What is Black-Scholes?</h4>
+        <p>A mathematical model for pricing European options. It assumes stocks follow geometric Brownian motion and markets are frictionless (no transaction costs, continuous trading).</p>
+      </div>
+
+      <div class="note-item">
+        <h4>The Five Inputs</h4>
+        <p>S (spot price), K (strike), T (time to expiry), r (risk-free rate), and σ (volatility). Only volatility is not directly observable and must be estimated or implied.</p>
+      </div>
+
+      <div class="note-item">
+        <h4>Delta (N(d₁))</h4>
+        <p>The option's sensitivity to the underlying price. Also represents the hedge ratio — how many shares to hold to replicate the option.</p>
+      </div>
+
+      <div class="note-item">
+        <h4>Risk-Neutral Valuation</h4>
+        <p>The key insight: by continuously hedging, we eliminate risk. Therefore, we can price as if everyone is risk-neutral, using the risk-free rate for discounting.</p>
+      </div>
+
+      <div class="note-item">
+        <h4>Put-Call Parity</h4>
+        <p>The relationship between call and put prices: C - P = S - K·e<sup>-rT</sup>. Use this to verify your calculations or derive put prices from calls.</p>
+      </div>
+
+      <div class="note-item">
+        <h4>Model Limitations</h4>
+        <p>Black-Scholes assumes constant volatility, no dividends, European exercise only, and log-normal returns. Real markets exhibit volatility smiles, jumps, and fat tails.</p>
+      </div>
+
+      <div class="note-item">
+        <h4>Implied Volatility</h4>
+        <p>The volatility that makes the Black-Scholes price equal to the market price. It's the market's forecast of future volatility and often differs by strike (volatility smile).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 10: Key Takeaways -->
+  <div class="lesson-slide" data-slide="10">
+    <div class="slide-header">
+      <h3 class="slide-title">Key Takeaways</h3>
+      <p class="slide-module">Lesson 02 Summary</p>
+    </div>
+
+    <div class="slide-content">
+      <div class="takeaways-grid">
+        <div class="takeaway-card">
+          <div class="takeaway-icon"><i class="fas fa-calculator"></i></div>
+          <h4>The Formula</h4>
+          <p>C = S·N(d₁) - K·e<sup>-rT</sup>·N(d₂) combines stock position value minus borrowed cash.</p>
+        </div>
+
+        <div class="takeaway-card">
+          <div class="takeaway-icon"><i class="fas fa-balance-scale"></i></div>
+          <h4>Risk-Neutral Trick</h4>
+          <p>Hedging eliminates risk, so we price using risk-free rate — no need to estimate expected returns.</p>
+        </div>
+
+        <div class="takeaway-card">
+          <div class="takeaway-icon"><i class="fas fa-chart-line"></i></div>
+          <h4>Log-Normal Prices</h4>
+          <p>Stock prices follow GBM, ensuring they can't go negative and percentage returns are meaningful.</p>
+        </div>
+
+        <div class="takeaway-card">
+          <div class="takeaway-icon"><i class="fas fa-bolt"></i></div>
+          <h4>Leverage Effect</h4>
+          <p>Higher strikes mean more leverage but lower probability. OTM options are pure time value bets.</p>
+        </div>
+
+        <div class="takeaway-card">
+          <div class="takeaway-icon"><i class="fas fa-file-excel"></i></div>
+          <h4>Excel Implementation</h4>
+          <p>Use NORM.S.DIST for N(d), LN for natural log, and EXP for e<sup>x</sup>. Verify with put-call parity.</p>
+        </div>
+
+        <div class="takeaway-card">
+          <div class="takeaway-icon"><i class="fas fa-exclamation-triangle"></i></div>
+          <h4>Know the Limits</h4>
+          <p>Black-Scholes underestimates tail risk. Real markets have jumps, fat tails, and changing volatility.</p>
+        </div>
+      </div>
+
+      <div class="next-lesson">
+        <p><strong>Next Lesson:</strong> The Greeks — Understanding Option Sensitivities</p>
+      </div>
+    </div>
+  </div>
+
+</div>
