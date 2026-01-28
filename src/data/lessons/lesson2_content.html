@@ -24,54 +24,98 @@
     </div>
 
     <div class="slide-content">
-      <div class="formula-showcase">
-        <div class="main-formula">
-          <span class="formula-label">Call Option Price:</span>
-          <div class="formula-box">
-            C = S₀ · N(d₁) - K · e<sup>-rT</sup> · N(d₂)
-          </div>
+      <!-- Black-Scholes Formula Flow Diagram -->
+      <div class="diagram-container" style="margin-bottom: 2rem;">
+        <svg viewBox="0 0 800 200" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <!-- Background -->
+          <defs>
+            <linearGradient id="formulaGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#667eea;stop-opacity:0.1" />
+              <stop offset="100%" style="stop-color:#764ba2;stop-opacity:0.1" />
+            </linearGradient>
+            <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="2" dy="2" stdDeviation="3" flood-opacity="0.2"/>
+            </filter>
+          </defs>
+          
+          <!-- Main Formula Box -->
+          <rect x="200" y="20" width="400" height="70" rx="10" fill="url(#formulaGrad)" stroke="#667eea" stroke-width="2" filter="url(#shadow)"/>
+          <text x="400" y="50" text-anchor="middle" font-size="18" font-weight="bold" fill="#333">C = S₀ · N(d₁) - K · e⁻ʳᵀ · N(d₂)</text>
+          <text x="400" y="75" text-anchor="middle" font-size="12" fill="#666">Call Option Price Formula</text>
+          
+          <!-- Component Boxes -->
+          <!-- Stock Component -->
+          <rect x="50" y="120" width="150" height="60" rx="8" fill="#10b981" fill-opacity="0.15" stroke="#10b981" stroke-width="2"/>
+          <text x="125" y="145" text-anchor="middle" font-size="14" font-weight="bold" fill="#10b981">S₀ · N(d₁)</text>
+          <text x="125" y="165" text-anchor="middle" font-size="11" fill="#666">Stock Position</text>
+          
+          <!-- Minus Sign -->
+          <text x="230" y="155" text-anchor="middle" font-size="28" font-weight="bold" fill="#666">−</text>
+          
+          <!-- Cash Component -->
+          <rect x="270" y="120" width="180" height="60" rx="8" fill="#ef4444" fill-opacity="0.15" stroke="#ef4444" stroke-width="2"/>
+          <text x="360" y="145" text-anchor="middle" font-size="14" font-weight="bold" fill="#ef4444">K · e⁻ʳᵀ · N(d₂)</text>
+          <text x="360" y="165" text-anchor="middle" font-size="11" fill="#666">Borrowed Cash (PV)</text>
+          
+          <!-- Equals Sign -->
+          <text x="480" y="155" text-anchor="middle" font-size="28" font-weight="bold" fill="#666">=</text>
+          
+          <!-- Result -->
+          <rect x="520" y="120" width="120" height="60" rx="8" fill="#667eea" fill-opacity="0.15" stroke="#667eea" stroke-width="2"/>
+          <text x="580" y="145" text-anchor="middle" font-size="14" font-weight="bold" fill="#667eea">Call Value</text>
+          <text x="580" y="165" text-anchor="middle" font-size="11" fill="#666">Option Price</text>
+          
+          <!-- Arrows from main formula -->
+          <path d="M300 90 L125 115" stroke="#999" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+          <path d="M400 90 L360 115" stroke="#999" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+          
+          <defs>
+            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" fill="#999"/>
+            </marker>
+          </defs>
+        </svg>
+      </div>
+
+      <div class="sub-formulas" style="text-align: center; margin-bottom: 1.5rem; padding: 1rem; background: #f8fafc; border-radius: 8px;">
+        <div class="sub-formula" style="font-family: 'Courier New', monospace; margin: 0.5rem 0;">
+          <span style="color: #667eea; font-weight: bold;">d₁</span> = [ln(S/K) + (r + σ²/2)T] / (σ√T)
         </div>
-        
-        <div class="sub-formulas">
-          <div class="sub-formula">
-            <span class="formula-var">d₁</span> = [ln(S/K) + (r + σ²/2)T] / (σ√T)
-          </div>
-          <div class="sub-formula">
-            <span class="formula-var">d₂</span> = d₁ - σ√T
-          </div>
+        <div class="sub-formula" style="font-family: 'Courier New', monospace; margin: 0.5rem 0;">
+          <span style="color: #667eea; font-weight: bold;">d₂</span> = d₁ − σ√T
         </div>
       </div>
 
-      <div class="components-grid">
-        <div class="component-card">
-          <h4>N(d₁) : Delta (Δ)</h4>
-          <p>The hedge ratio. It represents the number of shares to hold in the replicating portfolio to be risk-free.</p>
+      <div class="components-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+        <div class="component-card" style="padding: 1rem; background: linear-gradient(135deg, #10b98115, #10b98105); border-left: 4px solid #10b981; border-radius: 8px;">
+          <h4 style="color: #10b981; margin: 0 0 0.5rem 0;">N(d₁) : Delta (Δ)</h4>
+          <p style="margin: 0; font-size: 0.9rem; color: #555;">The hedge ratio. Number of shares to hold in the replicating portfolio to be risk-free.</p>
         </div>
         
-        <div class="component-card">
-          <h4>N(d₂) : Probability</h4>
-          <p>The risk-neutral probability that the option finishes In-The-Money (S > K) at expiration.</p>
+        <div class="component-card" style="padding: 1rem; background: linear-gradient(135deg, #3b82f615, #3b82f605); border-left: 4px solid #3b82f6; border-radius: 8px;">
+          <h4 style="color: #3b82f6; margin: 0 0 0.5rem 0;">N(d₂) : Probability</h4>
+          <p style="margin: 0; font-size: 0.9rem; color: #555;">Risk-neutral probability that the option finishes In-The-Money (S > K) at expiration.</p>
         </div>
         
-        <div class="component-card">
-          <h4>K · e<sup>-rT</sup></h4>
-          <p>Present value of the strike price (cash). The amount you'd need to invest today to pay K at expiration.</p>
+        <div class="component-card" style="padding: 1rem; background: linear-gradient(135deg, #ef444415, #ef444405); border-left: 4px solid #ef4444; border-radius: 8px;">
+          <h4 style="color: #ef4444; margin: 0 0 0.5rem 0;">K · e<sup>-rT</sup></h4>
+          <p style="margin: 0; font-size: 0.9rem; color: #555;">Present value of strike price. Amount to invest today to pay K at expiration.</p>
         </div>
         
-        <div class="component-card">
-          <h4>Replication Logic</h4>
-          <p>Formula = "Value of Stock Position" minus "Borrowed Cash".<br><strong>C = Asset - Liability</strong></p>
+        <div class="component-card" style="padding: 1rem; background: linear-gradient(135deg, #8b5cf615, #8b5cf605); border-left: 4px solid #8b5cf6; border-radius: 8px;">
+          <h4 style="color: #8b5cf6; margin: 0 0 0.5rem 0;">Replication Logic</h4>
+          <p style="margin: 0; font-size: 0.9rem; color: #555;">Formula = "Stock Position Value" minus "Borrowed Cash". <strong>C = Asset − Liability</strong></p>
         </div>
       </div>
 
-      <div class="key-insight">
-        <i class="fas fa-lightbulb"></i>
-        <strong>Key Insight:</strong> We don't need to know the stock's expected return. By hedging, we create a risk-free portfolio that MUST earn the risk-free rate.
+      <div class="key-insight" style="margin-top: 1.5rem; padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem;"></i>
+        <div><strong>Key Insight:</strong> We don't need to know the stock's expected return. By hedging, we create a risk-free portfolio that MUST earn the risk-free rate.</div>
       </div>
     </div>
   </div>
 
-  <!-- Slide 3: Risk-Neutral Pricing Concept -->
+  <!-- Slide 3: Risk-Neutral Pricing with Visual Diagram -->
   <div class="lesson-slide" data-slide="3">
     <div class="slide-header">
       <h3 class="slide-title">Risk-Neutral Pricing</h3>
@@ -79,85 +123,114 @@
     </div>
 
     <div class="slide-content">
-      <div class="world-comparison">
-        <div class="world-card real-world">
-          <h4><i class="fas fa-globe"></i> Real World (P)</h4>
-          <div class="world-details">
-            <div class="detail-item">
-              <span class="label">Return:</span>
-              <span class="value">r + risk premium</span>
-            </div>
-            <div class="detail-item warning">
-              <i class="fas fa-exclamation-triangle"></i>
-              Impossible to estimate μ accurately
-            </div>
-          </div>
-        </div>
-
-        <div class="arrow-connector">
-          <div class="arrow-line"></div>
-          <div class="arrow-label">Hedging removes risk</div>
-          <div class="arrow-line"></div>
-        </div>
-
-        <div class="world-card risk-neutral">
-          <h4><i class="fas fa-balance-scale"></i> Risk-Neutral World (Q)</h4>
-          <div class="world-details">
-            <div class="detail-item">
-              <span class="label">Return:</span>
-              <span class="value highlight">r (risk-free)</span>
-            </div>
-            <div class="detail-item success">
-              <i class="fas fa-check-circle"></i>
-              Easy to calculate!
-            </div>
-          </div>
-        </div>
+      <!-- Risk-Neutral Bridge Diagram -->
+      <div class="diagram-container" style="margin-bottom: 2rem;">
+        <svg viewBox="0 0 800 280" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <defs>
+            <linearGradient id="realWorldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#fbbf24;stop-opacity:0.3" />
+              <stop offset="100%" style="stop-color:#f59e0b;stop-opacity:0.1" />
+            </linearGradient>
+            <linearGradient id="riskNeutralGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#34d399;stop-opacity:0.3" />
+              <stop offset="100%" style="stop-color:#10b981;stop-opacity:0.1" />
+            </linearGradient>
+            <linearGradient id="bridgeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#f59e0b" />
+              <stop offset="50%" style="stop-color:#667eea" />
+              <stop offset="100%" style="stop-color:#10b981" />
+            </linearGradient>
+          </defs>
+          
+          <!-- Real World Box -->
+          <rect x="50" y="40" width="250" height="180" rx="15" fill="url(#realWorldGrad)" stroke="#f59e0b" stroke-width="3"/>
+          <text x="175" y="75" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">Real World (P)</text>
+          
+          <!-- Real World Content -->
+          <text x="175" y="110" text-anchor="middle" font-size="14" fill="#666">Expected Return:</text>
+          <text x="175" y="130" text-anchor="middle" font-size="16" font-weight="bold" fill="#b45309">μ = r + risk premium</text>
+          
+          <rect x="80" y="150" width="190" height="50" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+          <text x="175" y="172" text-anchor="middle" font-size="12" fill="#92400e">⚠️ Impossible to estimate μ</text>
+          <text x="175" y="188" text-anchor="middle" font-size="11" fill="#a16207">accurately in practice</text>
+          
+          <!-- Risk-Neutral World Box -->
+          <rect x="500" y="40" width="250" height="180" rx="15" fill="url(#riskNeutralGrad)" stroke="#10b981" stroke-width="3"/>
+          <text x="625" y="75" text-anchor="middle" font-size="18" font-weight="bold" fill="#047857">Risk-Neutral (Q)</text>
+          
+          <!-- Risk-Neutral Content -->
+          <text x="625" y="110" text-anchor="middle" font-size="14" fill="#666">Expected Return:</text>
+          <text x="625" y="130" text-anchor="middle" font-size="16" font-weight="bold" fill="#047857">r (risk-free rate)</text>
+          
+          <rect x="530" y="150" width="190" height="50" rx="8" fill="#d1fae5" stroke="#10b981" stroke-width="1"/>
+          <text x="625" y="172" text-anchor="middle" font-size="12" fill="#065f46">✓ Easy to calculate!</text>
+          <text x="625" y="188" text-anchor="middle" font-size="11" fill="#047857">Known & observable</text>
+          
+          <!-- Bridge Arrow -->
+          <path d="M310 130 C380 130, 380 130, 490 130" stroke="url(#bridgeGrad)" stroke-width="4" fill="none" marker-end="url(#bridgeArrow)"/>
+          
+          <!-- Bridge Label Box -->
+          <rect x="340" y="100" width="120" height="30" rx="15" fill="#667eea"/>
+          <text x="400" y="120" text-anchor="middle" font-size="12" font-weight="bold" fill="white">Hedging</text>
+          
+          <!-- Bridge Subtitle -->
+          <text x="400" y="160" text-anchor="middle" font-size="11" fill="#666">removes risk</text>
+          
+          <!-- Bottom Label -->
+          <rect x="300" y="240" width="200" height="30" rx="8" fill="#667eea" fill-opacity="0.1" stroke="#667eea" stroke-width="1"/>
+          <text x="400" y="260" text-anchor="middle" font-size="12" fill="#667eea">Price in Q = Price in P (No Arbitrage)</text>
+          
+          <defs>
+            <marker id="bridgeArrow" markerWidth="12" markerHeight="8" refX="11" refY="4" orient="auto">
+              <polygon points="0 0, 12 4, 0 8" fill="#10b981"/>
+            </marker>
+          </defs>
+        </svg>
       </div>
 
       <section class="topic-section">
-        <h4 class="section-title">Real World vs Risk-Neutral Comparison</h4>
-        <table class="comparison-table">
+        <h4 class="section-title" style="font-size: 1.1rem; margin-bottom: 1rem; color: #333;">Real World vs Risk-Neutral Comparison</h4>
+        <table class="comparison-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
           <thead>
-            <tr>
-              <th>Aspect</th>
-              <th>Real World (P)</th>
-              <th>Risk-Neutral (Q)</th>
+            <tr style="background: linear-gradient(135deg, #667eea, #764ba2); color: white;">
+              <th style="padding: 0.75rem; text-align: left;">Aspect</th>
+              <th style="padding: 0.75rem; text-align: center;">Real World (P)</th>
+              <th style="padding: 0.75rem; text-align: center;">Risk-Neutral (Q)</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td><strong>Expected Return</strong></td>
-              <td>μ (includes risk premium)</td>
-              <td>r (risk-free rate)</td>
+            <tr style="background: #f8fafc;">
+              <td style="padding: 0.75rem; border-bottom: 1px solid #e2e8f0;"><strong>Expected Return</strong></td>
+              <td style="padding: 0.75rem; text-align: center; border-bottom: 1px solid #e2e8f0; color: #b45309;">μ (includes risk premium)</td>
+              <td style="padding: 0.75rem; text-align: center; border-bottom: 1px solid #e2e8f0; color: #047857;">r (risk-free rate)</td>
             </tr>
             <tr>
-              <td><strong>Discount Rate</strong></td>
-              <td>Varies by risk</td>
-              <td>r (always risk-free)</td>
+              <td style="padding: 0.75rem; border-bottom: 1px solid #e2e8f0;"><strong>Discount Rate</strong></td>
+              <td style="padding: 0.75rem; text-align: center; border-bottom: 1px solid #e2e8f0;">Varies by risk</td>
+              <td style="padding: 0.75rem; text-align: center; border-bottom: 1px solid #e2e8f0;">r (always risk-free)</td>
+            </tr>
+            <tr style="background: #f8fafc;">
+              <td style="padding: 0.75rem; border-bottom: 1px solid #e2e8f0;"><strong>Probabilities</strong></td>
+              <td style="padding: 0.75rem; text-align: center; border-bottom: 1px solid #e2e8f0;">Actual probabilities</td>
+              <td style="padding: 0.75rem; text-align: center; border-bottom: 1px solid #e2e8f0;">Risk-neutral probs</td>
             </tr>
             <tr>
-              <td><strong>Probabilities</strong></td>
-              <td>Actual probabilities</td>
-              <td>Risk-neutral probs</td>
-            </tr>
-            <tr>
-              <td><strong>Used For</strong></td>
-              <td>Forecasting, VaR</td>
-              <td>Option pricing</td>
+              <td style="padding: 0.75rem;"><strong>Used For</strong></td>
+              <td style="padding: 0.75rem; text-align: center;">Forecasting, VaR</td>
+              <td style="padding: 0.75rem; text-align: center; font-weight: bold; color: #667eea;">Option Pricing</td>
             </tr>
           </tbody>
         </table>
       </section>
 
-      <div class="key-insight">
-        <i class="fas fa-lightbulb"></i>
-        <strong>Key Insight:</strong> Risk-neutral pricing doesn't assume investors are risk-neutral. It's a mathematical trick that gives the correct price regardless of risk preferences.
+      <div class="key-insight" style="margin-top: 1.5rem; padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem;"></i>
+        <div><strong>Key Insight:</strong> Risk-neutral pricing doesn't assume investors are risk-neutral. It's a mathematical trick that gives the correct price regardless of risk preferences.</div>
       </div>
     </div>
   </div>
 
-  <!-- Slide 4: Strike Price & Leverage -->
+  <!-- Slide 4: Strike Price & Leverage with Bar Chart -->
   <div class="lesson-slide" data-slide="4">
     <div class="slide-header">
       <h3 class="slide-title">Strike Price & Leverage</h3>
@@ -165,88 +238,109 @@
     </div>
 
     <div class="slide-content">
-      <div class="leverage-scenarios">
-        <div class="scenario-card foundation">
-          <div class="scenario-header">
-            <span class="strike-badge">K = $0</span>
-            <span class="scenario-label">Foundation</span>
-          </div>
-          <div class="scenario-values">
-            <div class="value-row">
-              <span>Spot:</span>
-              <span class="price">$100</span>
-            </div>
-            <div class="value-row">
-              <span>Strike:</span>
-              <span class="price">$0</span>
-            </div>
-            <div class="value-row highlight">
-              <span>Call Price:</span>
-              <span class="price">≈ $100</span>
-            </div>
-          </div>
-          <p class="scenario-note">You own the stock directly. No leverage, no risk of loss.</p>
-        </div>
+      <!-- Leverage Bar Chart Diagram -->
+      <div class="diagram-container" style="margin-bottom: 2rem;">
+        <svg viewBox="0 0 800 320" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <defs>
+            <linearGradient id="barGrad1" x1="0%" y1="100%" x2="0%" y2="0%">
+              <stop offset="0%" style="stop-color:#10b981" />
+              <stop offset="100%" style="stop-color:#34d399" />
+            </linearGradient>
+            <linearGradient id="barGrad2" x1="0%" y1="100%" x2="0%" y2="0%">
+              <stop offset="0%" style="stop-color:#3b82f6" />
+              <stop offset="100%" style="stop-color:#60a5fa" />
+            </linearGradient>
+            <linearGradient id="barGrad3" x1="0%" y1="100%" x2="0%" y2="0%">
+              <stop offset="0%" style="stop-color:#f59e0b" />
+              <stop offset="100%" style="stop-color:#fbbf24" />
+            </linearGradient>
+          </defs>
+          
+          <!-- Chart Background -->
+          <rect x="100" y="30" width="600" height="220" fill="#f8fafc" rx="8"/>
+          
+          <!-- Y-axis -->
+          <line x1="130" y1="50" x2="130" y2="230" stroke="#cbd5e1" stroke-width="2"/>
+          <text x="60" y="140" text-anchor="middle" font-size="12" fill="#64748b" transform="rotate(-90 60 140)">Call Price ($)</text>
+          
+          <!-- Y-axis labels -->
+          <text x="120" y="55" text-anchor="end" font-size="11" fill="#64748b">$100</text>
+          <text x="120" y="95" text-anchor="end" font-size="11" fill="#64748b">$75</text>
+          <text x="120" y="140" text-anchor="end" font-size="11" fill="#64748b">$50</text>
+          <text x="120" y="185" text-anchor="end" font-size="11" fill="#64748b">$25</text>
+          <text x="120" y="230" text-anchor="end" font-size="11" fill="#64748b">$0</text>
+          
+          <!-- Grid lines -->
+          <line x1="130" y1="50" x2="680" y2="50" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4"/>
+          <line x1="130" y1="95" x2="680" y2="95" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4"/>
+          <line x1="130" y1="140" x2="680" y2="140" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4"/>
+          <line x1="130" y1="185" x2="680" y2="185" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4"/>
+          
+          <!-- X-axis -->
+          <line x1="130" y1="230" x2="680" y2="230" stroke="#cbd5e1" stroke-width="2"/>
+          
+          <!-- Bar 1: K=$0 (Stock ownership) -->
+          <rect x="180" y="50" width="100" height="180" rx="6" fill="url(#barGrad1)" opacity="0.9"/>
+          <text x="230" y="40" text-anchor="middle" font-size="13" font-weight="bold" fill="#10b981">$100</text>
+          <text x="230" y="260" text-anchor="middle" font-size="12" fill="#333">K = $0</text>
+          <text x="230" y="278" text-anchor="middle" font-size="10" fill="#64748b">(Own Stock)</text>
+          
+          <!-- Bar 2: K=$80 (ITM) -->
+          <rect x="340" y="185" width="100" height="45" rx="6" fill="url(#barGrad2)" opacity="0.9"/>
+          <!-- Intrinsic value portion -->
+          <rect x="340" y="195" width="100" height="35" rx="0" fill="#1d4ed8" opacity="0.3"/>
+          <text x="390" y="175" text-anchor="middle" font-size="13" font-weight="bold" fill="#3b82f6">$25</text>
+          <text x="390" y="260" text-anchor="middle" font-size="12" fill="#333">K = $80</text>
+          <text x="390" y="278" text-anchor="middle" font-size="10" fill="#64748b">(ITM: 4x leverage)</text>
+          
+          <!-- Bar 3: K=$120 (OTM) -->
+          <rect x="500" y="224" width="100" height="6" rx="3" fill="url(#barGrad3)" opacity="0.9"/>
+          <text x="550" y="215" text-anchor="middle" font-size="13" font-weight="bold" fill="#f59e0b">$3</text>
+          <text x="550" y="260" text-anchor="middle" font-size="12" fill="#333">K = $120</text>
+          <text x="550" y="278" text-anchor="middle" font-size="10" fill="#64748b">(OTM: 33x leverage)</text>
+          
+          <!-- Spot Price Reference Line -->
+          <line x1="680" y1="50" x2="680" y2="230" stroke="#ef4444" stroke-width="2" stroke-dasharray="6,3"/>
+          <text x="690" y="45" text-anchor="start" font-size="11" fill="#ef4444">Spot = $100</text>
+          
+          <!-- Legend -->
+          <rect x="580" y="290" width="12" height="12" fill="#1d4ed8" opacity="0.4"/>
+          <text x="598" y="300" font-size="10" fill="#64748b">Intrinsic Value</text>
+          <rect x="680" y="290" width="12" height="12" fill="#60a5fa"/>
+          <text x="698" y="300" font-size="10" fill="#64748b">Time Value</text>
+        </svg>
+      </div>
 
-        <div class="scenario-card itm">
-          <div class="scenario-header">
-            <span class="strike-badge">K = $80</span>
-            <span class="scenario-label">In-The-Money</span>
-          </div>
-          <div class="scenario-values">
-            <div class="value-row">
-              <span>Spot:</span>
-              <span class="price">$100</span>
-            </div>
-            <div class="value-row highlight">
-              <span>Call Price:</span>
-              <span class="price">≈ $25</span>
-            </div>
-          </div>
-          <div class="breakdown">
-            <span class="intrinsic">Intrinsic: $20</span>
-            <span class="time-value">Time: $5</span>
-          </div>
-          <p class="scenario-note leverage-highlight">4x leverage: Control $100 stock for $25</p>
+      <div class="formula-breakdown" style="background: #f8fafc; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem;">
+        <h4 style="margin: 0 0 0.75rem 0; color: #333;">Formula Breakdown</h4>
+        <div style="font-family: 'Courier New', monospace; text-align: center; margin-bottom: 0.75rem;">
+          C = <span style="color: #10b981;">S·N(d₁)</span> − <span style="color: #ef4444;">K·e<sup>-rT</sup>·N(d₂)</span>
         </div>
+        <div style="display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap;">
+          <span style="color: #10b981;">● S·N(d₁) = Stock component</span>
+          <span style="color: #ef4444;">● K·e<sup>-rT</sup>·N(d₂) = Strike component</span>
+        </div>
+        <p style="text-align: center; margin: 0.75rem 0 0 0; color: #667eea; font-weight: 500;">As K ↑, second term ↑, so C ↓</p>
+      </div>
 
-        <div class="scenario-card otm">
-          <div class="scenario-header">
-            <span class="strike-badge">K = $120</span>
-            <span class="scenario-label">Out-of-The-Money</span>
-          </div>
-          <div class="scenario-values">
-            <div class="value-row">
-              <span>Spot:</span>
-              <span class="price">$100</span>
-            </div>
-            <div class="value-row highlight">
-              <span>Call Price:</span>
-              <span class="price">≈ $3</span>
-            </div>
-          </div>
-          <div class="breakdown">
-            <span class="time-value">Time Value: $3 (pure probability)</span>
-          </div>
-          <p class="scenario-note leverage-highlight">33x leverage: Betting on 20%+ move for $3</p>
+      <div class="leverage-scenarios" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+        <div style="padding: 1rem; background: linear-gradient(135deg, #10b98115, #10b98105); border-radius: 8px; border-top: 4px solid #10b981;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #10b981;">K = $0</h4>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Own stock directly. No leverage, full downside exposure.</p>
+        </div>
+        <div style="padding: 1rem; background: linear-gradient(135deg, #3b82f615, #3b82f605); border-radius: 8px; border-top: 4px solid #3b82f6;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #3b82f6;">K = $80 (ITM)</h4>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">$20 intrinsic + $5 time value. <strong>4x leverage</strong> on $100 stock.</p>
+        </div>
+        <div style="padding: 1rem; background: linear-gradient(135deg, #f59e0b15, #f59e0b05); border-radius: 8px; border-top: 4px solid #f59e0b;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #f59e0b;">K = $120 (OTM)</h4>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Pure time value. <strong>33x leverage</strong> betting on 20%+ move.</p>
         </div>
       </div>
 
-      <div class="formula-breakdown">
-        <h4>Formula Breakdown</h4>
-        <div class="formula-parts">
-          <div class="formula-line">C = S·N(d₁) - K·e<sup>-rT</sup>·N(d₂)</div>
-          <div class="formula-explanation">
-            <span class="part positive">S·N(d₁) = Stock component</span>
-            <span class="part negative">K·e<sup>-rT</sup>·N(d₂) = Strike component</span>
-          </div>
-          <p class="formula-insight">As K ↑, 2nd term ↑, so C ↓</p>
-        </div>
-      </div>
-
-      <div class="key-insight">
-        <i class="fas fa-lightbulb"></i>
-        <strong>Key Pattern:</strong> As K increases, intrinsic value disappears. Call becomes pure time value—betting on a bigger move.
+      <div class="key-insight" style="margin-top: 1.5rem; padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem;"></i>
+        <div><strong>Key Pattern:</strong> As K increases, intrinsic value disappears. Call becomes pure time value—betting on a bigger move.</div>
       </div>
     </div>
   </div>
@@ -259,35 +353,41 @@
     </div>
 
     <div class="slide-content">
-      <div class="formula-showcase centered">
-        <div class="main-formula large">
-          <div class="formula-box accent">
+      <div style="text-align: center; margin: 2rem 0;">
+        <div style="display: inline-block; padding: 1.5rem 3rem; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 12px; box-shadow: 0 4px 20px rgba(102,126,234,0.3);">
+          <span style="font-size: 1.75rem; font-weight: bold; color: white; font-family: 'Courier New', monospace;">
             V₀ = e<sup>-rT</sup> · E<sub>Q</sub>[Payoff]
-          </div>
-          <p class="formula-description">Option value = Discounted expected payoff under risk-neutral measure Q</p>
+          </span>
+        </div>
+        <p style="margin-top: 1rem; color: #666; font-size: 1rem;">Option value = Discounted expected payoff under risk-neutral measure Q</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
+        <div style="padding: 1.25rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #667eea;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #667eea; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-brain"></i> The Core Idea
+          </h4>
+          <p style="margin: 0; font-size: 0.9rem; color: #555;">In a risk-neutral world, all assets earn the risk-free rate. We don't need to estimate expected returns or risk premiums — we simply discount expected payoffs at the risk-free rate.</p>
+        </div>
+
+        <div style="padding: 1.25rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #10b981;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #10b981; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-cogs"></i> Why It Works
+          </h4>
+          <p style="margin: 0; font-size: 0.9rem; color: #555;">Through dynamic hedging, we can replicate any option payoff using the underlying stock and bonds. Since the hedge is riskless, it must earn the risk-free rate — otherwise arbitrage exists.</p>
         </div>
       </div>
 
-      <div class="concept-cards">
-        <div class="concept-card">
-          <h4><i class="fas fa-brain"></i> The Core Idea</h4>
-          <p>In a risk-neutral world, all assets earn the risk-free rate. We don't need to estimate expected returns or risk premiums — we simply discount expected payoffs at the risk-free rate.</p>
-        </div>
-
-        <div class="concept-card">
-          <h4><i class="fas fa-cogs"></i> Why It Works</h4>
-          <p>Through dynamic hedging, we can replicate any option payoff using the underlying stock and bonds. Since the hedge is riskless, it must earn the risk-free rate — otherwise arbitrage exists.</p>
-        </div>
-      </div>
-
-      <div class="practical-box">
-        <h4><i class="fas fa-chart-line"></i> Practical Implication</h4>
-        <p>In Monte Carlo simulation, we simulate stock paths using <strong>drift = r</strong> (not μ), then discount payoffs at <strong>r</strong>. This gives the arbitrage-free price.</p>
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #dbeafe, #ede9fe); border-radius: 8px; border: 1px solid #c7d2fe;">
+        <h4 style="margin: 0 0 0.75rem 0; color: #4f46e5; display: flex; align-items: center; gap: 0.5rem;">
+          <i class="fas fa-chart-line"></i> Practical Implication: Monte Carlo Simulation
+        </h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555;">Simulate stock paths using <strong style="color: #667eea;">drift = r</strong> (not μ), then discount payoffs at <strong style="color: #667eea;">r</strong>. This gives the arbitrage-free price without needing to estimate expected returns.</p>
       </div>
     </div>
   </div>
 
-  <!-- Slide 6: Log-Normal Distribution -->
+  <!-- Slide 6: Log-Normal Distribution with Visual -->
   <div class="lesson-slide" data-slide="6">
     <div class="slide-header">
       <h3 class="slide-title">Log-Normal Distribution</h3>
@@ -295,49 +395,108 @@
     </div>
 
     <div class="slide-content">
-      <div class="gbm-showcase">
-        <div class="formula-box accent">
-          <span class="formula-label">Geometric Brownian Motion (GBM):</span>
-          <div class="formula">dS = μS dt + σS dW</div>
-          <p class="formula-note">Stock price follows GBM → S<sub>T</sub> is log-normally distributed</p>
+      <!-- Distribution Comparison Diagram -->
+      <div class="diagram-container" style="margin-bottom: 2rem;">
+        <svg viewBox="0 0 800 260" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <defs>
+            <linearGradient id="normalGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#3b82f6;stop-opacity:0.6" />
+              <stop offset="100%" style="stop-color:#3b82f6;stop-opacity:0.1" />
+            </linearGradient>
+            <linearGradient id="lognormalGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#10b981;stop-opacity:0.6" />
+              <stop offset="100%" style="stop-color:#10b981;stop-opacity:0.1" />
+            </linearGradient>
+          </defs>
+          
+          <!-- Labels -->
+          <text x="200" y="25" text-anchor="middle" font-size="14" font-weight="bold" fill="#3b82f6">Normal Distribution</text>
+          <text x="600" y="25" text-anchor="middle" font-size="14" font-weight="bold" fill="#10b981">Log-Normal Distribution</text>
+          
+          <!-- Normal Distribution -->
+          <g transform="translate(50, 40)">
+            <!-- Axis -->
+            <line x1="0" y1="160" x2="300" y2="160" stroke="#cbd5e1" stroke-width="2"/>
+            <line x1="150" y1="160" x2="150" y2="165" stroke="#333" stroke-width="2"/>
+            <text x="150" y="180" text-anchor="middle" font-size="11" fill="#64748b">0</text>
+            
+            <!-- Negative region highlight -->
+            <rect x="0" y="80" width="150" height="80" fill="#fee2e2" opacity="0.5"/>
+            <text x="75" y="195" text-anchor="middle" font-size="10" fill="#ef4444">Negative values possible!</text>
+            
+            <!-- Bell curve (symmetric) -->
+            <path d="M 0 160 Q 50 160, 75 120 Q 100 80, 150 40 Q 200 80, 225 120 Q 250 160, 300 160" 
+                  fill="url(#normalGrad)" stroke="#3b82f6" stroke-width="2"/>
+            
+            <!-- Mean line -->
+            <line x1="150" y1="40" x2="150" y2="160" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4"/>
+            <text x="150" y="35" text-anchor="middle" font-size="10" fill="#3b82f6">μ</text>
+          </g>
+          
+          <!-- Log-Normal Distribution -->
+          <g transform="translate(450, 40)">
+            <!-- Axis -->
+            <line x1="0" y1="160" x2="300" y2="160" stroke="#cbd5e1" stroke-width="2"/>
+            <line x1="0" y1="155" x2="0" y2="165" stroke="#333" stroke-width="2"/>
+            <text x="0" y="180" text-anchor="middle" font-size="11" fill="#64748b">0</text>
+            
+            <!-- Zero boundary highlight -->
+            <rect x="0" y="80" width="3" height="80" fill="#10b981"/>
+            <text x="150" y="195" text-anchor="middle" font-size="10" fill="#10b981">Always positive! (S > 0)</text>
+            
+            <!-- Skewed curve -->
+            <path d="M 3 160 Q 30 100, 60 50 Q 90 30, 100 40 Q 130 80, 180 120 Q 230 145, 300 155" 
+                  fill="url(#lognormalGrad)" stroke="#10b981" stroke-width="2"/>
+            
+            <!-- Mode and mean markers -->
+            <line x1="60" y1="50" x2="60" y2="160" stroke="#10b981" stroke-width="1" stroke-dasharray="4"/>
+            <text x="60" y="35" text-anchor="middle" font-size="9" fill="#10b981">mode</text>
+            <line x1="100" y1="40" x2="100" y2="160" stroke="#047857" stroke-width="1" stroke-dasharray="4"/>
+            <text x="100" y="25" text-anchor="middle" font-size="9" fill="#047857">mean</text>
+          </g>
+          
+          <!-- Right tail indicator -->
+          <g transform="translate(450, 40)">
+            <text x="250" y="130" font-size="10" fill="#64748b">Fat tail →</text>
+          </g>
+          
+          <!-- GBM Formula Box -->
+          <rect x="250" y="220" width="300" height="35" rx="6" fill="#f8fafc" stroke="#667eea" stroke-width="1"/>
+          <text x="400" y="242" text-anchor="middle" font-size="13" font-weight="bold" fill="#667eea">dS = μS dt + σS dW</text>
+        </svg>
+      </div>
+
+      <div class="reasons-list" style="display: flex; flex-direction: column; gap: 1rem;">
+        <div style="display: flex; gap: 1rem; padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #667eea;">
+          <div style="width: 40px; height: 40px; background: #667eea; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; flex-shrink: 0;">01</div>
+          <div>
+            <h4 style="margin: 0 0 0.25rem 0; color: #333;">Prices Can't Go Negative</h4>
+            <p style="margin: 0; font-size: 0.9rem; color: #555;">Stock prices are bounded at zero. Normal distribution allows negative values; log-normal ensures S<sub>T</sub> > 0 always.</p>
+          </div>
         </div>
 
-        <div class="formula-box secondary">
-          <span class="formula-label">Log-Normal Property:</span>
-          <div class="formula">ln(S<sub>T</sub>) ~ N(ln(S₀) + (μ - σ²/2)T, σ²T)</div>
-          <p class="formula-note">Log of price is normal → Price itself is log-normal</p>
+        <div style="display: flex; gap: 1rem; padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #10b981;">
+          <div style="width: 40px; height: 40px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; flex-shrink: 0;">02</div>
+          <div>
+            <h4 style="margin: 0 0 0.25rem 0; color: #333;">Returns Are Additive</h4>
+            <p style="margin: 0; font-size: 0.9rem; color: #555;">Log returns ln(S<sub>t</sub>/S₀) are normally distributed and can be summed across periods. This makes multi-period modeling tractable.</p>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 1rem; padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #f59e0b;">
+          <div style="width: 40px; height: 40px; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; flex-shrink: 0;">03</div>
+          <div>
+            <h4 style="margin: 0 0 0.25rem 0; color: #333;">Percentage Changes Matter</h4>
+            <p style="margin: 0; font-size: 0.9rem; color: #555;">A $10 move means different things for a $20 stock vs $200 stock. Log-normal captures that returns (not dollar changes) are the natural unit.</p>
+          </div>
         </div>
       </div>
 
-      <div class="reasons-list">
-        <div class="reason-card">
-          <div class="reason-number">01</div>
-          <div class="reason-content">
-            <h4>Prices Can't Go Negative</h4>
-            <p>Stock prices are bounded at zero. Normal distribution allows negative values; log-normal ensures S<sub>T</sub> > 0 always.</p>
-          </div>
-        </div>
-
-        <div class="reason-card">
-          <div class="reason-number">02</div>
-          <div class="reason-content">
-            <h4>Returns Are Additive</h4>
-            <p>Log returns (ln(S<sub>t</sub>/S₀)) are normally distributed and can be summed across periods. This makes multi-period modeling tractable.</p>
-          </div>
-        </div>
-
-        <div class="reason-card">
-          <div class="reason-number">03</div>
-          <div class="reason-content">
-            <h4>Percentage Changes Matter</h4>
-            <p>A $10 move means different things for a $20 stock vs $200 stock. Log-normal captures that returns (not dollar changes) are the natural unit.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="reality-check">
-        <h4><i class="fas fa-exclamation-circle"></i> Reality Check</h4>
-        <p>Log-normal assumes smooth, continuous price paths. In reality, markets have <strong>jumps</strong> (earnings, news) and <strong>fat tails</strong> (extreme moves more frequent than predicted). This is why Black-Scholes can underestimate tail risk.</p>
+      <div style="margin-top: 1.5rem; padding: 1rem; background: #fef2f2; border-radius: 8px; border: 1px solid #fecaca;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #dc2626; display: flex; align-items: center; gap: 0.5rem;">
+          <i class="fas fa-exclamation-circle"></i> Reality Check
+        </h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #7f1d1d;">Log-normal assumes smooth, continuous price paths. In reality, markets have <strong>jumps</strong> (earnings, news) and <strong>fat tails</strong> (extreme moves more frequent than predicted). This is why Black-Scholes can underestimate tail risk.</p>
       </div>
     </div>
   </div>
@@ -350,157 +509,224 @@
     </div>
 
     <div class="slide-content">
-      <div class="implementation-steps">
-        <div class="step-card">
-          <div class="step-number">1</div>
-          <div class="step-content">
-            <h4>Set Up Inputs</h4>
-            <p>Create clear cells for 5 key variables. Use percentages for Rate/Vol.</p>
-            <code class="excel-code">S (B1), K (B2), T (B3), r (B4), σ (B5)</code>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+        <!-- Steps Column -->
+        <div>
+          <div style="display: flex; flex-direction: column; gap: 1rem;">
+            <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
+              <div style="width: 28px; height: 28px; background: #667eea; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 0.85rem; flex-shrink: 0;">1</div>
+              <div>
+                <h4 style="margin: 0 0 0.25rem 0; color: #333; font-size: 0.95rem;">Set Up Inputs</h4>
+                <code style="font-size: 0.8rem; background: #f1f5f9; padding: 0.25rem 0.5rem; border-radius: 4px;">S (B1), K (B2), T (B3), r (B4), σ (B5)</code>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
+              <div style="width: 28px; height: 28px; background: #667eea; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 0.85rem; flex-shrink: 0;">2</div>
+              <div>
+                <h4 style="margin: 0 0 0.25rem 0; color: #333; font-size: 0.95rem;">Calculate d₁ and d₂</h4>
+                <code style="font-size: 0.75rem; background: #f1f5f9; padding: 0.25rem 0.5rem; border-radius: 4px; display: block; margin-bottom: 0.25rem;">=(LN(S/K)+(r+σ^2/2)*T)/(σ*SQRT(T))</code>
+                <code style="font-size: 0.75rem; background: #f1f5f9; padding: 0.25rem 0.5rem; border-radius: 4px;">d2 = d1 - σ*SQRT(T)</code>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
+              <div style="width: 28px; height: 28px; background: #667eea; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 0.85rem; flex-shrink: 0;">3</div>
+              <div>
+                <h4 style="margin: 0 0 0.25rem 0; color: #333; font-size: 0.95rem;">Calculate N(d)</h4>
+                <code style="font-size: 0.8rem; background: #f1f5f9; padding: 0.25rem 0.5rem; border-radius: 4px;">NORM.S.DIST(d1, TRUE)</code>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
+              <div style="width: 28px; height: 28px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 0.85rem; flex-shrink: 0;">4</div>
+              <div>
+                <h4 style="margin: 0 0 0.25rem 0; color: #333; font-size: 0.95rem;">Final Price</h4>
+                <code style="font-size: 0.8rem; background: #d1fae5; padding: 0.25rem 0.5rem; border-radius: 4px; color: #047857;">=S*Nd1 - K*EXP(-r*T)*Nd2</code>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="step-card">
-          <div class="step-number">2</div>
-          <div class="step-content">
-            <h4>Calculate d₁ and d₂</h4>
-            <p>Break down the complex LN terms first to avoid errors.</p>
-            <code class="excel-code">d1 = (LN(S/K)+(r+σ^2/2)*T)/(σ*SQRT(T))</code>
-            <code class="excel-code">d2 = d1 - σ*SQRT(T)</code>
-          </div>
-        </div>
-
-        <div class="step-card">
-          <div class="step-number">3</div>
-          <div class="step-content">
-            <h4>Calculate Probabilities N(d)</h4>
-            <p>Use Excel's cumulative normal distribution function.</p>
-            <code class="excel-code">Nd1 = NORM.S.DIST(d1, TRUE)</code>
-          </div>
-        </div>
-
-        <div class="step-card">
-          <div class="step-number">4</div>
-          <div class="step-content">
-            <h4>Final Pricing Formula</h4>
-            <p>Combine terms to get Call and Put prices.</p>
-            <code class="excel-code">Call = S*Nd1 - K*EXP(-r*T)*Nd2</code>
+        <!-- Excel Preview Column -->
+        <div>
+          <div style="background: white; border: 2px solid #e2e8f0; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+            <div style="background: #217346; color: white; padding: 0.5rem 1rem; font-size: 0.85rem; font-weight: 500;">
+              <i class="fas fa-file-excel"></i> Black-Scholes Calculator
+            </div>
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+              <thead>
+                <tr style="background: #f1f5f9;">
+                  <th style="padding: 0.5rem; border: 1px solid #e2e8f0; width: 30px;"></th>
+                  <th style="padding: 0.5rem; border: 1px solid #e2e8f0; text-align: center;">A</th>
+                  <th style="padding: 0.5rem; border: 1px solid #e2e8f0; text-align: center;">B</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="padding: 0.4rem; border: 1px solid #e2e8f0; background: #f8fafc; text-align: center;">1</td>
+                  <td style="padding: 0.4rem; border: 1px solid #e2e8f0;">Spot Price (S)</td>
+                  <td style="padding: 0.4rem; border: 1px solid #e2e8f0; background: #dbeafe; text-align: right; font-weight: 500;">100</td>
+                </tr>
+                <tr>
+                  <td style="padding: 0.4rem; border: 1px solid #e2e8f0; background: #f8fafc; text-align: center;">2</td>
+                  <td style="padding: 0.4rem; border: 1px solid #e2e8f0;">Strike (K)</td>
+                  <td style="padding: 0.4rem; border: 1px solid #e2e8f0; background: #dbeafe; text-align: right; font-weight: 500;">100</td>
+                </tr>
+                <tr>
+                  <td style="padding: 0.4rem; border: 1px solid #e2e8f0; background: #f8fafc; text-align: center;">3</td>
+                  <td style="padding: 0.4rem; border: 1px solid #e2e8f0;">Time (T)</td>
+                  <td style="padding: 0.4rem; border: 1px solid #e2e8f0; background: #dbeafe; text-align: right; font-weight: 500;">1.0</td>
+                </tr>
+                <tr>
+                  <td style="padding: 0.4rem; border: 1px solid #e2e8f0; background: #f8fafc; text-align: center;">4</td>
+                  <td style="padding: 0.4rem; border: 1px solid #e2e8f0;">Risk-Free (r)</td>
+                  <td style="padding: 0.4rem; border: 1px solid #e2e8f0; background: #dbeafe; text-align: right; font-weight: 500;">5%</td>
+                </tr>
+                <tr>
+                  <td style="padding: 0.4rem; border: 1px solid #e2e8f0; background: #f8fafc; text-align: center;">5</td>
+                  <td style="padding: 0.4rem; border: 1px solid #e2e8f0;">Volatility (σ)</td>
+                  <td style="padding: 0.4rem; border: 1px solid #e2e8f0; background: #dbeafe; text-align: right; font-weight: 500;">20%</td>
+                </tr>
+                <tr style="background: #f0fdf4;">
+                  <td style="padding: 0.4rem; border: 1px solid #e2e8f0; background: #f8fafc; text-align: center;">6</td>
+                  <td style="padding: 0.4rem; border: 1px solid #e2e8f0; font-weight: 600; color: #047857;">Call Price</td>
+                  <td style="padding: 0.4rem; border: 1px solid #e2e8f0; text-align: right; font-weight: bold; color: #047857; font-size: 1rem;">$10.45</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
 
-      <div class="spreadsheet-preview">
-        <h4>Spreadsheet Structure</h4>
-        <table class="excel-table">
-          <thead>
-            <tr>
-              <th></th>
-              <th>A</th>
-              <th>B</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>1</td>
-              <td>Spot Price (S)</td>
-              <td class="input-cell">100</td>
-            </tr>
-            <tr>
-              <td>2</td>
-              <td>Strike (K)</td>
-              <td class="input-cell">100</td>
-            </tr>
-            <tr>
-              <td>3</td>
-              <td>Time (T)</td>
-              <td class="input-cell">1.0</td>
-            </tr>
-            <tr>
-              <td>4</td>
-              <td>Risk-Free (r)</td>
-              <td class="input-cell">5%</td>
-            </tr>
-            <tr>
-              <td>5</td>
-              <td>Volatility (σ)</td>
-              <td class="input-cell">20%</td>
-            </tr>
-            <tr>
-              <td>6</td>
-              <td>Call Price</td>
-              <td class="output-cell">10.45</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="pro-tips">
-        <h4><i class="fas fa-star"></i> Pro Tips</h4>
-        <ul>
-          <li><strong>Input Validation:</strong> Ensure T (Time) is in years, not days.</li>
-          <li><strong>Sanity Check:</strong> Use Put-Call Parity to verify: C - P = S - K*exp(-rT)</li>
-          <li><strong>Formatting:</strong> Color code inputs (Blue) vs calculations (Black) for clarity.</li>
+      <div style="margin-top: 1.5rem; padding: 1rem; background: #fffbeb; border-radius: 8px; border: 1px solid #fde68a;">
+        <h4 style="margin: 0 0 0.75rem 0; color: #b45309; display: flex; align-items: center; gap: 0.5rem;">
+          <i class="fas fa-star"></i> Pro Tips
+        </h4>
+        <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.9rem; color: #78350f;">
+          <li style="margin-bottom: 0.5rem;"><strong>Input Validation:</strong> Ensure T (Time) is in years, not days.</li>
+          <li style="margin-bottom: 0.5rem;"><strong>Sanity Check:</strong> Use Put-Call Parity: C - P = S - K*exp(-rT)</li>
+          <li><strong>Formatting:</strong> Color code inputs (Blue) vs calculations (Black)</li>
         </ul>
       </div>
     </div>
   </div>
 
-  <!-- Slide 8: Building the Model - Summary -->
+  <!-- Slide 8: Building the Model - Flow Diagram -->
   <div class="lesson-slide" data-slide="8">
     <div class="slide-header">
       <h3 class="slide-title">Building the Model</h3>
-      <p class="slide-module">Lecture Notes Summary</p>
+      <p class="slide-module">Inputs → Engine → Output</p>
     </div>
 
     <div class="slide-content">
-      <div class="model-flow">
-        <div class="flow-card inputs">
-          <h4>1. The Inputs</h4>
-          <div class="variables-list">
-            <div class="var-item"><span class="var">S:</span> Spot Price</div>
-            <div class="var-item"><span class="var">K:</span> Strike Price</div>
-            <div class="var-item"><span class="var">T:</span> Time (Years)</div>
-            <div class="var-item"><span class="var">r:</span> Risk-free Rate</div>
-            <div class="var-item"><span class="var">σ:</span> Volatility</div>
-          </div>
-          <div class="excel-tip">
-            <i class="fas fa-info-circle"></i>
-            <strong>Excel Tip:</strong> Create a dedicated input area. Name your cells for clarity.
-          </div>
-        </div>
+      <!-- Model Flow Diagram -->
+      <div class="diagram-container" style="margin-bottom: 2rem;">
+        <svg viewBox="0 0 800 300" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <defs>
+            <linearGradient id="inputBoxGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#3b82f6;stop-opacity:0.2" />
+              <stop offset="100%" style="stop-color:#3b82f6;stop-opacity:0.05" />
+            </linearGradient>
+            <linearGradient id="engineBoxGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#8b5cf6;stop-opacity:0.2" />
+              <stop offset="100%" style="stop-color:#8b5cf6;stop-opacity:0.05" />
+            </linearGradient>
+            <linearGradient id="outputBoxGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#10b981;stop-opacity:0.2" />
+              <stop offset="100%" style="stop-color:#10b981;stop-opacity:0.05" />
+            </linearGradient>
+          </defs>
+          
+          <!-- INPUT BOX -->
+          <rect x="30" y="30" width="200" height="240" rx="12" fill="url(#inputBoxGrad)" stroke="#3b82f6" stroke-width="2"/>
+          <text x="130" y="60" text-anchor="middle" font-size="16" font-weight="bold" fill="#1d4ed8">1. INPUTS</text>
+          
+          <!-- Input variables -->
+          <g font-size="13" fill="#333">
+            <rect x="50" y="80" width="160" height="28" rx="4" fill="white" stroke="#93c5fd"/>
+            <text x="70" y="100"><tspan font-weight="bold" fill="#3b82f6">S</tspan> = Spot Price</text>
+            
+            <rect x="50" y="115" width="160" height="28" rx="4" fill="white" stroke="#93c5fd"/>
+            <text x="70" y="135"><tspan font-weight="bold" fill="#3b82f6">K</tspan> = Strike Price</text>
+            
+            <rect x="50" y="150" width="160" height="28" rx="4" fill="white" stroke="#93c5fd"/>
+            <text x="70" y="170"><tspan font-weight="bold" fill="#3b82f6">T</tspan> = Time (Years)</text>
+            
+            <rect x="50" y="185" width="160" height="28" rx="4" fill="white" stroke="#93c5fd"/>
+            <text x="70" y="205"><tspan font-weight="bold" fill="#3b82f6">r</tspan> = Risk-free Rate</text>
+            
+            <rect x="50" y="220" width="160" height="28" rx="4" fill="white" stroke="#93c5fd"/>
+            <text x="70" y="240"><tspan font-weight="bold" fill="#3b82f6">σ</tspan> = Volatility</text>
+          </g>
+          
+          <!-- Arrow 1 -->
+          <path d="M240 150 L290 150" stroke="#64748b" stroke-width="3" fill="none" marker-end="url(#flowArrow)"/>
+          
+          <!-- ENGINE BOX -->
+          <rect x="300" y="30" width="200" height="240" rx="12" fill="url(#engineBoxGrad)" stroke="#8b5cf6" stroke-width="2"/>
+          <text x="400" y="60" text-anchor="middle" font-size="16" font-weight="bold" fill="#6d28d9">2. ENGINE</text>
+          
+          <!-- Engine formulas -->
+          <g font-size="11" fill="#333">
+            <rect x="315" y="80" width="170" height="55" rx="4" fill="white" stroke="#c4b5fd"/>
+            <text x="400" y="98" text-anchor="middle" font-weight="bold" fill="#8b5cf6">d₁ Formula</text>
+            <text x="400" y="115" text-anchor="middle" font-size="9" font-family="monospace">(LN(S/K)+(r+σ²/2)T)</text>
+            <text x="400" y="128" text-anchor="middle" font-size="9" font-family="monospace">÷ (σ√T)</text>
+            
+            <rect x="315" y="145" width="170" height="40" rx="4" fill="white" stroke="#c4b5fd"/>
+            <text x="400" y="163" text-anchor="middle" font-weight="bold" fill="#8b5cf6">d₂ Formula</text>
+            <text x="400" y="178" text-anchor="middle" font-size="10" font-family="monospace">d₁ - σ√T</text>
+            
+            <rect x="315" y="195" width="170" height="55" rx="4" fill="white" stroke="#c4b5fd"/>
+            <text x="400" y="213" text-anchor="middle" font-weight="bold" fill="#8b5cf6">N(d) Function</text>
+            <text x="400" y="230" text-anchor="middle" font-size="9" font-family="monospace">NORM.S.DIST(d, TRUE)</text>
+            <text x="400" y="243" text-anchor="middle" font-size="8" fill="#666">Cumulative normal dist.</text>
+          </g>
+          
+          <!-- Arrow 2 -->
+          <path d="M510 150 L560 150" stroke="#64748b" stroke-width="3" fill="none" marker-end="url(#flowArrow)"/>
+          
+          <!-- OUTPUT BOX -->
+          <rect x="570" y="30" width="200" height="240" rx="12" fill="url(#outputBoxGrad)" stroke="#10b981" stroke-width="2"/>
+          <text x="670" y="60" text-anchor="middle" font-size="16" font-weight="bold" fill="#047857">3. OUTPUT</text>
+          
+          <!-- Output formulas -->
+          <g font-size="12" fill="#333">
+            <rect x="590" y="85" width="160" height="70" rx="6" fill="white" stroke="#6ee7b7"/>
+            <text x="670" y="108" text-anchor="middle" font-weight="bold" fill="#10b981">Call Price</text>
+            <text x="670" y="128" text-anchor="middle" font-size="11" font-family="monospace">S·N(d₁) -</text>
+            <text x="670" y="145" text-anchor="middle" font-size="11" font-family="monospace">K·e⁻ʳᵀ·N(d₂)</text>
+            
+            <rect x="590" y="170" width="160" height="70" rx="6" fill="white" stroke="#6ee7b7"/>
+            <text x="670" y="193" text-anchor="middle" font-weight="bold" fill="#10b981">Put Price</text>
+            <text x="670" y="213" text-anchor="middle" font-size="11" font-family="monospace">K·e⁻ʳᵀ·N(-d₂) -</text>
+            <text x="670" y="230" text-anchor="middle" font-size="11" font-family="monospace">S·N(-d₁)</text>
+          </g>
+          
+          <defs>
+            <marker id="flowArrow" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" fill="#64748b"/>
+            </marker>
+          </defs>
+        </svg>
+      </div>
 
-        <div class="flow-arrow">→</div>
-
-        <div class="flow-card engine">
-          <h4>2. The Engine (d₁ & d₂)</h4>
-          <div class="formula-block">
-            <div class="formula-item">
-              <span class="label">d₁ Formula:</span>
-              <code>=(LN(S/K)+(r+0.5*σ^2)*T) / (σ*SQRT(T))</code>
-            </div>
-            <div class="formula-item">
-              <span class="label">d₂ Formula:</span>
-              <code>=d₁ - σ*SQRT(T)</code>
-            </div>
+      <div style="padding: 1rem; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+        <h4 style="margin: 0 0 0.75rem 0; color: #333;">Excel Implementation Summary</h4>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; font-size: 0.9rem;">
+          <div>
+            <span style="color: #3b82f6; font-weight: 600;">Inputs:</span>
+            <p style="margin: 0.25rem 0 0 0; color: #555;">Name cells clearly (B1:B5)</p>
           </div>
-          <p class="note">These represent the standardized distance of the option from the strike.</p>
-        </div>
-
-        <div class="flow-arrow">→</div>
-
-        <div class="flow-card output">
-          <h4>3. The Output (Price)</h4>
-          <div class="formula-block">
-            <div class="formula-item">
-              <span class="label">N(x) Function:</span>
-              <code>NORM.S.DIST(z, TRUE)</code>
-            </div>
-            <div class="formula-item">
-              <span class="label">Call Price:</span>
-              <code>=S*N(d₁) - K*EXP(-r*T)*N(d₂)</code>
-            </div>
+          <div>
+            <span style="color: #8b5cf6; font-weight: 600;">Engine:</span>
+            <p style="margin: 0.25rem 0 0 0; color: #555;">Use LN(), SQRT(), NORM.S.DIST()</p>
           </div>
-          <p class="note">Calculates the cumulative normal distribution probability.</p>
+          <div>
+            <span style="color: #10b981; font-weight: 600;">Output:</span>
+            <p style="margin: 0.25rem 0 0 0; color: #555;">Verify with Put-Call Parity</p>
+          </div>
         </div>
       </div>
     </div>
@@ -512,40 +738,35 @@
       <h3 class="slide-title">Lecture Notes: Black-Scholes Essentials</h3>
     </div>
 
-    <div class="slide-content lecture-notes">
-      <div class="note-item">
-        <h4>What is Black-Scholes?</h4>
-        <p>A mathematical model for pricing European options. It assumes stocks follow geometric Brownian motion and markets are frictionless (no transaction costs, continuous trading).</p>
+    <div class="slide-content lecture-notes" style="display: grid; gap: 1rem;">
+      <div style="padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #667eea;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #667eea;">What is Black-Scholes?</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555;">A mathematical model for pricing European options. It assumes stocks follow geometric Brownian motion and markets are frictionless (no transaction costs, continuous trading).</p>
       </div>
 
-      <div class="note-item">
-        <h4>The Five Inputs</h4>
-        <p>S (spot price), K (strike), T (time to expiry), r (risk-free rate), and σ (volatility). Only volatility is not directly observable and must be estimated or implied.</p>
+      <div style="padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #3b82f6;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #3b82f6;">The Five Inputs</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555;">S (spot price), K (strike), T (time to expiry), r (risk-free rate), and σ (volatility). Only volatility is not directly observable and must be estimated or implied.</p>
       </div>
 
-      <div class="note-item">
-        <h4>Delta (N(d₁))</h4>
-        <p>The option's sensitivity to the underlying price. Also represents the hedge ratio — how many shares to hold to replicate the option.</p>
+      <div style="padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #10b981;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #10b981;">Delta (N(d₁))</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555;">The option's sensitivity to the underlying price. Also represents the hedge ratio — how many shares to hold to replicate the option.</p>
       </div>
 
-      <div class="note-item">
-        <h4>Risk-Neutral Valuation</h4>
-        <p>The key insight: by continuously hedging, we eliminate risk. Therefore, we can price as if everyone is risk-neutral, using the risk-free rate for discounting.</p>
+      <div style="padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #8b5cf6;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #8b5cf6;">Risk-Neutral Valuation</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555;">The key insight: by continuously hedging, we eliminate risk. Therefore, we can price as if everyone is risk-neutral, using the risk-free rate for discounting.</p>
       </div>
 
-      <div class="note-item">
-        <h4>Put-Call Parity</h4>
-        <p>The relationship between call and put prices: C - P = S - K·e<sup>-rT</sup>. Use this to verify your calculations or derive put prices from calls.</p>
+      <div style="padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #f59e0b;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #f59e0b;">Put-Call Parity</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555;">The relationship between call and put prices: C - P = S - K·e<sup>-rT</sup>. Use this to verify your calculations or derive put prices from calls.</p>
       </div>
 
-      <div class="note-item">
-        <h4>Model Limitations</h4>
-        <p>Black-Scholes assumes constant volatility, no dividends, European exercise only, and log-normal returns. Real markets exhibit volatility smiles, jumps, and fat tails.</p>
-      </div>
-
-      <div class="note-item">
-        <h4>Implied Volatility</h4>
-        <p>The volatility that makes the Black-Scholes price equal to the market price. It's the market's forecast of future volatility and often differs by strike (volatility smile).</p>
+      <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; border-left: 4px solid #ef4444;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #ef4444;">Model Limitations</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555;">Black-Scholes assumes constant volatility, no dividends, European exercise only, and log-normal returns. Real markets exhibit volatility smiles, jumps, and fat tails.</p>
       </div>
     </div>
   </div>
@@ -558,46 +779,46 @@
     </div>
 
     <div class="slide-content">
-      <div class="takeaways-grid">
-        <div class="takeaway-card">
-          <div class="takeaway-icon"><i class="fas fa-calculator"></i></div>
-          <h4>The Formula</h4>
-          <p>C = S·N(d₁) - K·e<sup>-rT</sup>·N(d₂) combines stock position value minus borrowed cash.</p>
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, #667eea15, #667eea05); border-radius: 12px; border: 1px solid #c7d2fe;">
+          <div style="font-size: 1.5rem; margin-bottom: 0.5rem;"><i class="fas fa-calculator" style="color: #667eea;"></i></div>
+          <h4 style="margin: 0 0 0.5rem 0; color: #4f46e5;">The Formula</h4>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">C = S·N(d₁) - K·e<sup>-rT</sup>·N(d₂) combines stock position value minus borrowed cash.</p>
         </div>
 
-        <div class="takeaway-card">
-          <div class="takeaway-icon"><i class="fas fa-balance-scale"></i></div>
-          <h4>Risk-Neutral Trick</h4>
-          <p>Hedging eliminates risk, so we price using risk-free rate — no need to estimate expected returns.</p>
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, #10b98115, #10b98105); border-radius: 12px; border: 1px solid #a7f3d0;">
+          <div style="font-size: 1.5rem; margin-bottom: 0.5rem;"><i class="fas fa-balance-scale" style="color: #10b981;"></i></div>
+          <h4 style="margin: 0 0 0.5rem 0; color: #047857;">Risk-Neutral Trick</h4>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Hedging eliminates risk, so we price using risk-free rate — no need to estimate expected returns.</p>
         </div>
 
-        <div class="takeaway-card">
-          <div class="takeaway-icon"><i class="fas fa-chart-line"></i></div>
-          <h4>Log-Normal Prices</h4>
-          <p>Stock prices follow GBM, ensuring they can't go negative and percentage returns are meaningful.</p>
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, #3b82f615, #3b82f605); border-radius: 12px; border: 1px solid #bfdbfe;">
+          <div style="font-size: 1.5rem; margin-bottom: 0.5rem;"><i class="fas fa-chart-line" style="color: #3b82f6;"></i></div>
+          <h4 style="margin: 0 0 0.5rem 0; color: #1d4ed8;">Log-Normal Prices</h4>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Stock prices follow GBM, ensuring they can't go negative and percentage returns are meaningful.</p>
         </div>
 
-        <div class="takeaway-card">
-          <div class="takeaway-icon"><i class="fas fa-bolt"></i></div>
-          <h4>Leverage Effect</h4>
-          <p>Higher strikes mean more leverage but lower probability. OTM options are pure time value bets.</p>
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, #f59e0b15, #f59e0b05); border-radius: 12px; border: 1px solid #fde68a;">
+          <div style="font-size: 1.5rem; margin-bottom: 0.5rem;"><i class="fas fa-bolt" style="color: #f59e0b;"></i></div>
+          <h4 style="margin: 0 0 0.5rem 0; color: #b45309;">Leverage Effect</h4>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Higher strikes mean more leverage but lower probability. OTM options are pure time value bets.</p>
         </div>
 
-        <div class="takeaway-card">
-          <div class="takeaway-icon"><i class="fas fa-file-excel"></i></div>
-          <h4>Excel Implementation</h4>
-          <p>Use NORM.S.DIST for N(d), LN for natural log, and EXP for e<sup>x</sup>. Verify with put-call parity.</p>
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, #8b5cf615, #8b5cf605); border-radius: 12px; border: 1px solid #ddd6fe;">
+          <div style="font-size: 1.5rem; margin-bottom: 0.5rem;"><i class="fas fa-file-excel" style="color: #8b5cf6;"></i></div>
+          <h4 style="margin: 0 0 0.5rem 0; color: #6d28d9;">Excel Implementation</h4>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Use NORM.S.DIST for N(d), LN for natural log, and EXP for e<sup>x</sup>. Verify with put-call parity.</p>
         </div>
 
-        <div class="takeaway-card">
-          <div class="takeaway-icon"><i class="fas fa-exclamation-triangle"></i></div>
-          <h4>Know the Limits</h4>
-          <p>Black-Scholes underestimates tail risk. Real markets have jumps, fat tails, and changing volatility.</p>
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, #ef444415, #ef444405); border-radius: 12px; border: 1px solid #fecaca;">
+          <div style="font-size: 1.5rem; margin-bottom: 0.5rem;"><i class="fas fa-exclamation-triangle" style="color: #ef4444;"></i></div>
+          <h4 style="margin: 0 0 0.5rem 0; color: #dc2626;">Know the Limits</h4>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Black-Scholes underestimates tail risk. Real markets have jumps, fat tails, and changing volatility.</p>
         </div>
       </div>
 
-      <div class="next-lesson">
-        <p><strong>Next Lesson:</strong> The Greeks — Understanding Option Sensitivities</p>
+      <div style="margin-top: 1.5rem; padding: 1rem; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 8px; text-align: center; color: white;">
+        <strong>Next Lesson:</strong> The Greeks — Understanding Option Sensitivities (Delta, Gamma, Theta, Vega, Rho)
       </div>
     </div>
   </div>
