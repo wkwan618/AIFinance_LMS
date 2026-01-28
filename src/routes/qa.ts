@@ -1,0 +1,437 @@
+import { Hono } from 'hono';
+import type { ApiResponse, Question, QuestionReply, Announcement, AnnouncementRead } from '../types';
+import { requireAuth, requireProfessor } from '../middleware/auth';
+import type { AuthContext } from '../middleware/auth';
+import { query, queryOne, execute } from '../utils/pg';
+
+const qa = new Hono();
+
+qa.use('/*', requireAuth);
+
+qa.get('/questions', async (c: AuthContext) => {
+  try {
+    const user = c.get('user');
+    
+    const questions = await query(`
+      SELECT 
+        q.*,
+        u.full_name as student_name,
+        l.title as lesson_title,
+        (SELECT COUNT(*) FROM question_replies WHERE question_id = q.id)::int as reply_count
+      FROM questions q
+      LEFT JOIN users u ON q.student_id = u.id
+      LEFT JOIN lessons l ON q.lesson_id = l.id
+      WHERE q.student_id = $1
+      ORDER BY q.created_at DESC
+    `, [user.userId]);
+    
+    for (const question of questions) {
+      const replies = await query(`
+        SELECT qr.*, u.full_name as author_name, u.role as author_role
+        FROM question_replies qr
+        LEFT JOIN users u ON qr.user_id = u.id
+        WHERE qr.question_id = $1
+        ORDER BY qr.created_at ASC
+      `, [question.id]);
+      question.replies = replies;
+    }
+    
+    return c.json<ApiResponse>({
+      success: true,
+      data: { questions: questions || [] }
+    });
+  } catch (error) {
+    console.error('Get questions error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to fetch questions' }, 500);
+  }
+});
+
+qa.post('/questions', async (c: AuthContext) => {
+  try {
+    const user = c.get('user');
+    const { title, content, lesson_id } = await c.req.json();
+    
+    if (!title || !content) {
+      return c.json<ApiResponse>({ success: false, error: 'Title and content are required' }, 400);
+    }
+    
+    const enrollment = await queryOne(
+      `SELECT cohort_id FROM enrollments WHERE student_id = $1 AND status = 'active' LIMIT 1`,
+      [user.userId]
+    );
+    
+    if (!enrollment) {
+      return c.json<ApiResponse>({ success: false, error: 'Student is not enrolled in any cohort' }, 400);
+    }
+    
+    const result = await execute(`
+      INSERT INTO questions (student_id, cohort_id, lesson_id, title, content, status)
+      VALUES ($1, $2, $3, $4, $5, 'open')
+    `, [user.userId, enrollment.cohort_id, lesson_id || null, title, content]);
+    
+    return c.json<ApiResponse>({
+      success: true,
+      data: { id: result.insertedId },
+      message: 'Question created successfully'
+    });
+  } catch (error) {
+    console.error('Create question error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to create question' }, 500);
+  }
+});
+
+qa.post('/questions/:id/replies', async (c: AuthContext) => {
+  try {
+    const user = c.get('user');
+    const questionId = parseInt(c.req.param('id'));
+    const { content } = await c.req.json();
+    
+    if (!content) {
+      return c.json<ApiResponse>({ success: false, error: 'Content is required' }, 400);
+    }
+    
+    const question = await queryOne('SELECT * FROM questions WHERE id = $1', [questionId]);
+    if (!question) {
+      return c.json<ApiResponse>({ success: false, error: 'Question not found' }, 404);
+    }
+    
+    const result = await execute(`
+      INSERT INTO question_replies (question_id, user_id, content)
+      VALUES ($1, $2, $3)
+    `, [questionId, user.userId, content]);
+    
+    await execute(`UPDATE questions SET updated_at = NOW() WHERE id = $1`, [questionId]);
+    
+    return c.json<ApiResponse>({
+      success: true,
+      data: { id: result.insertedId },
+      message: 'Reply added successfully'
+    });
+  } catch (error) {
+    console.error('Add reply error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to add reply' }, 500);
+  }
+});
+
+qa.get('/announcements', async (c: AuthContext) => {
+  try {
+    const user = c.get('user');
+    
+    const enrollment = await queryOne(
+      `SELECT cohort_id FROM enrollments WHERE student_id = $1 AND status = 'active' LIMIT 1`,
+      [user.userId]
+    );
+    
+    const cohortId = enrollment?.cohort_id || null;
+    
+    const announcements = await query(`
+      SELECT 
+        a.*,
+        u.full_name as author_name,
+        CASE WHEN ar.id IS NOT NULL THEN true ELSE false END as is_read
+      FROM announcements a
+      LEFT JOIN users u ON a.author_id = u.id
+      LEFT JOIN announcement_reads ar ON a.id = ar.announcement_id AND ar.user_id = $1
+      WHERE a.is_global = true OR a.cohort_id = $2
+      ORDER BY a.created_at DESC
+    `, [user.userId, cohortId]);
+    
+    return c.json<ApiResponse>({
+      success: true,
+      data: { announcements: announcements || [] }
+    });
+  } catch (error) {
+    console.error('Get announcements error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to fetch announcements' }, 500);
+  }
+});
+
+qa.post('/announcements/:id/read', async (c: AuthContext) => {
+  try {
+    const user = c.get('user');
+    const announcementId = parseInt(c.req.param('id'));
+    
+    const announcement = await queryOne('SELECT * FROM announcements WHERE id = $1', [announcementId]);
+    if (!announcement) {
+      return c.json<ApiResponse>({ success: false, error: 'Announcement not found' }, 404);
+    }
+    
+    const existing = await queryOne(
+      'SELECT id FROM announcement_reads WHERE announcement_id = $1 AND user_id = $2',
+      [announcementId, user.userId]
+    );
+    
+    if (!existing) {
+      await execute(`
+        INSERT INTO announcement_reads (announcement_id, user_id, read_at)
+        VALUES ($1, $2, NOW())
+      `, [announcementId, user.userId]);
+    }
+    
+    return c.json<ApiResponse>({
+      success: true,
+      message: 'Announcement marked as read'
+    });
+  } catch (error) {
+    console.error('Mark announcement read error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to mark announcement as read' }, 500);
+  }
+});
+
+qa.get('/unread-count', async (c: AuthContext) => {
+  try {
+    const user = c.get('user');
+    
+    const enrollment = await queryOne(
+      `SELECT cohort_id FROM enrollments WHERE student_id = $1 AND status = 'active' LIMIT 1`,
+      [user.userId]
+    );
+    
+    const cohortId = enrollment?.cohort_id || null;
+    
+    const unreadAnnouncementsResult = await queryOne(`
+      SELECT COUNT(*)::int as count
+      FROM announcements a
+      WHERE (a.is_global = true OR a.cohort_id = $1)
+        AND NOT EXISTS (
+          SELECT 1 FROM announcement_reads ar 
+          WHERE ar.announcement_id = a.id AND ar.user_id = $2
+        )
+    `, [cohortId, user.userId]);
+    
+    const unansweredQuestionsResult = await queryOne(`
+      SELECT COUNT(*)::int as count
+      FROM questions q
+      WHERE q.student_id = $1 
+        AND q.status = 'open'
+        AND NOT EXISTS (
+          SELECT 1 FROM question_replies qr WHERE qr.question_id = q.id
+        )
+    `, [user.userId]);
+    
+    return c.json<ApiResponse>({
+      success: true,
+      data: {
+        unreadAnnouncements: unreadAnnouncementsResult?.count || 0,
+        unansweredQuestions: unansweredQuestionsResult?.count || 0
+      }
+    });
+  } catch (error) {
+    console.error('Get unread count error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to fetch unread count' }, 500);
+  }
+});
+
+qa.use('/admin/*', requireProfessor);
+
+qa.get('/admin/questions', async (c: AuthContext) => {
+  try {
+    const cohortId = c.req.query('cohort_id');
+    const status = c.req.query('status');
+    
+    let sql = `
+      SELECT 
+        q.*,
+        u.full_name as student_name,
+        l.title as lesson_title,
+        c.name as cohort_name,
+        (SELECT COUNT(*) FROM question_replies WHERE question_id = q.id)::int as reply_count
+      FROM questions q
+      LEFT JOIN users u ON q.student_id = u.id
+      LEFT JOIN lessons l ON q.lesson_id = l.id
+      LEFT JOIN cohorts c ON q.cohort_id = c.id
+      WHERE 1=1
+    `;
+    const params: any[] = [];
+    let paramIndex = 1;
+    
+    if (cohortId) {
+      sql += ` AND q.cohort_id = $${paramIndex}`;
+      params.push(parseInt(cohortId));
+      paramIndex++;
+    }
+    
+    if (status) {
+      sql += ` AND q.status = $${paramIndex}`;
+      params.push(status);
+      paramIndex++;
+    }
+    
+    sql += ' ORDER BY q.created_at DESC';
+    
+    const questions = await query(sql, params);
+    
+    for (const question of questions) {
+      const replies = await query(`
+        SELECT qr.*, u.full_name as author_name, u.role as author_role
+        FROM question_replies qr
+        LEFT JOIN users u ON qr.user_id = u.id
+        WHERE qr.question_id = $1
+        ORDER BY qr.created_at ASC
+      `, [question.id]);
+      question.replies = replies;
+    }
+    
+    return c.json<ApiResponse>({
+      success: true,
+      data: { questions: questions || [] }
+    });
+  } catch (error) {
+    console.error('Get admin questions error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to fetch questions' }, 500);
+  }
+});
+
+qa.post('/admin/questions/:id/replies', async (c: AuthContext) => {
+  try {
+    const user = c.get('user');
+    const questionId = parseInt(c.req.param('id'));
+    const { content } = await c.req.json();
+    
+    if (!content) {
+      return c.json<ApiResponse>({ success: false, error: 'Content is required' }, 400);
+    }
+    
+    const question = await queryOne('SELECT * FROM questions WHERE id = $1', [questionId]);
+    if (!question) {
+      return c.json<ApiResponse>({ success: false, error: 'Question not found' }, 404);
+    }
+    
+    const result = await execute(`
+      INSERT INTO question_replies (question_id, user_id, content)
+      VALUES ($1, $2, $3)
+    `, [questionId, user.userId, content]);
+    
+    await execute(`UPDATE questions SET updated_at = NOW() WHERE id = $1`, [questionId]);
+    
+    return c.json<ApiResponse>({
+      success: true,
+      data: { id: result.insertedId },
+      message: 'Reply added successfully'
+    });
+  } catch (error) {
+    console.error('Add admin reply error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to add reply' }, 500);
+  }
+});
+
+qa.put('/admin/questions/:id/resolve', async (c: AuthContext) => {
+  try {
+    const questionId = parseInt(c.req.param('id'));
+    
+    const question = await queryOne('SELECT * FROM questions WHERE id = $1', [questionId]);
+    if (!question) {
+      return c.json<ApiResponse>({ success: false, error: 'Question not found' }, 404);
+    }
+    
+    await execute(`
+      UPDATE questions SET status = 'resolved', updated_at = NOW() WHERE id = $1
+    `, [questionId]);
+    
+    return c.json<ApiResponse>({
+      success: true,
+      message: 'Question marked as resolved'
+    });
+  } catch (error) {
+    console.error('Resolve question error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to resolve question' }, 500);
+  }
+});
+
+qa.get('/admin/announcements', async (c: AuthContext) => {
+  try {
+    const announcements = await query(`
+      SELECT 
+        a.*,
+        u.full_name as author_name,
+        c.name as cohort_name,
+        (SELECT COUNT(*) FROM announcement_reads WHERE announcement_id = a.id)::int as read_count
+      FROM announcements a
+      LEFT JOIN users u ON a.author_id = u.id
+      LEFT JOIN cohorts c ON a.cohort_id = c.id
+      ORDER BY a.created_at DESC
+    `);
+    
+    return c.json<ApiResponse>({
+      success: true,
+      data: { announcements: announcements || [] }
+    });
+  } catch (error) {
+    console.error('Get admin announcements error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to fetch announcements' }, 500);
+  }
+});
+
+qa.post('/admin/announcements', async (c: AuthContext) => {
+  try {
+    const user = c.get('user');
+    const { title, content, cohort_id, is_global } = await c.req.json();
+    
+    if (!title || !content) {
+      return c.json<ApiResponse>({ success: false, error: 'Title and content are required' }, 400);
+    }
+    
+    const result = await execute(`
+      INSERT INTO announcements (author_id, cohort_id, title, content, is_global)
+      VALUES ($1, $2, $3, $4, $5)
+    `, [user.userId, cohort_id || null, title, content, is_global ? true : false]);
+    
+    return c.json<ApiResponse>({
+      success: true,
+      data: { id: result.insertedId },
+      message: 'Announcement created successfully'
+    });
+  } catch (error) {
+    console.error('Create announcement error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to create announcement' }, 500);
+  }
+});
+
+qa.put('/admin/announcements/:id', async (c: AuthContext) => {
+  try {
+    const announcementId = parseInt(c.req.param('id'));
+    const { title, content, cohort_id, is_global } = await c.req.json();
+    
+    const announcement = await queryOne('SELECT * FROM announcements WHERE id = $1', [announcementId]);
+    if (!announcement) {
+      return c.json<ApiResponse>({ success: false, error: 'Announcement not found' }, 404);
+    }
+    
+    await execute(`
+      UPDATE announcements 
+      SET title = $1, content = $2, cohort_id = $3, is_global = $4, updated_at = NOW()
+      WHERE id = $5
+    `, [title, content, cohort_id || null, is_global ? true : false, announcementId]);
+    
+    return c.json<ApiResponse>({
+      success: true,
+      message: 'Announcement updated successfully'
+    });
+  } catch (error) {
+    console.error('Update announcement error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to update announcement' }, 500);
+  }
+});
+
+qa.delete('/admin/announcements/:id', async (c: AuthContext) => {
+  try {
+    const announcementId = parseInt(c.req.param('id'));
+    
+    const announcement = await queryOne('SELECT * FROM announcements WHERE id = $1', [announcementId]);
+    if (!announcement) {
+      return c.json<ApiResponse>({ success: false, error: 'Announcement not found' }, 404);
+    }
+    
+    await execute('DELETE FROM announcements WHERE id = $1', [announcementId]);
+    
+    return c.json<ApiResponse>({
+      success: true,
+      message: 'Announcement deleted successfully'
+    });
+  } catch (error) {
+    console.error('Delete announcement error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to delete announcement' }, 500);
+  }
+});
+
+export default qa;

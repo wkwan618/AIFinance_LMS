@@ -10,6 +10,7 @@ import files from './routes/files';
 import download from './routes/download';
 import attendance from './routes/attendance';
 import assignments from './routes/assignments';
+import qa from './routes/qa';
 
 const app = new Hono();
 
@@ -23,6 +24,7 @@ app.route('/api/admin/files', files);
 app.route('/api/files', download);
 app.route('/api/attendance', attendance);
 app.route('/api/assignments', assignments);
+app.route('/api/qa', qa);
 
 app.get('/api/health', (c) => {
   return c.json({ 
