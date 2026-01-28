@@ -37,6 +37,7 @@ Preferred communication style: Simple, everyday language.
   - Structured questions (essay, short answer, multiple choice) with per-question points
   - Auto-grade mode (instant AI grading on submission) or assisted mode (professor review)
   - Custom rubrics/prompts for AI grading context
+  - **Rubric Templates**: Save and reuse grading rubrics, set default templates for new assignments
   - Professor grading panel to view submissions, run AI grading, and finalize scores
 - **File Uploads**: Support for lesson materials and assignment submissions (local file storage)
 - **Lesson Content**: HTML-based slide content with visual payoff diagrams for finance concepts
