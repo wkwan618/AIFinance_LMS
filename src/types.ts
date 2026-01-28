@@ -154,4 +154,42 @@ export interface ProfessorDashboard {
   recentActivity: any[];
 }
 
+export interface Question {
+  id: number;
+  student_id: number;
+  cohort_id: number;
+  lesson_id: number | null;
+  title: string;
+  content: string;
+  status: 'open' | 'resolved';
+  created_at: string;
+  updated_at: string;
+}
+
+export interface QuestionReply {
+  id: number;
+  question_id: number;
+  user_id: number;
+  content: string;
+  created_at: string;
+}
+
+export interface Announcement {
+  id: number;
+  author_id: number;
+  cohort_id: number | null;
+  title: string;
+  content: string;
+  is_global: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AnnouncementRead {
+  id: number;
+  announcement_id: number;
+  user_id: number;
+  read_at: string;
+}
+
 export type AuthBindings = {};
