@@ -146,13 +146,19 @@ async function showDashboard() {
 // Load student dashboard
 async function loadStudentDashboard() {
   try {
-    const response = await axios.get(`${API_BASE}/dashboard/student/${currentUser.id}`, {
-      headers: { Authorization: `Bearer ${authToken}` }
-    });
+    const [dashboardResponse, unreadResponse] = await Promise.all([
+      axios.get(`${API_BASE}/dashboard/student/${currentUser.id}`, {
+        headers: { Authorization: `Bearer ${authToken}` }
+      }),
+      axios.get(`${API_BASE}/qa/unread-count`, {
+        headers: { Authorization: `Bearer ${authToken}` }
+      }).catch(() => ({ data: { success: true, data: { unreadAnnouncements: 0, unansweredQuestions: 0 } } }))
+    ]);
     
-    if (response.data.success) {
-      const data = response.data.data;
-      renderStudentDashboard(data);
+    if (dashboardResponse.data.success) {
+      const data = dashboardResponse.data.data;
+      const unreadData = unreadResponse.data.success ? unreadResponse.data.data : { unreadAnnouncements: 0, unansweredQuestions: 0 };
+      renderStudentDashboard(data, unreadData);
     }
   } catch (error) {
     console.error('Load student dashboard error:', error);
@@ -188,7 +194,7 @@ async function loadProfessorDashboard() {
 }
 
 // Render student dashboard
-function renderStudentDashboard(data) {
+function renderStudentDashboard(data, unreadData = { unreadAnnouncements: 0, unansweredQuestions: 0 }) {
   const progressPercent = data.totalLessons > 0 
     ? Math.round((data.completedLessons / data.totalLessons) * 100) 
     : 0;
@@ -303,6 +309,69 @@ function renderStudentDashboard(data) {
           `).join('') 
           : '<p class="text-gray-500 text-center py-4">No upcoming assignments</p>'
         }
+      </div>
+    </div>
+    
+    <!-- Q&A and Announcements Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8">
+      <!-- Ask a Question Button -->
+      <div class="lg:col-span-3 bg-gradient-to-r from-teal-500 to-cyan-600 rounded-lg shadow-lg p-6">
+        <div class="flex items-center justify-between text-white">
+          <div class="flex items-center">
+            <i class="fas fa-question-circle text-4xl mr-4"></i>
+            <div>
+              <h3 class="text-xl font-bold mb-1">Have a Question?</h3>
+              <p class="text-teal-100 text-sm">Ask your professor or classmates for help</p>
+            </div>
+          </div>
+          <button onclick="showAskQuestionModal()" class="bg-white text-teal-600 px-6 py-3 rounded-lg font-semibold hover:bg-teal-50 transition shadow-lg">
+            <i class="fas fa-plus-circle mr-2"></i>Ask a Question
+          </button>
+        </div>
+      </div>
+      
+      <!-- My Questions Card -->
+      <div class="lg:col-span-2 bg-white rounded-lg shadow p-6 card-hover cursor-pointer" onclick="loadQuestions()">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center">
+            <div class="bg-teal-100 rounded-full p-4 mr-4">
+              <i class="fas fa-question-circle text-2xl text-teal-600"></i>
+            </div>
+            <div>
+              <h3 class="text-xl font-bold text-gray-800">My Questions</h3>
+              <p class="text-gray-600 text-sm">View and track your questions</p>
+            </div>
+          </div>
+          <div class="flex items-center">
+            ${unreadData.unansweredQuestions > 0 ? `
+              <span class="bg-orange-500 text-white px-3 py-1 rounded-full text-sm font-semibold mr-3">
+                ${unreadData.unansweredQuestions} awaiting reply
+              </span>
+            ` : ''}
+            <i class="fas fa-chevron-right text-gray-400 text-xl"></i>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Announcements Card -->
+      <div class="bg-white rounded-lg shadow p-6 card-hover cursor-pointer" onclick="loadAnnouncements()">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center">
+            <div class="bg-blue-100 rounded-full p-4 mr-4 relative">
+              <i class="fas fa-bullhorn text-2xl text-blue-600"></i>
+              ${unreadData.unreadAnnouncements > 0 ? `
+                <span class="absolute -top-1 -right-1 bg-red-500 text-white text-xs w-6 h-6 rounded-full flex items-center justify-center font-bold">
+                  ${unreadData.unreadAnnouncements}
+                </span>
+              ` : ''}
+            </div>
+            <div>
+              <h3 class="text-xl font-bold text-gray-800">Announcements</h3>
+              <p class="text-gray-600 text-sm">Course updates & news</p>
+            </div>
+          </div>
+          <i class="fas fa-chevron-right text-gray-400 text-xl"></i>
+        </div>
       </div>
     </div>
   `;
@@ -1913,5 +1982,615 @@ async function submitQuestionAnswers(assignmentId, questions) {
       submitBtn.disabled = false;
       submitBtn.innerHTML = '<i class="fas fa-paper-plane mr-2"></i>Submit Assignment';
     }
+  }
+}
+
+// ==================== Q&A FUNCTIONALITY ====================
+
+let studentQuestions = [];
+let availableLessons = [];
+
+async function loadQuestions() {
+  try {
+    const response = await axios.get(`${API_BASE}/qa/questions`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      studentQuestions = response.data.data.questions || [];
+      renderQuestionsView();
+    }
+  } catch (error) {
+    console.error('Error loading questions:', error);
+    document.getElementById('dashboard-content').innerHTML = `
+      <div class="text-center text-red-600 p-8">
+        <i class="fas fa-exclamation-circle text-4xl mb-4"></i>
+        <p>Failed to load questions. Please try again.</p>
+        <button onclick="loadStudentDashboard()" class="mt-4 text-indigo-600 hover:text-indigo-800">
+          <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+        </button>
+      </div>
+    `;
+  }
+}
+
+function renderQuestionsView() {
+  const openQuestions = studentQuestions.filter(q => q.status === 'open');
+  const resolvedQuestions = studentQuestions.filter(q => q.status === 'resolved');
+  
+  const html = `
+    <div class="max-w-4xl mx-auto">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">
+          <i class="fas fa-question-circle text-teal-600 mr-2"></i>My Questions
+        </h2>
+        <div class="flex gap-3">
+          <button onclick="showAskQuestionModal()" class="bg-teal-600 text-white px-4 py-2 rounded-lg hover:bg-teal-700 transition">
+            <i class="fas fa-plus mr-2"></i>Ask Question
+          </button>
+          <button onclick="loadStudentDashboard()" class="text-indigo-600 hover:text-indigo-800">
+            <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+          </button>
+        </div>
+      </div>
+      
+      <!-- Stats -->
+      <div class="grid grid-cols-2 gap-4 mb-8">
+        <div class="bg-orange-50 border-l-4 border-orange-500 p-4 rounded-lg">
+          <div class="text-3xl font-bold text-orange-600">${openQuestions.length}</div>
+          <div class="text-orange-700">Open Questions</div>
+        </div>
+        <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded-lg">
+          <div class="text-3xl font-bold text-green-600">${resolvedQuestions.length}</div>
+          <div class="text-green-700">Resolved</div>
+        </div>
+      </div>
+      
+      <!-- Open Questions -->
+      ${openQuestions.length > 0 ? `
+        <div class="mb-8">
+          <h3 class="text-lg font-semibold text-orange-700 mb-4">
+            <i class="fas fa-clock mr-2"></i>Open Questions (${openQuestions.length})
+          </h3>
+          <div class="space-y-4">
+            ${openQuestions.map(q => renderQuestionCard(q)).join('')}
+          </div>
+        </div>
+      ` : ''}
+      
+      <!-- Resolved Questions -->
+      ${resolvedQuestions.length > 0 ? `
+        <div class="mb-8">
+          <h3 class="text-lg font-semibold text-green-700 mb-4">
+            <i class="fas fa-check-circle mr-2"></i>Resolved (${resolvedQuestions.length})
+          </h3>
+          <div class="space-y-4">
+            ${resolvedQuestions.map(q => renderQuestionCard(q)).join('')}
+          </div>
+        </div>
+      ` : ''}
+      
+      ${studentQuestions.length === 0 ? `
+        <div class="text-center text-gray-500 py-12 bg-white rounded-lg shadow">
+          <i class="fas fa-question-circle text-4xl mb-4 text-gray-300"></i>
+          <p class="mb-4">You haven't asked any questions yet.</p>
+          <button onclick="showAskQuestionModal()" class="bg-teal-600 text-white px-6 py-2 rounded-lg hover:bg-teal-700">
+            <i class="fas fa-plus mr-2"></i>Ask Your First Question
+          </button>
+        </div>
+      ` : ''}
+    </div>
+  `;
+  
+  document.getElementById('dashboard-content').innerHTML = html;
+}
+
+function renderQuestionCard(question) {
+  const statusColor = question.status === 'open' ? 'border-orange-400' : 'border-green-400';
+  const statusBadge = question.status === 'open' 
+    ? '<span class="px-2 py-1 rounded text-xs font-semibold bg-orange-100 text-orange-800">Open</span>'
+    : '<span class="px-2 py-1 rounded text-xs font-semibold bg-green-100 text-green-800">Resolved</span>';
+  
+  return `
+    <div class="bg-white rounded-lg shadow-md border-l-4 ${statusColor} p-4 hover:shadow-lg transition-shadow cursor-pointer" onclick="viewQuestion(${question.id})">
+      <div class="flex justify-between items-start">
+        <div class="flex-1">
+          <div class="flex items-center gap-2 mb-2">
+            ${statusBadge}
+            ${question.lesson_title ? `
+              <span class="px-2 py-1 rounded text-xs bg-indigo-100 text-indigo-800">
+                <i class="fas fa-book mr-1"></i>${question.lesson_title}
+              </span>
+            ` : ''}
+          </div>
+          <h4 class="font-semibold text-gray-800 text-lg">${question.title}</h4>
+          <p class="text-gray-600 text-sm mt-2 line-clamp-2">${question.content}</p>
+          <div class="flex items-center gap-4 mt-3 text-sm text-gray-500">
+            <span><i class="fas fa-clock mr-1"></i>${new Date(question.created_at).toLocaleDateString()}</span>
+            <span><i class="fas fa-comment mr-1"></i>${question.reply_count || 0} replies</span>
+          </div>
+        </div>
+        <i class="fas fa-chevron-right text-gray-400 text-xl ml-4"></i>
+      </div>
+    </div>
+  `;
+}
+
+async function showAskQuestionModal() {
+  try {
+    const response = await axios.get(`${API_BASE}/lessons`);
+    if (response.data.success) {
+      availableLessons = response.data.data.lessons || [];
+    }
+  } catch (error) {
+    console.error('Error loading lessons:', error);
+    availableLessons = [];
+  }
+  
+  const modal = document.createElement('div');
+  modal.id = 'ask-question-modal';
+  modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
+  modal.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div class="p-6 border-b">
+        <div class="flex justify-between items-start">
+          <div>
+            <h2 class="text-2xl font-bold text-gray-800">
+              <i class="fas fa-question-circle text-teal-600 mr-2"></i>Ask a Question
+            </h2>
+            <p class="text-gray-600 mt-1">Get help from your professor or classmates</p>
+          </div>
+          <button onclick="closeAskQuestionModal()" class="text-gray-400 hover:text-gray-600 text-2xl">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+      </div>
+      
+      <div class="p-6 space-y-6">
+        <div id="question-error" class="hidden bg-red-100 text-red-700 p-4 rounded-lg"></div>
+        
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">
+            Related Lesson (Optional)
+          </label>
+          <select id="question-lesson" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+            <option value="">-- General Question --</option>
+            ${availableLessons.map(l => `
+              <option value="${l.id}">Lesson ${l.lesson_number}: ${l.title}</option>
+            `).join('')}
+          </select>
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">
+            Question Title <span class="text-red-500">*</span>
+          </label>
+          <input type="text" id="question-title" required 
+                 class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                 placeholder="Brief summary of your question">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">
+            Details <span class="text-red-500">*</span>
+          </label>
+          <textarea id="question-content" rows="6" required
+                    class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                    placeholder="Describe your question in detail. Include any relevant context or what you've already tried."></textarea>
+        </div>
+      </div>
+      
+      <div class="p-6 border-t bg-gray-50 flex justify-end gap-3">
+        <button onclick="closeAskQuestionModal()" 
+                class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors">
+          Cancel
+        </button>
+        <button onclick="submitQuestionForm()" 
+                class="px-6 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-colors">
+          <i class="fas fa-paper-plane mr-2"></i>Submit Question
+        </button>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+}
+
+function closeAskQuestionModal() {
+  const modal = document.getElementById('ask-question-modal');
+  if (modal) modal.remove();
+}
+
+async function submitQuestionForm() {
+  const title = document.getElementById('question-title').value.trim();
+  const content = document.getElementById('question-content').value.trim();
+  const lessonId = document.getElementById('question-lesson').value || null;
+  const errorDiv = document.getElementById('question-error');
+  
+  if (!title || !content) {
+    errorDiv.textContent = 'Please fill in both title and details.';
+    errorDiv.classList.remove('hidden');
+    return;
+  }
+  
+  await submitQuestion(title, content, lessonId);
+}
+
+async function submitQuestion(title, content, lessonId) {
+  const submitBtn = document.querySelector('#ask-question-modal button[onclick="submitQuestionForm()"]');
+  const errorDiv = document.getElementById('question-error');
+  
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Submitting...';
+  }
+  
+  try {
+    const response = await axios.post(`${API_BASE}/qa/questions`, {
+      title,
+      content,
+      lesson_id: lessonId ? parseInt(lessonId) : null
+    }, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      closeAskQuestionModal();
+      
+      const successModal = document.createElement('div');
+      successModal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+      successModal.innerHTML = `
+        <div class="bg-white rounded-2xl shadow-2xl p-8 text-center max-w-md">
+          <i class="fas fa-check-circle text-6xl text-green-500 mb-4"></i>
+          <h3 class="text-2xl font-bold text-gray-800 mb-2">Question Submitted!</h3>
+          <p class="text-gray-600">Your question has been posted. You'll be notified when someone replies.</p>
+        </div>
+      `;
+      document.body.appendChild(successModal);
+      
+      setTimeout(() => {
+        successModal.remove();
+        loadQuestions();
+      }, 2000);
+    } else {
+      errorDiv.textContent = response.data.error || 'Failed to submit question';
+      errorDiv.classList.remove('hidden');
+    }
+  } catch (error) {
+    console.error('Error submitting question:', error);
+    errorDiv.textContent = error.response?.data?.error || 'Failed to submit question. Please try again.';
+    errorDiv.classList.remove('hidden');
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<i class="fas fa-paper-plane mr-2"></i>Submit Question';
+    }
+  }
+}
+
+async function viewQuestion(questionId) {
+  const question = studentQuestions.find(q => q.id === questionId);
+  if (!question) {
+    await loadQuestions();
+    return;
+  }
+  
+  const modal = document.createElement('div');
+  modal.id = 'view-question-modal';
+  modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
+  modal.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+      <div class="p-6 border-b">
+        <div class="flex justify-between items-start">
+          <div>
+            <div class="flex items-center gap-2 mb-2">
+              ${question.status === 'open' 
+                ? '<span class="px-2 py-1 rounded text-xs font-semibold bg-orange-100 text-orange-800">Open</span>'
+                : '<span class="px-2 py-1 rounded text-xs font-semibold bg-green-100 text-green-800">Resolved</span>'}
+              ${question.lesson_title ? `
+                <span class="px-2 py-1 rounded text-xs bg-indigo-100 text-indigo-800">
+                  <i class="fas fa-book mr-1"></i>${question.lesson_title}
+                </span>
+              ` : ''}
+            </div>
+            <h2 class="text-xl font-bold text-gray-800">${question.title}</h2>
+            <p class="text-sm text-gray-500 mt-1">
+              Asked on ${new Date(question.created_at).toLocaleDateString()} at ${new Date(question.created_at).toLocaleTimeString()}
+            </p>
+          </div>
+          <button onclick="closeViewQuestionModal()" class="text-gray-400 hover:text-gray-600 text-2xl">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+      </div>
+      
+      <div class="p-6">
+        <div class="bg-gray-50 rounded-lg p-4 mb-6">
+          <p class="text-gray-700 whitespace-pre-wrap">${question.content}</p>
+        </div>
+        
+        <!-- Replies Section -->
+        <div class="mb-6">
+          <h3 class="text-lg font-semibold text-gray-800 mb-4">
+            <i class="fas fa-comments mr-2 text-teal-600"></i>Replies (${question.replies?.length || 0})
+          </h3>
+          
+          ${question.replies && question.replies.length > 0 ? `
+            <div class="space-y-4">
+              ${question.replies.map(reply => `
+                <div class="border-l-4 ${reply.author_role === 'professor' || reply.author_role === 'admin' ? 'border-indigo-500 bg-indigo-50' : 'border-gray-300 bg-white'} rounded-lg p-4">
+                  <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                      <span class="font-semibold text-gray-800">${reply.author_name}</span>
+                      ${reply.author_role === 'professor' || reply.author_role === 'admin' ? `
+                        <span class="px-2 py-0.5 rounded text-xs bg-indigo-200 text-indigo-800">
+                          <i class="fas fa-user-tie mr-1"></i>${reply.author_role}
+                        </span>
+                      ` : ''}
+                    </div>
+                    <span class="text-sm text-gray-500">${new Date(reply.created_at).toLocaleDateString()}</span>
+                  </div>
+                  <p class="text-gray-700 whitespace-pre-wrap">${reply.content}</p>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <p class="text-gray-500 text-center py-4">No replies yet. Check back later!</p>
+          `}
+        </div>
+        
+        <!-- Add Reply Form -->
+        <div class="border-t pt-6">
+          <h4 class="font-semibold text-gray-800 mb-3">Add a Follow-up</h4>
+          <textarea id="reply-content-${questionId}" rows="3" 
+                    class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 mb-3"
+                    placeholder="Add more details or respond to a reply..."></textarea>
+          <button onclick="addReply(${questionId})" 
+                  class="bg-teal-600 text-white px-4 py-2 rounded-lg hover:bg-teal-700 transition">
+            <i class="fas fa-reply mr-2"></i>Post Reply
+          </button>
+        </div>
+      </div>
+      
+      <div class="p-6 border-t bg-gray-50 flex justify-end">
+        <button onclick="closeViewQuestionModal()" 
+                class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors">
+          Close
+        </button>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+}
+
+function closeViewQuestionModal() {
+  const modal = document.getElementById('view-question-modal');
+  if (modal) modal.remove();
+}
+
+async function addReply(questionId) {
+  const textarea = document.getElementById(`reply-content-${questionId}`);
+  const content = textarea?.value.trim();
+  
+  if (!content) {
+    alert('Please enter a reply.');
+    return;
+  }
+  
+  try {
+    const response = await axios.post(`${API_BASE}/qa/questions/${questionId}/replies`, {
+      content
+    }, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      closeViewQuestionModal();
+      await loadQuestions();
+      
+      const updatedQuestion = studentQuestions.find(q => q.id === questionId);
+      if (updatedQuestion) {
+        viewQuestion(questionId);
+      }
+    } else {
+      alert(response.data.error || 'Failed to add reply');
+    }
+  } catch (error) {
+    console.error('Error adding reply:', error);
+    alert(error.response?.data?.error || 'Failed to add reply. Please try again.');
+  }
+}
+
+// ==================== ANNOUNCEMENTS FUNCTIONALITY ====================
+
+let studentAnnouncements = [];
+
+async function loadAnnouncements() {
+  try {
+    const response = await axios.get(`${API_BASE}/qa/announcements`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      studentAnnouncements = response.data.data.announcements || [];
+      renderAnnouncementsView();
+    }
+  } catch (error) {
+    console.error('Error loading announcements:', error);
+    document.getElementById('dashboard-content').innerHTML = `
+      <div class="text-center text-red-600 p-8">
+        <i class="fas fa-exclamation-circle text-4xl mb-4"></i>
+        <p>Failed to load announcements. Please try again.</p>
+        <button onclick="loadStudentDashboard()" class="mt-4 text-indigo-600 hover:text-indigo-800">
+          <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+        </button>
+      </div>
+    `;
+  }
+}
+
+function renderAnnouncementsView() {
+  const unreadAnnouncements = studentAnnouncements.filter(a => !a.is_read);
+  const readAnnouncements = studentAnnouncements.filter(a => a.is_read);
+  
+  const html = `
+    <div class="max-w-4xl mx-auto">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">
+          <i class="fas fa-bullhorn text-blue-600 mr-2"></i>Announcements
+        </h2>
+        <button onclick="loadStudentDashboard()" class="text-indigo-600 hover:text-indigo-800">
+          <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+        </button>
+      </div>
+      
+      <!-- Stats -->
+      <div class="grid grid-cols-2 gap-4 mb-8">
+        <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg">
+          <div class="text-3xl font-bold text-red-600">${unreadAnnouncements.length}</div>
+          <div class="text-red-700">Unread</div>
+        </div>
+        <div class="bg-gray-50 border-l-4 border-gray-500 p-4 rounded-lg">
+          <div class="text-3xl font-bold text-gray-600">${readAnnouncements.length}</div>
+          <div class="text-gray-700">Read</div>
+        </div>
+      </div>
+      
+      <!-- Unread Announcements -->
+      ${unreadAnnouncements.length > 0 ? `
+        <div class="mb-8">
+          <h3 class="text-lg font-semibold text-red-700 mb-4">
+            <i class="fas fa-bell mr-2"></i>New (${unreadAnnouncements.length})
+          </h3>
+          <div class="space-y-4">
+            ${unreadAnnouncements.map(a => renderAnnouncementCard(a, false)).join('')}
+          </div>
+        </div>
+      ` : ''}
+      
+      <!-- Read Announcements -->
+      ${readAnnouncements.length > 0 ? `
+        <div class="mb-8">
+          <h3 class="text-lg font-semibold text-gray-700 mb-4">
+            <i class="fas fa-check mr-2"></i>Previously Read (${readAnnouncements.length})
+          </h3>
+          <div class="space-y-4">
+            ${readAnnouncements.map(a => renderAnnouncementCard(a, true)).join('')}
+          </div>
+        </div>
+      ` : ''}
+      
+      ${studentAnnouncements.length === 0 ? `
+        <div class="text-center text-gray-500 py-12 bg-white rounded-lg shadow">
+          <i class="fas fa-bullhorn text-4xl mb-4 text-gray-300"></i>
+          <p>No announcements yet.</p>
+        </div>
+      ` : ''}
+    </div>
+  `;
+  
+  document.getElementById('dashboard-content').innerHTML = html;
+}
+
+function renderAnnouncementCard(announcement, isRead) {
+  const borderColor = isRead ? 'border-gray-300' : 'border-blue-500';
+  const bgColor = isRead ? 'bg-white' : 'bg-blue-50';
+  
+  return `
+    <div class="${bgColor} rounded-lg shadow-md border-l-4 ${borderColor} p-4 hover:shadow-lg transition-shadow cursor-pointer" 
+         onclick="viewAnnouncement(${announcement.id})">
+      <div class="flex justify-between items-start">
+        <div class="flex-1">
+          <div class="flex items-center gap-2 mb-2">
+            ${!isRead ? '<span class="px-2 py-1 rounded text-xs font-semibold bg-red-100 text-red-800">New</span>' : ''}
+            ${announcement.is_global ? `
+              <span class="px-2 py-1 rounded text-xs bg-purple-100 text-purple-800">
+                <i class="fas fa-globe mr-1"></i>Global
+              </span>
+            ` : ''}
+          </div>
+          <h4 class="font-semibold text-gray-800 text-lg">${announcement.title}</h4>
+          <p class="text-gray-600 text-sm mt-2 line-clamp-2">${announcement.content}</p>
+          <div class="flex items-center gap-4 mt-3 text-sm text-gray-500">
+            <span><i class="fas fa-user mr-1"></i>${announcement.author_name || 'Professor'}</span>
+            <span><i class="fas fa-clock mr-1"></i>${new Date(announcement.created_at).toLocaleDateString()}</span>
+          </div>
+        </div>
+        <i class="fas fa-chevron-right text-gray-400 text-xl ml-4"></i>
+      </div>
+    </div>
+  `;
+}
+
+async function viewAnnouncement(announcementId) {
+  const announcement = studentAnnouncements.find(a => a.id === announcementId);
+  if (!announcement) return;
+  
+  if (!announcement.is_read) {
+    await markAnnouncementRead(announcementId);
+  }
+  
+  const modal = document.createElement('div');
+  modal.id = 'view-announcement-modal';
+  modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
+  modal.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div class="p-6 border-b">
+        <div class="flex justify-between items-start">
+          <div>
+            <div class="flex items-center gap-2 mb-2">
+              ${announcement.is_global ? `
+                <span class="px-2 py-1 rounded text-xs bg-purple-100 text-purple-800">
+                  <i class="fas fa-globe mr-1"></i>Global
+                </span>
+              ` : ''}
+            </div>
+            <h2 class="text-xl font-bold text-gray-800">${announcement.title}</h2>
+            <p class="text-sm text-gray-500 mt-1">
+              Posted by ${announcement.author_name || 'Professor'} on ${new Date(announcement.created_at).toLocaleDateString()}
+            </p>
+          </div>
+          <button onclick="closeViewAnnouncementModal()" class="text-gray-400 hover:text-gray-600 text-2xl">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+      </div>
+      
+      <div class="p-6">
+        <div class="prose max-w-none">
+          <p class="text-gray-700 whitespace-pre-wrap">${announcement.content}</p>
+        </div>
+      </div>
+      
+      <div class="p-6 border-t bg-gray-50 flex justify-end">
+        <button onclick="closeViewAnnouncementModal()" 
+                class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors">
+          Close
+        </button>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+}
+
+function closeViewAnnouncementModal() {
+  const modal = document.getElementById('view-announcement-modal');
+  if (modal) modal.remove();
+}
+
+async function markAnnouncementRead(announcementId) {
+  try {
+    await axios.post(`${API_BASE}/qa/announcements/${announcementId}/read`, {}, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    const announcement = studentAnnouncements.find(a => a.id === announcementId);
+    if (announcement) {
+      announcement.is_read = true;
+    }
+  } catch (error) {
+    console.error('Error marking announcement as read:', error);
   }
 }
