@@ -2059,6 +2059,22 @@ function renderAssignments(assignments, lessons) {
                     AI will grade submissions based on your rubric. You can review and override AI grades.
                   </p>
                   
+                  <!-- Rubric Template Selector -->
+                  <div class="mb-4">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Load from Template</label>
+                    <div class="flex gap-2">
+                      <select id="rubric-template-select" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <option value="">-- Select a template --</option>
+                      </select>
+                      <button type="button" onclick="loadRubricTemplate()" class="px-4 py-2 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200">
+                        <i class="fas fa-download mr-1"></i> Load
+                      </button>
+                      <button type="button" onclick="openTemplateManager()" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                        <i class="fas fa-cog"></i>
+                      </button>
+                    </div>
+                  </div>
+                  
                   <!-- AI Rubric -->
                   <div class="mb-4">
                     <label class="block text-sm font-semibold text-gray-700 mb-2">Grading Rubric (Prompt)*</label>
@@ -2077,6 +2093,11 @@ Deduct points for:
 - Unclear explanations
 
 Provide a score out of 100 and brief feedback."></textarea>
+                    <div class="mt-2 flex justify-end">
+                      <button type="button" onclick="saveAsTemplate()" class="text-sm px-3 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200">
+                        <i class="fas fa-save mr-1"></i> Save as Template
+                      </button>
+                    </div>
                   </div>
                   
                   <!-- Auto-grade Toggle -->
@@ -2195,6 +2216,7 @@ function toggleAIGradingFields() {
   if (checked) {
     fields.classList.remove('hidden');
     document.getElementById('ai-rubric').required = true;
+    loadRubricTemplates();
   } else {
     fields.classList.add('hidden');
     document.getElementById('ai-rubric').required = false;
@@ -2657,4 +2679,182 @@ window.switchTab = function(tab) {
     originalSwitchTab(tab);
   }
 };
+
+// Rubric Templates Management
+let rubricTemplates = [];
+
+async function loadRubricTemplates() {
+  try {
+    const response = await axios.get(`${API_BASE}/assignments/rubric-templates`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    rubricTemplates = response.data.data || [];
+    
+    const select = document.getElementById('rubric-template-select');
+    if (select) {
+      select.innerHTML = '<option value="">-- Select a template --</option>';
+      rubricTemplates.forEach(t => {
+        const defaultBadge = t.is_default ? ' (Default)' : '';
+        select.innerHTML += `<option value="${t.id}">${t.name}${defaultBadge}</option>`;
+      });
+      
+      // Auto-load default template if rubric is empty
+      const rubricField = document.getElementById('ai-rubric');
+      if (rubricField && !rubricField.value) {
+        const defaultTemplate = rubricTemplates.find(t => t.is_default);
+        if (defaultTemplate) {
+          rubricField.value = defaultTemplate.prompt_text;
+          select.value = defaultTemplate.id;
+        }
+      }
+    }
+  } catch (error) {
+    console.error('Load templates error:', error);
+  }
+}
+
+function loadRubricTemplate() {
+  const select = document.getElementById('rubric-template-select');
+  const templateId = select.value;
+  if (!templateId) {
+    alert('Please select a template first');
+    return;
+  }
+  
+  const template = rubricTemplates.find(t => t.id == templateId);
+  if (template) {
+    document.getElementById('ai-rubric').value = template.prompt_text;
+  }
+}
+
+async function saveAsTemplate() {
+  const rubricText = document.getElementById('ai-rubric').value;
+  if (!rubricText.trim()) {
+    alert('Please enter a rubric first');
+    return;
+  }
+  
+  const name = prompt('Enter a name for this template:');
+  if (!name) return;
+  
+  const isDefault = confirm('Set this as the default template for new assignments?');
+  
+  try {
+    await axios.post(`${API_BASE}/assignments/rubric-templates`, {
+      name: name,
+      prompt_text: rubricText,
+      is_default: isDefault
+    }, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    alert('Template saved successfully!');
+    loadRubricTemplates();
+  } catch (error) {
+    console.error('Save template error:', error);
+    alert('Failed to save template: ' + (error.response?.data?.error || error.message));
+  }
+}
+
+function openTemplateManager() {
+  const modal = document.createElement('div');
+  modal.id = 'template-manager-modal';
+  modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+  modal.innerHTML = `
+    <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-hidden">
+      <div class="p-6 border-b bg-gray-50 flex justify-between items-center">
+        <h3 class="text-xl font-bold text-gray-800"><i class="fas fa-file-alt mr-2"></i>Manage Rubric Templates</h3>
+        <button onclick="closeTemplateManager()" class="text-gray-500 hover:text-gray-700">
+          <i class="fas fa-times text-xl"></i>
+        </button>
+      </div>
+      <div class="p-6 overflow-y-auto max-h-[60vh]" id="templates-list">
+        <p class="text-gray-500">Loading templates...</p>
+      </div>
+      <div class="p-4 border-t bg-gray-50">
+        <button onclick="closeTemplateManager()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
+          Close
+        </button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  renderTemplatesList();
+}
+
+function closeTemplateManager() {
+  const modal = document.getElementById('template-manager-modal');
+  if (modal) modal.remove();
+}
+
+function renderTemplatesList() {
+  const container = document.getElementById('templates-list');
+  if (!container) return;
+  
+  if (rubricTemplates.length === 0) {
+    container.innerHTML = `
+      <div class="text-center py-8 text-gray-500">
+        <i class="fas fa-file-alt text-4xl mb-3"></i>
+        <p>No templates saved yet.</p>
+        <p class="text-sm mt-2">Create a template by writing a rubric and clicking "Save as Template".</p>
+      </div>
+    `;
+    return;
+  }
+  
+  container.innerHTML = rubricTemplates.map(t => `
+    <div class="border rounded-lg p-4 mb-3 ${t.is_default ? 'border-purple-300 bg-purple-50' : 'border-gray-200'}">
+      <div class="flex justify-between items-start mb-2">
+        <div>
+          <h4 class="font-semibold text-gray-800">${t.name}</h4>
+          ${t.is_default ? '<span class="text-xs bg-purple-200 text-purple-800 px-2 py-0.5 rounded">Default</span>' : ''}
+        </div>
+        <div class="flex gap-2">
+          ${!t.is_default ? `<button onclick="setDefaultTemplate(${t.id})" class="text-xs px-2 py-1 bg-purple-100 text-purple-700 rounded hover:bg-purple-200">Set Default</button>` : ''}
+          <button onclick="deleteTemplate(${t.id})" class="text-xs px-2 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200">
+            <i class="fas fa-trash"></i>
+          </button>
+        </div>
+      </div>
+      <pre class="text-sm text-gray-600 bg-gray-100 p-2 rounded overflow-x-auto whitespace-pre-wrap">${t.prompt_text.substring(0, 200)}${t.prompt_text.length > 200 ? '...' : ''}</pre>
+    </div>
+  `).join('');
+}
+
+async function setDefaultTemplate(id) {
+  try {
+    const template = rubricTemplates.find(t => t.id == id);
+    if (!template) return;
+    
+    await axios.put(`${API_BASE}/assignments/rubric-templates/${id}`, {
+      name: template.name,
+      prompt_text: template.prompt_text,
+      is_default: true
+    }, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    await loadRubricTemplates();
+    renderTemplatesList();
+  } catch (error) {
+    console.error('Set default error:', error);
+    alert('Failed to set default template');
+  }
+}
+
+async function deleteTemplate(id) {
+  if (!confirm('Are you sure you want to delete this template?')) return;
+  
+  try {
+    await axios.delete(`${API_BASE}/assignments/rubric-templates/${id}`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    await loadRubricTemplates();
+    renderTemplatesList();
+  } catch (error) {
+    console.error('Delete template error:', error);
+    alert('Failed to delete template');
+  }
+}
 
