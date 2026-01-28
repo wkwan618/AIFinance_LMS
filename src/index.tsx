@@ -88,6 +88,12 @@ app.get('/admin', (c) => {
                     <button class="tab-btn flex-1 py-4 font-semibold" data-tab="attendance">
                         <i class="fas fa-clipboard-check mr-2"></i>Attendance
                     </button>
+                    <button class="tab-btn flex-1 py-4 font-semibold" data-tab="qa">
+                        <i class="fas fa-question-circle mr-2"></i>Q&A
+                    </button>
+                    <button class="tab-btn flex-1 py-4 font-semibold" data-tab="announcements">
+                        <i class="fas fa-bullhorn mr-2"></i>Announcements
+                    </button>
                 </div>
             </div>
             
@@ -96,6 +102,8 @@ app.get('/admin', (c) => {
             <div id="students-panel" class="tab-content hidden"></div>
             <div id="cohorts-panel" class="tab-content hidden"></div>
             <div id="attendance-panel" class="tab-content hidden"></div>
+            <div id="qa-panel" class="tab-content hidden"></div>
+            <div id="announcements-panel" class="tab-content hidden"></div>
         </div>
         
         <div id="lesson-modal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
@@ -131,6 +139,30 @@ app.get('/admin', (c) => {
                     </button>
                 </div>
                 <form id="student-form"></form>
+            </div>
+        </div>
+        
+        <div id="announcement-modal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+            <div class="bg-white rounded-lg p-6 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold" id="announcement-modal-title">Add/Edit Announcement</h2>
+                    <button onclick="closeModal('announcement-modal')" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+                <form id="announcement-form"></form>
+            </div>
+        </div>
+        
+        <div id="question-modal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+            <div class="bg-white rounded-lg p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold" id="question-modal-title">Question Details</h2>
+                    <button onclick="closeModal('question-modal')" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+                <div id="question-details"></div>
             </div>
         </div>
 

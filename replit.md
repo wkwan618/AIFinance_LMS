@@ -17,7 +17,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Database
 - **PostgreSQL** via `pg` library for data persistence
-- Schema includes: users, cohorts, enrollments, lessons, lesson_materials, assignments, submissions, attendance, attendance_sessions, feedback
+- Schema includes: users, cohorts, enrollments, lessons, lesson_materials, assignments, submissions, attendance, attendance_sessions, feedback, questions, question_replies, announcements, announcement_reads
 - Connection pooling through pg.Pool for efficient database connections
 
 ### Frontend
@@ -41,6 +41,12 @@ Preferred communication style: Simple, everyday language.
   - Professor grading panel to view submissions, run AI grading, and finalize scores
 - **File Uploads**: Support for lesson materials and assignment submissions (local file storage)
 - **Lesson Content**: HTML-based slide content with visual payoff diagrams for finance concepts
+- **Q&A System**: Students can ask questions (optionally linked to lessons), professors can reply and mark resolved
+  - Student dashboard shows "My Questions" and "Announcements" panels with unread badges
+  - Admin panel has Q&A tab to view/reply/resolve all student questions
+- **Announcements**: Professors can post global or cohort-specific announcements
+  - Students see unread count badge, announcements marked as read on view
+  - Admin panel has Announcements tab to create/edit/delete announcements
 
 ### Build and Development
 - **Vite** for development server and build tooling

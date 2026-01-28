@@ -54,6 +54,8 @@ function switchTab(tab) {
     case 'students': loadStudents(); break;
     case 'cohorts': loadCohorts(); break;
     case 'attendance': loadAttendance(); break;
+    case 'qa': loadQA(); break;
+    case 'announcements': loadAnnouncements(); break;
   }
 }
 
@@ -2855,6 +2857,420 @@ async function deleteTemplate(id) {
   } catch (error) {
     console.error('Delete template error:', error);
     alert('Failed to delete template');
+  }
+}
+
+// ==================== Q&A ====================
+
+let qaQuestions = [];
+let qaFilters = { cohort_id: '', status: '' };
+
+async function loadQA() {
+  try {
+    let url = `${API_BASE}/qa/admin/questions`;
+    const params = new URLSearchParams();
+    if (qaFilters.cohort_id) params.append('cohort_id', qaFilters.cohort_id);
+    if (qaFilters.status) params.append('status', qaFilters.status);
+    if (params.toString()) url += `?${params.toString()}`;
+    
+    const response = await axios.get(url, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      qaQuestions = response.data.data.questions;
+      renderQA(qaQuestions);
+    }
+  } catch (error) {
+    console.error('Load Q&A error:', error);
+    alert('Failed to load questions');
+  }
+}
+
+async function renderQA(questions) {
+  const cohortsResponse = await axios.get(`${API_BASE}/admin/cohorts`, {
+    headers: { Authorization: `Bearer ${authToken}` }
+  });
+  const cohorts = cohortsResponse.data.data.cohorts || [];
+  
+  let html = `
+    <div class="bg-white rounded-lg shadow p-6">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold">Student Questions</h2>
+        <div class="flex gap-3">
+          <select id="qa-cohort-filter" onchange="filterQA()" class="px-3 py-2 border rounded-lg">
+            <option value="">All Cohorts</option>
+            ${cohorts.map(c => `<option value="${c.id}" ${qaFilters.cohort_id == c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
+          </select>
+          <select id="qa-status-filter" onchange="filterQA()" class="px-3 py-2 border rounded-lg">
+            <option value="">All Status</option>
+            <option value="open" ${qaFilters.status === 'open' ? 'selected' : ''}>Open</option>
+            <option value="resolved" ${qaFilters.status === 'resolved' ? 'selected' : ''}>Resolved</option>
+          </select>
+        </div>
+      </div>
+      
+      ${questions.length === 0 ? `
+        <div class="text-center py-8 text-gray-500">
+          <i class="fas fa-inbox text-4xl mb-3"></i>
+          <p>No questions found</p>
+        </div>
+      ` : `
+        <div class="space-y-3">
+          ${questions.map(q => `
+            <div class="border rounded-lg p-4 hover:bg-gray-50 cursor-pointer" onclick="showQuestionDetails(${q.id})">
+              <div class="flex justify-between items-start">
+                <div class="flex-1">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="font-semibold text-gray-800">${escapeHtml(q.title)}</span>
+                    <span class="text-xs px-2 py-1 rounded ${q.status === 'open' ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'}">
+                      ${q.status.toUpperCase()}
+                    </span>
+                    ${q.reply_count > 0 ? `<span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">${q.reply_count} replies</span>` : ''}
+                  </div>
+                  <p class="text-sm text-gray-600">${escapeHtml(q.content.substring(0, 150))}${q.content.length > 150 ? '...' : ''}</p>
+                  <div class="mt-2 text-xs text-gray-500">
+                    <span><i class="fas fa-user mr-1"></i>${escapeHtml(q.student_name || 'Unknown')}</span>
+                    ${q.cohort_name ? `<span class="ml-3"><i class="fas fa-users mr-1"></i>${escapeHtml(q.cohort_name)}</span>` : ''}
+                    ${q.lesson_title ? `<span class="ml-3"><i class="fas fa-book mr-1"></i>${escapeHtml(q.lesson_title)}</span>` : ''}
+                    <span class="ml-3"><i class="fas fa-clock mr-1"></i>${new Date(q.created_at).toLocaleDateString()}</span>
+                  </div>
+                </div>
+                <div class="ml-4">
+                  <i class="fas fa-chevron-right text-gray-400"></i>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `}
+    </div>
+  `;
+  
+  document.getElementById('qa-panel').innerHTML = html;
+}
+
+function filterQA() {
+  qaFilters.cohort_id = document.getElementById('qa-cohort-filter').value;
+  qaFilters.status = document.getElementById('qa-status-filter').value;
+  loadQA();
+}
+
+async function showQuestionDetails(id) {
+  const question = qaQuestions.find(q => q.id === id);
+  if (!question) return;
+  
+  const modal = document.getElementById('question-modal');
+  const title = document.getElementById('question-modal-title');
+  const details = document.getElementById('question-details');
+  
+  title.textContent = question.title;
+  
+  details.innerHTML = `
+    <div class="space-y-4">
+      <div class="flex items-center gap-2 mb-4">
+        <span class="text-xs px-2 py-1 rounded ${question.status === 'open' ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'}">
+          ${question.status.toUpperCase()}
+        </span>
+        <span class="text-sm text-gray-500">
+          Posted by ${escapeHtml(question.student_name || 'Unknown')} on ${new Date(question.created_at).toLocaleString()}
+        </span>
+      </div>
+      
+      <div class="bg-gray-50 rounded-lg p-4">
+        <p class="text-gray-800 whitespace-pre-wrap">${escapeHtml(question.content)}</p>
+      </div>
+      
+      ${question.lesson_title ? `<p class="text-sm text-gray-500"><i class="fas fa-book mr-1"></i>Related to: ${escapeHtml(question.lesson_title)}</p>` : ''}
+      
+      <div class="border-t pt-4">
+        <h3 class="font-semibold mb-3">Replies (${question.replies?.length || 0})</h3>
+        <div class="space-y-3" id="question-replies">
+          ${(question.replies || []).map(r => `
+            <div class="bg-${r.author_role === 'professor' ? 'indigo' : 'gray'}-50 rounded-lg p-3">
+              <div class="flex justify-between items-start mb-2">
+                <span class="font-medium text-sm ${r.author_role === 'professor' ? 'text-indigo-700' : 'text-gray-700'}">
+                  ${escapeHtml(r.author_name)}
+                  ${r.author_role === 'professor' ? '<i class="fas fa-chalkboard-teacher ml-1"></i>' : ''}
+                </span>
+                <span class="text-xs text-gray-500">${new Date(r.created_at).toLocaleString()}</span>
+              </div>
+              <p class="text-sm text-gray-800 whitespace-pre-wrap">${escapeHtml(r.content)}</p>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      
+      <div class="border-t pt-4">
+        <h3 class="font-semibold mb-3">Add Reply</h3>
+        <textarea id="reply-content" rows="3" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="Type your reply..."></textarea>
+        <div class="flex gap-3 mt-3">
+          <button onclick="replyToQuestion(${id})" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">
+            <i class="fas fa-reply mr-2"></i>Send Reply
+          </button>
+          ${question.status === 'open' ? `
+            <button onclick="resolveQuestion(${id})" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+              <i class="fas fa-check mr-2"></i>Mark as Resolved
+            </button>
+          ` : ''}
+          <button onclick="closeModal('question-modal')" class="px-4 py-2 border rounded-lg hover:bg-gray-50">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  modal.classList.add('active');
+}
+
+async function replyToQuestion(id) {
+  const content = document.getElementById('reply-content').value.trim();
+  if (!content) {
+    alert('Please enter a reply');
+    return;
+  }
+  
+  try {
+    const response = await axios.post(`${API_BASE}/qa/admin/questions/${id}/replies`, 
+      { content },
+      { headers: { Authorization: `Bearer ${authToken}` }}
+    );
+    
+    if (response.data.success) {
+      closeModal('question-modal');
+      loadQA();
+      alert('Reply sent successfully!');
+    }
+  } catch (error) {
+    console.error('Reply error:', error);
+    alert('Failed to send reply');
+  }
+}
+
+async function resolveQuestion(id) {
+  if (!confirm('Mark this question as resolved?')) return;
+  
+  try {
+    const response = await axios.put(`${API_BASE}/qa/admin/questions/${id}/resolve`, {}, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      closeModal('question-modal');
+      loadQA();
+      alert('Question marked as resolved!');
+    }
+  } catch (error) {
+    console.error('Resolve error:', error);
+    alert('Failed to resolve question');
+  }
+}
+
+function escapeHtml(text) {
+  if (!text) return '';
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// ==================== ANNOUNCEMENTS ====================
+
+let announcementsList = [];
+
+async function loadAnnouncements() {
+  try {
+    const response = await axios.get(`${API_BASE}/qa/admin/announcements`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      announcementsList = response.data.data.announcements;
+      renderAnnouncements(announcementsList);
+    }
+  } catch (error) {
+    console.error('Load announcements error:', error);
+    alert('Failed to load announcements');
+  }
+}
+
+function renderAnnouncements(announcements) {
+  let html = `
+    <div class="bg-white rounded-lg shadow p-6">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold">Announcements</h2>
+        <button onclick="openAnnouncementModal()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">
+          <i class="fas fa-plus mr-2"></i>New Announcement
+        </button>
+      </div>
+      
+      ${announcements.length === 0 ? `
+        <div class="text-center py-8 text-gray-500">
+          <i class="fas fa-bullhorn text-4xl mb-3"></i>
+          <p>No announcements yet</p>
+        </div>
+      ` : `
+        <div class="space-y-3">
+          ${announcements.map(a => `
+            <div class="border rounded-lg p-4 hover:bg-gray-50">
+              <div class="flex justify-between items-start">
+                <div class="flex-1">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="font-semibold text-gray-800">${escapeHtml(a.title)}</span>
+                    ${a.is_global ? '<span class="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded">Global</span>' : ''}
+                    ${a.cohort_name ? `<span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">${escapeHtml(a.cohort_name)}</span>` : ''}
+                  </div>
+                  <p class="text-sm text-gray-600">${escapeHtml(a.content.substring(0, 200))}${a.content.length > 200 ? '...' : ''}</p>
+                  <div class="mt-2 text-xs text-gray-500">
+                    <span><i class="fas fa-user mr-1"></i>${escapeHtml(a.author_name || 'Unknown')}</span>
+                    <span class="ml-3"><i class="fas fa-clock mr-1"></i>${new Date(a.created_at).toLocaleDateString()}</span>
+                    <span class="ml-3"><i class="fas fa-eye mr-1"></i>${a.read_count || 0} reads</span>
+                  </div>
+                </div>
+                <div class="flex gap-2 ml-4">
+                  <button onclick='openAnnouncementModal(${JSON.stringify(a).replace(/'/g, "&#39;")})' class="text-blue-600 hover:text-blue-800" title="Edit">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button onclick="deleteAnnouncement(${a.id})" class="text-red-600 hover:text-red-800" title="Delete">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `}
+    </div>
+  `;
+  
+  document.getElementById('announcements-panel').innerHTML = html;
+}
+
+async function openAnnouncementModal(announcement = null) {
+  const cohortsResponse = await axios.get(`${API_BASE}/admin/cohorts`, {
+    headers: { Authorization: `Bearer ${authToken}` }
+  });
+  const cohorts = cohortsResponse.data.data.cohorts || [];
+  
+  const modal = document.getElementById('announcement-modal');
+  const title = document.getElementById('announcement-modal-title');
+  const form = document.getElementById('announcement-form');
+  
+  title.textContent = announcement ? 'Edit Announcement' : 'New Announcement';
+  
+  form.innerHTML = `
+    <div class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium mb-1">Title *</label>
+        <input type="text" id="announcement-title" value="${announcement?.title || ''}" required
+               class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
+      </div>
+      
+      <div>
+        <label class="block text-sm font-medium mb-1">Content *</label>
+        <textarea id="announcement-content" rows="5" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">${announcement?.content || ''}</textarea>
+      </div>
+      
+      <div class="flex items-center mb-4">
+        <input type="checkbox" id="announcement-global" ${announcement?.is_global ? 'checked' : ''} 
+               onchange="toggleCohortSelect()" class="mr-2">
+        <label for="announcement-global" class="text-sm font-medium">Global Announcement (visible to all students)</label>
+      </div>
+      
+      <div id="cohort-select-container" class="${announcement?.is_global ? 'hidden' : ''}">
+        <label class="block text-sm font-medium mb-1">Target Cohort</label>
+        <select id="announcement-cohort" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
+          <option value="">Select Cohort</option>
+          ${cohorts.map(c => `<option value="${c.id}" ${announcement?.cohort_id === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
+        </select>
+      </div>
+      
+      <div class="flex gap-3 pt-4">
+        <button type="submit" class="flex-1 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">
+          <i class="fas fa-save mr-2"></i>Save Announcement
+        </button>
+        <button type="button" onclick="closeModal('announcement-modal')" class="px-4 py-2 border rounded-lg hover:bg-gray-50">
+          Cancel
+        </button>
+      </div>
+    </div>
+  `;
+  
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    saveAnnouncement(announcement?.id);
+  };
+  
+  modal.classList.add('active');
+}
+
+function toggleCohortSelect() {
+  const isGlobal = document.getElementById('announcement-global').checked;
+  const container = document.getElementById('cohort-select-container');
+  if (isGlobal) {
+    container.classList.add('hidden');
+  } else {
+    container.classList.remove('hidden');
+  }
+}
+
+async function saveAnnouncement(id = null) {
+  const title = document.getElementById('announcement-title').value.trim();
+  const content = document.getElementById('announcement-content').value.trim();
+  const isGlobal = document.getElementById('announcement-global').checked;
+  const cohortId = document.getElementById('announcement-cohort').value;
+  
+  if (!title || !content) {
+    alert('Title and content are required');
+    return;
+  }
+  
+  if (!isGlobal && !cohortId) {
+    alert('Please select a cohort or make the announcement global');
+    return;
+  }
+  
+  const data = {
+    title,
+    content,
+    is_global: isGlobal,
+    cohort_id: isGlobal ? null : parseInt(cohortId)
+  };
+  
+  try {
+    const method = id ? 'put' : 'post';
+    const url = id ? `${API_BASE}/qa/admin/announcements/${id}` : `${API_BASE}/qa/admin/announcements`;
+    
+    const response = await axios[method](url, data, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      closeModal('announcement-modal');
+      loadAnnouncements();
+      alert('Announcement saved successfully!');
+    }
+  } catch (error) {
+    console.error('Save announcement error:', error);
+    alert('Failed to save announcement');
+  }
+}
+
+async function deleteAnnouncement(id) {
+  if (!confirm('Are you sure you want to delete this announcement?')) return;
+  
+  try {
+    const response = await axios.delete(`${API_BASE}/qa/admin/announcements/${id}`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      loadAnnouncements();
+      alert('Announcement deleted successfully!');
+    }
+  } catch (error) {
+    console.error('Delete announcement error:', error);
+    alert('Failed to delete announcement');
   }
 }
 

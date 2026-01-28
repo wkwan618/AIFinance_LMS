@@ -95,6 +95,11 @@ qa.post('/questions/:id/replies', async (c: AuthContext) => {
       return c.json<ApiResponse>({ success: false, error: 'Question not found' }, 404);
     }
     
+    // Students can only reply to their own questions; professors can reply to any
+    if (user.role === 'student' && question.student_id !== user.userId) {
+      return c.json<ApiResponse>({ success: false, error: 'You can only reply to your own questions' }, 403);
+    }
+    
     const result = await execute(`
       INSERT INTO question_replies (question_id, user_id, content)
       VALUES ($1, $2, $3)
