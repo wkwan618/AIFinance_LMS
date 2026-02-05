@@ -1292,7 +1292,7 @@ async function loadStudentAssignments() {
     }
   } catch (error) {
     console.error('Error loading assignments:', error);
-    document.getElementById('content-area').innerHTML = `
+    document.getElementById('dashboard-content').innerHTML = `
       <div class="text-center text-red-600 p-8">
         <i class="fas fa-exclamation-circle text-4xl mb-4"></i>
         <p>Failed to load assignments. Please try again.</p>
@@ -1308,12 +1308,12 @@ function renderStudentAssignments() {
   const overdue = studentAssignments.filter(a => !a.submission_id && new Date(a.due_date) < now);
   const submitted = studentAssignments.filter(a => a.submission_id);
   
-  const contentArea = document.getElementById('content-area');
+  const contentArea = document.getElementById('dashboard-content');
   contentArea.innerHTML = `
     <div class="max-w-6xl mx-auto">
       <div class="flex justify-between items-center mb-6">
         <h2 class="text-2xl font-bold text-gray-800">My Assignments</h2>
-        <button onclick="loadDashboard()" class="text-indigo-600 hover:text-indigo-800">
+        <button onclick="loadStudentDashboard()" class="text-indigo-600 hover:text-indigo-800">
           <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
         </button>
       </div>
