@@ -742,76 +742,143 @@
     </div>
 
     <div class="slide-content">
-      <!-- Key insight -->
-      <div style="padding: 1rem; background: linear-gradient(135deg, #fef3c7, #fef9c3); border-radius: 12px; margin-bottom: 1.5rem; border-left: 4px solid #f59e0b;">
-        <p style="margin: 0; color: #78350f; font-size: 0.95rem;"><i class="fas fa-lightbulb" style="color: #f59e0b;"></i> <strong>The Magic:</strong> Regions with <em>higher probability density</em> correspond to <em>steeper parts</em> of the CDF. Therefore, uniform random numbers are more likely to be mapped to values in these high-density regions!</p>
+      <!-- Two-panel visualization matching the PDF figure -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.25rem;">
+        
+        <!-- Left Panel: Inverse Transform Process with Examples -->
+        <div style="padding: 1rem; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #334155; text-align: center; font-size: 0.95rem;">Inverse Transform - From Uniform to Normal</h4>
+          <svg viewBox="0 0 300 180" style="width: 100%;">
+            <!-- Axes -->
+            <line x1="50" y1="160" x2="280" y2="160" stroke="#666" stroke-width="1"/>
+            <line x1="50" y1="160" x2="50" y2="15" stroke="#666" stroke-width="1"/>
+            
+            <!-- Y-axis labels (Probability u) -->
+            <text x="15" y="165" font-size="8" fill="#666">0.0</text>
+            <text x="15" y="130" font-size="8" fill="#666">0.2</text>
+            <text x="15" y="95" font-size="8" fill="#666">0.4</text>
+            <text x="15" y="60" font-size="8" fill="#666">0.6</text>
+            <text x="15" y="25" font-size="8" fill="#666">1.0</text>
+            <text x="8" y="90" font-size="8" fill="#666" transform="rotate(-90 8 90)">Probability (u)</text>
+            
+            <!-- X-axis labels (Value x) -->
+            <text x="50" y="175" font-size="8" fill="#666">-3</text>
+            <text x="100" y="175" font-size="8" fill="#666">-2</text>
+            <text x="150" y="175" font-size="8" fill="#666">-1</text>
+            <text x="200" y="175" font-size="8" fill="#666">0</text>
+            <text x="250" y="175" font-size="8" fill="#666">1</text>
+            <text x="280" y="175" font-size="8" fill="#666">2</text>
+            <text x="165" y="185" font-size="9" fill="#666">Value (x)</text>
+            
+            <!-- CDF S-Curve (green) -->
+            <path d="M 50 158 Q 70 155 90 148 Q 120 130 150 100 Q 180 55 200 40 Q 230 25 260 20 Q 275 18 280 17" fill="none" stroke="#22c55e" stroke-width="2.5"/>
+            
+            <!-- Example 1: u=0.16 → x=-1.01 (red) -->
+            <line x1="50" y1="133" x2="142" y2="133" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,2"/>
+            <line x1="142" y1="133" x2="142" y2="160" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,2"/>
+            <circle cx="142" cy="133" r="5" fill="#ef4444"/>
+            
+            <!-- Example 2: u=0.37 → x=-0.32 (blue) -->
+            <line x1="50" y1="108" x2="175" y2="108" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,2"/>
+            <line x1="175" y1="108" x2="175" y2="160" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,2"/>
+            <circle cx="175" cy="108" r="5" fill="#3b82f6"/>
+            
+            <!-- Example 3: u=0.60 → x=0.25 (purple) -->
+            <line x1="50" y1="80" x2="205" y2="80" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="4,2"/>
+            <line x1="205" y1="80" x2="205" y2="160" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="4,2"/>
+            <circle cx="205" cy="80" r="5" fill="#8b5cf6"/>
+            
+            <!-- Example 4: u=0.73 → x=0.62 (orange) -->
+            <line x1="50" y1="57" x2="225" y2="57" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,2"/>
+            <line x1="225" y1="57" x2="225" y2="160" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,2"/>
+            <circle cx="225" cy="57" r="5" fill="#f59e0b"/>
+            
+            <!-- Example 5: u=0.95 → x=1.65 (cyan) -->
+            <line x1="50" y1="28" x2="262" y2="28" stroke="#06b6d4" stroke-width="1" stroke-dasharray="4,2"/>
+            <line x1="262" y1="28" x2="262" y2="160" stroke="#06b6d4" stroke-width="1" stroke-dasharray="4,2"/>
+            <circle cx="262" cy="28" r="5" fill="#06b6d4"/>
+            
+            <!-- Legend -->
+            <text x="55" y="12" font-size="7" fill="#22c55e" font-weight="bold">— CDF</text>
+          </svg>
+          
+          <!-- Example mappings -->
+          <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; margin-top: 0.5rem; font-size: 0.7rem;">
+            <span style="background: #ef4444; color: white; padding: 0.15rem 0.4rem; border-radius: 4px;">u=0.16 → x=-1.01</span>
+            <span style="background: #3b82f6; color: white; padding: 0.15rem 0.4rem; border-radius: 4px;">u=0.37 → x=-0.32</span>
+            <span style="background: #8b5cf6; color: white; padding: 0.15rem 0.4rem; border-radius: 4px;">u=0.60 → x=0.25</span>
+            <span style="background: #f59e0b; color: white; padding: 0.15rem 0.4rem; border-radius: 4px;">u=0.73 → x=0.62</span>
+            <span style="background: #06b6d4; color: white; padding: 0.15rem 0.4rem; border-radius: 4px;">u=0.95 → x=1.65</span>
+          </div>
+        </div>
+
+        <!-- Right Panel: Result - 10,000 Generated Samples -->
+        <div style="padding: 1rem; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #334155; text-align: center; font-size: 0.95rem;">Result - 10,000 Generated Samples</h4>
+          <svg viewBox="0 0 300 180" style="width: 100%;">
+            <!-- Axes -->
+            <line x1="50" y1="160" x2="280" y2="160" stroke="#666" stroke-width="1"/>
+            <line x1="50" y1="160" x2="50" y2="15" stroke="#666" stroke-width="1"/>
+            
+            <!-- Y-axis labels -->
+            <text x="25" y="165" font-size="8" fill="#666">0.00</text>
+            <text x="25" y="120" font-size="8" fill="#666">0.15</text>
+            <text x="25" y="75" font-size="8" fill="#666">0.30</text>
+            <text x="25" y="30" font-size="8" fill="#666">0.45</text>
+            <text x="8" y="90" font-size="8" fill="#666" transform="rotate(-90 8 90)">Probability Density</text>
+            
+            <!-- X-axis labels -->
+            <text x="50" y="175" font-size="8" fill="#666">-4</text>
+            <text x="100" y="175" font-size="8" fill="#666">-2</text>
+            <text x="165" y="175" font-size="8" fill="#666">0</text>
+            <text x="230" y="175" font-size="8" fill="#666">2</text>
+            <text x="270" y="175" font-size="8" fill="#666">4</text>
+            <text x="165" y="185" font-size="9" fill="#666">Value (x)</text>
+            
+            <!-- Histogram bars (blue) - bell-shaped distribution -->
+            <rect x="55" y="158" width="8" height="2" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="65" y="156" width="8" height="4" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="75" y="152" width="8" height="8" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="85" y="145" width="8" height="15" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="95" y="135" width="8" height="25" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="105" y="120" width="8" height="40" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="115" y="100" width="8" height="60" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="125" y="75" width="8" height="85" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="135" y="55" width="8" height="105" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="145" y="40" width="8" height="120" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="155" y="35" width="8" height="125" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="165" y="35" width="8" height="125" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="175" y="40" width="8" height="120" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="185" y="55" width="8" height="105" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="195" y="75" width="8" height="85" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="205" y="100" width="8" height="60" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="215" y="120" width="8" height="40" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="225" y="135" width="8" height="25" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="235" y="145" width="8" height="15" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="245" y="152" width="8" height="8" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="255" y="156" width="8" height="4" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <rect x="265" y="158" width="8" height="2" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            
+            <!-- Theoretical N(0,1) PDF curve (red) -->
+            <path d="M 50 158 Q 70 155 90 145 Q 110 120 130 80 Q 150 45 165 35 Q 180 45 200 80 Q 220 120 240 145 Q 260 155 280 158" fill="none" stroke="#ef4444" stroke-width="2"/>
+            
+            <!-- Legend -->
+            <rect x="200" y="8" width="10" height="10" fill="#60a5fa" stroke="#3b82f6" stroke-width="0.5"/>
+            <text x="215" y="16" font-size="7" fill="#334155">Generated samples</text>
+            <line x1="200" y1="25" x2="210" y2="25" stroke="#ef4444" stroke-width="2"/>
+            <text x="215" y="28" font-size="7" fill="#334155">Theoretical N(0,1) PDF</text>
+          </svg>
+          
+          <!-- Success message -->
+          <div style="margin-top: 0.5rem; padding: 0.5rem; background: #dcfce7; border-radius: 6px; text-align: center;">
+            <span style="color: #166534; font-size: 0.8rem; font-weight: 600;"><i class="fas fa-check-circle"></i> Histogram matches the theoretical PDF!</span>
+          </div>
+        </div>
       </div>
 
-      <!-- Two-panel visualization -->
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
-        <!-- PDF Panel -->
-        <div style="padding: 1.25rem; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
-          <h4 style="margin: 0 0 1rem 0; color: #334155; text-align: center;"><i class="fas fa-chart-area" style="color: #667eea;"></i> The Target PDF (Bell Curve)</h4>
-          <svg viewBox="0 0 280 120" style="width: 100%;">
-            <!-- Grid lines -->
-            <line x1="40" y1="100" x2="260" y2="100" stroke="#e2e8f0" stroke-width="1"/>
-            <line x1="40" y1="20" x2="40" y2="100" stroke="#e2e8f0" stroke-width="1"/>
-            <!-- Bell curve -->
-            <path d="M 40 100 Q 80 100 110 85 Q 130 55 150 30 Q 170 55 190 85 Q 220 100 260 100" fill="#667eea30" stroke="#667eea" stroke-width="2"/>
-            <!-- Labels -->
-            <text x="150" y="115" text-anchor="middle" font-size="10" fill="#666">x = 0 (mean)</text>
-            <text x="40" y="115" font-size="9" fill="#666">-3σ</text>
-            <text x="260" y="115" font-size="9" fill="#666">+3σ</text>
-            <!-- Annotation -->
-            <text x="150" y="55" text-anchor="middle" font-size="9" fill="#667eea" font-weight="bold">High density here</text>
-            <path d="M 150 60 L 150 75" stroke="#667eea" stroke-width="1" marker-end="url(#arrowhead)"/>
-          </svg>
-          <p style="margin: 0.5rem 0 0 0; text-align: center; font-size: 0.85rem; color: #64748b;">Values near μ are most likely</p>
-        </div>
-
-        <!-- CDF Panel -->
-        <div style="padding: 1.25rem; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
-          <h4 style="margin: 0 0 1rem 0; color: #334155; text-align: center;"><i class="fas fa-chart-line" style="color: #10b981;"></i> The CDF (S-Curve)</h4>
-          <svg viewBox="0 0 280 120" style="width: 100%;">
-            <!-- Grid lines -->
-            <line x1="40" y1="100" x2="260" y2="100" stroke="#e2e8f0" stroke-width="1"/>
-            <line x1="40" y1="20" x2="260" y2="20" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3"/>
-            <line x1="40" y1="20" x2="40" y2="100" stroke="#e2e8f0" stroke-width="1"/>
-            <!-- S-curve -->
-            <path d="M 40 98 Q 80 95 110 80 Q 140 50 150 60 Q 160 50 190 30 Q 220 22 260 20" fill="none" stroke="#10b981" stroke-width="2"/>
-            <!-- Labels -->
-            <text x="25" y="103" font-size="9" fill="#666">0</text>
-            <text x="25" y="25" font-size="9" fill="#666">1</text>
-            <text x="150" y="115" text-anchor="middle" font-size="10" fill="#666">x</text>
-            <!-- Steepest part annotation -->
-            <text x="150" y="45" text-anchor="middle" font-size="8" fill="#10b981" font-weight="bold">Steepest here!</text>
-            <line x1="130" y1="50" x2="170" y2="50" stroke="#10b981" stroke-width="2" stroke-dasharray="3"/>
-          </svg>
-          <p style="margin: 0.5rem 0 0 0; text-align: center; font-size: 0.85rem; color: #64748b;">Steep = more u values map here</p>
-        </div>
-      </div>
-
-      <!-- Result explanation -->
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
-        <!-- The process -->
-        <div style="padding: 1.25rem; background: #f0f9ff; border-radius: 12px; border: 1px solid #bfdbfe;">
-          <h4 style="margin: 0 0 0.75rem 0; color: #1e40af;"><i class="fas fa-random"></i> The Inverse Transform Process</h4>
-          <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.9rem; color: #334155;">
-            <li style="margin-bottom: 0.5rem;">Uniform u on y-axis → follow horizontal to CDF curve</li>
-            <li style="margin-bottom: 0.5rem;">Drop down to x-axis → that's your normal value!</li>
-            <li>Repeat 10,000 times → histogram matches the PDF</li>
-          </ul>
-        </div>
-
-        <!-- Why it works -->
-        <div style="padding: 1.25rem; background: #ecfdf5; border-radius: 12px; border: 1px solid #a7f3d0;">
-          <h4 style="margin: 0 0 0.75rem 0; color: #065f46;"><i class="fas fa-check-double"></i> Why It Reproduces the Shape</h4>
-          <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.9rem; color: #334155;">
-            <li style="margin-bottom: 0.5rem;">Steep CDF regions → many u values map there</li>
-            <li style="margin-bottom: 0.5rem;">Flat CDF regions → few u values map there</li>
-            <li>Result: naturally reproduces high-density areas!</li>
-          </ul>
-        </div>
+      <!-- Explanation text -->
+      <div style="padding: 1rem; background: linear-gradient(135deg, #fef3c7, #fef9c3); border-radius: 12px; border-left: 4px solid #f59e0b;">
+        <p style="margin: 0; color: #78350f; font-size: 0.9rem; line-height: 1.5;"><i class="fas fa-lightbulb" style="color: #f59e0b;"></i> <strong>The Key Insight:</strong> The left panel shows 5 examples of how uniform random numbers (on y-axis) are mapped to normal values (on x-axis) by following horizontal lines to the CDF curve, then dropping down. When we repeat this 10,000 times (right panel), the resulting histogram closely matches the theoretical normal PDF — proving the method works!</p>
       </div>
     </div>
   </div>
