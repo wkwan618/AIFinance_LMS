@@ -1,14 +1,12 @@
 import { Hono } from 'hono';
 import type { ApiResponse } from '../types';
-import { requireAuth } from '../middleware/auth';
 import { query, queryOne } from '../utils/pg';
 import * as fs from 'fs';
 import * as path from 'path';
 
 const download = new Hono();
 
-// Require authentication for all download routes
-download.use('/*', requireAuth);
+// Lesson materials are public - access controlled by is_downloadable flag
 
 download.get('/download/:id', async (c) => {
   try {
