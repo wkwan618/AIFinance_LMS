@@ -242,17 +242,13 @@
       <div class="diagram-container" style="margin-bottom: 2rem;">
         <svg viewBox="0 0 800 320" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
           <defs>
-            <linearGradient id="barGrad1" x1="0%" y1="100%" x2="0%" y2="0%">
-              <stop offset="0%" style="stop-color:#10b981" />
-              <stop offset="100%" style="stop-color:#34d399" />
+            <linearGradient id="intrinsicGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+              <stop offset="0%" style="stop-color:#059669" />
+              <stop offset="100%" style="stop-color:#10b981" />
             </linearGradient>
-            <linearGradient id="barGrad2" x1="0%" y1="100%" x2="0%" y2="0%">
-              <stop offset="0%" style="stop-color:#3b82f6" />
-              <stop offset="100%" style="stop-color:#60a5fa" />
-            </linearGradient>
-            <linearGradient id="barGrad3" x1="0%" y1="100%" x2="0%" y2="0%">
-              <stop offset="0%" style="stop-color:#f59e0b" />
-              <stop offset="100%" style="stop-color:#fbbf24" />
+            <linearGradient id="timeValueGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+              <stop offset="0%" style="stop-color:#7c3aed" />
+              <stop offset="100%" style="stop-color:#a78bfa" />
             </linearGradient>
           </defs>
           
@@ -279,23 +275,31 @@
           <!-- X-axis -->
           <line x1="130" y1="230" x2="680" y2="230" stroke="#cbd5e1" stroke-width="2"/>
           
-          <!-- Bar 1: K=$0 (Stock ownership) -->
-          <rect x="180" y="50" width="100" height="180" rx="6" fill="url(#barGrad1)" opacity="0.9"/>
+          <!-- Bar 1: K=$0 (Stock ownership) - 100% intrinsic, 0% time -->
+          <!-- Intrinsic: $100 (full bar) -->
+          <rect x="180" y="50" width="100" height="180" rx="6" fill="url(#intrinsicGrad)"/>
+          <text x="230" y="130" text-anchor="middle" font-size="11" font-weight="bold" fill="white">Intrinsic</text>
+          <text x="230" y="145" text-anchor="middle" font-size="11" fill="white">$100</text>
           <text x="230" y="40" text-anchor="middle" font-size="13" font-weight="bold" fill="#10b981">$100</text>
           <text x="230" y="260" text-anchor="middle" font-size="12" fill="#333">K = $0</text>
-          <text x="230" y="278" text-anchor="middle" font-size="10" fill="#64748b">(Own Stock)</text>
+          <text x="230" y="278" text-anchor="middle" font-size="10" fill="#64748b">(Own Stock: 1x)</text>
           
-          <!-- Bar 2: K=$80 (ITM) -->
-          <rect x="340" y="185" width="100" height="45" rx="6" fill="url(#barGrad2)" opacity="0.9"/>
-          <!-- Intrinsic value portion -->
-          <rect x="340" y="195" width="100" height="35" rx="0" fill="#1d4ed8" opacity="0.3"/>
-          <text x="390" y="175" text-anchor="middle" font-size="13" font-weight="bold" fill="#3b82f6">$25</text>
+          <!-- Bar 2: K=$80 (ITM) - $20 intrinsic + $5 time = $25 total -->
+          <!-- Intrinsic portion (bottom): $20 = 36px height (1.8px per $1) -->
+          <rect x="340" y="194" width="100" height="36" rx="0 0 6 6" fill="url(#intrinsicGrad)"/>
+          <text x="390" y="216" text-anchor="middle" font-size="10" font-weight="bold" fill="white">$20</text>
+          <!-- Time value portion (top): $5 = 9px height -->
+          <rect x="340" y="185" width="100" height="9" rx="6 6 0 0" fill="url(#timeValueGrad)"/>
+          <text x="390" y="175" text-anchor="middle" font-size="13" font-weight="bold" fill="#7c3aed">$25</text>
+          <text x="445" y="190" text-anchor="start" font-size="9" fill="#7c3aed">← $5 time</text>
           <text x="390" y="260" text-anchor="middle" font-size="12" fill="#333">K = $80</text>
           <text x="390" y="278" text-anchor="middle" font-size="10" fill="#64748b">(ITM: 4x leverage)</text>
           
-          <!-- Bar 3: K=$120 (OTM) -->
-          <rect x="500" y="224" width="100" height="6" rx="3" fill="url(#barGrad3)" opacity="0.9"/>
-          <text x="550" y="215" text-anchor="middle" font-size="13" font-weight="bold" fill="#f59e0b">$3</text>
+          <!-- Bar 3: K=$120 (OTM) - $0 intrinsic + $3 time = $3 total -->
+          <!-- Pure time value: $3 = 5.4px height -->
+          <rect x="500" y="224" width="100" height="6" rx="3" fill="url(#timeValueGrad)"/>
+          <text x="550" y="215" text-anchor="middle" font-size="13" font-weight="bold" fill="#7c3aed">$3</text>
+          <text x="605" y="228" text-anchor="start" font-size="9" fill="#7c3aed">← all time</text>
           <text x="550" y="260" text-anchor="middle" font-size="12" fill="#333">K = $120</text>
           <text x="550" y="278" text-anchor="middle" font-size="10" fill="#64748b">(OTM: 33x leverage)</text>
           
@@ -304,10 +308,10 @@
           <text x="690" y="45" text-anchor="start" font-size="11" fill="#ef4444">Spot = $100</text>
           
           <!-- Legend -->
-          <rect x="580" y="290" width="12" height="12" fill="#1d4ed8" opacity="0.4"/>
-          <text x="598" y="300" font-size="10" fill="#64748b">Intrinsic Value</text>
-          <rect x="680" y="290" width="12" height="12" fill="#60a5fa"/>
-          <text x="698" y="300" font-size="10" fill="#64748b">Time Value</text>
+          <rect x="530" y="290" width="16" height="12" rx="2" fill="url(#intrinsicGrad)"/>
+          <text x="552" y="300" font-size="11" font-weight="500" fill="#059669">Intrinsic Value (S - K)</text>
+          <rect x="680" y="290" width="16" height="12" rx="2" fill="url(#timeValueGrad)"/>
+          <text x="702" y="300" font-size="11" font-weight="500" fill="#7c3aed">Time Value</text>
         </svg>
       </div>
 
