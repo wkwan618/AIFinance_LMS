@@ -644,7 +644,6 @@ async function openLessonViewer(lessonId) {
     }
 
     const lesson = response.data.data.lesson;
-    const materials = response.data.data.materials || [];
     
     currentLessonId = lessonId;
     currentSlideIndex = 1;

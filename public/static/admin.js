@@ -3279,7 +3279,7 @@ async function deleteAnnouncement(id) {
 
 async function loadMaterials() {
   try {
-    const response = await axios.get(`${API_BASE}/files/all`, {
+    const response = await axios.get(`${API_BASE}/admin/files/all`, {
       headers: { Authorization: `Bearer ${authToken}` }
     });
     
@@ -3403,7 +3403,7 @@ function formatFileSize(bytes) {
 
 async function toggleMaterialDownload(id, enabled) {
   try {
-    const response = await axios.put(`${API_BASE}/files/${id}`, {
+    const response = await axios.put(`${API_BASE}/admin/files/${id}`, {
       is_downloadable: enabled
     }, {
       headers: { Authorization: `Bearer ${authToken}` }
@@ -3423,7 +3423,7 @@ async function deleteMaterial(id) {
   if (!confirm('Are you sure you want to delete this material?')) return;
   
   try {
-    const response = await axios.delete(`${API_BASE}/files/${id}`, {
+    const response = await axios.delete(`${API_BASE}/admin/files/${id}`, {
       headers: { Authorization: `Bearer ${authToken}` }
     });
     
