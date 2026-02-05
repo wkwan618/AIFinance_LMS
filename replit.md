@@ -78,8 +78,9 @@ Preferred communication style: Simple, everyday language.
 ### Lesson Content
 - Lesson HTML content stored in database `lessons.content_html` column
 - Source files persisted in `src/data/lessons/` directory
-- Lesson 1 includes interactive SVG payoff diagrams (Long Call, Long Put, Bull Call Spread, Bear Put Spread)
-- Moneyness spectrum visual with gradient arrows for Call and Put options
+- **Lesson 1**: Derivatives Language Bootcamp - interactive SVG payoff diagrams (Long Call, Long Put, Bull Call Spread, Bear Put Spread), Moneyness spectrum visual
+- **Lesson 2**: Black-Scholes - intrinsic/time value bar charts, risk-neutral bridge diagram, log-normal distribution curves, Excel implementation guide
+- **Lesson 3**: Monte Carlo Simulation - three pricing methods comparison, GBM formula with components, convergence chart, variance reduction techniques, step-by-step Excel exercise
 - To reload lesson content: `npm run db:load-lessons`
 
 ### Integrations
