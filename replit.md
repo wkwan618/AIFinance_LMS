@@ -85,7 +85,7 @@ Preferred communication style: Simple, everyday language.
 - Source files persisted in `src/data/lessons/` directory
 - **Lesson 1**: Derivatives Language Bootcamp - interactive SVG payoff diagrams (Long Call, Long Put, Bull Call Spread, Bear Put Spread), Moneyness spectrum visual
 - **Lesson 2**: Black-Scholes - intrinsic/time value bar charts, risk-neutral bridge diagram, log-normal distribution curves, Excel implementation guide
-- **Lesson 3**: Monte Carlo Simulation (16 slides) - three pricing methods comparison, GBM formula with components, **Inverse Transform Sampling** (6-part series: core problem, why not just use RAND() with histogram comparison, PDF/CDF/Inverse CDF concepts, 3-step mathematical intuition, visual demonstration, NORM.INV(RAND()) application to GBM), convergence chart, variance reduction techniques, step-by-step Excel exercise
+- **Lesson 3**: Monte Carlo Simulation (17 slides) - three pricing methods comparison, GBM formula with components, **Inverse Transform Sampling** (7-part series: core problem, why not just use RAND() with histogram comparison, PDF/CDF/Inverse CDF concepts, 3-step mathematical intuition, visual demonstration, NORM.INV(RAND()) in GBM, log-normal connection explaining why stock prices are log-normal), convergence chart, variance reduction techniques, step-by-step Excel exercise
 - To reload lesson content: `npm run db:load-lessons`
 
 ### Integrations
