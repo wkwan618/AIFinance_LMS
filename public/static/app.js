@@ -1289,13 +1289,19 @@ async function loadStudentAssignments() {
     if (response.data.success) {
       studentAssignments = response.data.data || [];
       renderStudentAssignments();
+    } else {
+      throw new Error(response.data.error || 'Failed to load assignments');
     }
   } catch (error) {
     console.error('Error loading assignments:', error);
+    const errorMsg = error.response?.data?.error || error.message || 'Unknown error';
     document.getElementById('dashboard-content').innerHTML = `
       <div class="text-center text-red-600 p-8">
         <i class="fas fa-exclamation-circle text-4xl mb-4"></i>
-        <p>Failed to load assignments. Please try again.</p>
+        <p>Failed to load assignments: ${errorMsg}</p>
+        <button onclick="loadStudentDashboard()" class="mt-4 text-indigo-600 hover:text-indigo-800">
+          <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+        </button>
       </div>
     `;
   }
