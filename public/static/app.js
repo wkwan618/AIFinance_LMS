@@ -4,6 +4,18 @@ const API_BASE = '/api';
 let currentUser = null;
 let authToken = null;
 
+// Setup axios interceptor to handle expired tokens
+axios.interceptors.response.use(
+  response => response,
+  error => {
+    if (error.response?.status === 401) {
+      console.log('Token expired or invalid, logging out...');
+      handleLogout();
+    }
+    return Promise.reject(error);
+  }
+);
+
 // Initialize app
 document.addEventListener('DOMContentLoaded', () => {
   // Check if user is already logged in
