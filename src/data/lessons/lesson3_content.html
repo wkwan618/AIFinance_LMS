@@ -1,6 +1,6 @@
 <!-- Lesson 3: Monte Carlo Simulation - HTML Content -->
 
-<div class="lesson-container" data-lesson-id="3" data-total-slides="15">
+<div class="lesson-container" data-lesson-id="3" data-total-slides="16">
 
   <!-- Slide 1: Cover -->
   <div class="lesson-slide" data-slide="1">
@@ -493,8 +493,106 @@
     </div>
   </div>
 
-  <!-- Slide 8: Key Concepts - PDF, CDF, Inverse CDF -->
+  <!-- Slide 8: Why Not Just Use RAND()? -->
   <div class="lesson-slide" data-slide="8">
+    <div class="slide-header">
+      <h3 class="slide-title">Why Not Just Use RAND()?</h3>
+      <p class="slide-module">Inverse Transform Sampling - The Visual Proof</p>
+    </div>
+
+    <div class="slide-content">
+      <!-- Student question -->
+      <div style="padding: 1rem; background: linear-gradient(135deg, #fef3c7, #fef9c3); border-radius: 12px; margin-bottom: 1.5rem; border-left: 4px solid #f59e0b;">
+        <p style="margin: 0; color: #78350f; font-size: 1rem;"><i class="fas fa-question-circle" style="color: #f59e0b;"></i> A natural question students often ask: <strong>"Why can't we just use RAND() directly? Why do we need this complicated transformation?"</strong></p>
+      </div>
+
+      <!-- Answer -->
+      <p style="margin: 0 0 1.5rem 0; color: #334155; font-size: 0.95rem;">The answer is that <code style="background: #f1f5f9; padding: 0.15rem 0.4rem; border-radius: 3px;">RAND()</code> produces a <strong>uniform distribution</strong>, which is fundamentally different from the <strong>normal distribution</strong> that we need for modeling stock returns. The following comparison makes this clear:</p>
+
+      <!-- Side-by-side histograms -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+        <!-- RAND() Histogram -->
+        <div style="padding: 1.25rem; background: #fef2f2; border-radius: 12px; border: 2px solid #fecaca;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #991b1b; text-align: center; font-size: 0.95rem;">Using RAND() Directly</h4>
+          <p style="margin: 0 0 1rem 0; color: #b91c1c; font-size: 0.8rem; text-align: center;">(Uniform Distribution)</p>
+          
+          <!-- Histogram SVG -->
+          <svg viewBox="0 0 260 140" style="width: 100%;">
+            <!-- Y-axis -->
+            <line x1="40" y1="20" x2="40" y2="110" stroke="#666" stroke-width="1"/>
+            <!-- X-axis -->
+            <line x1="40" y1="110" x2="240" y2="110" stroke="#666" stroke-width="1"/>
+            <!-- Uniform bars - all roughly same height -->
+            <rect x="45" y="45" width="18" height="65" fill="#fb923c" stroke="#ea580c" stroke-width="1"/>
+            <rect x="65" y="42" width="18" height="68" fill="#fb923c" stroke="#ea580c" stroke-width="1"/>
+            <rect x="85" y="48" width="18" height="62" fill="#fb923c" stroke="#ea580c" stroke-width="1"/>
+            <rect x="105" y="44" width="18" height="66" fill="#fb923c" stroke="#ea580c" stroke-width="1"/>
+            <rect x="125" y="46" width="18" height="64" fill="#fb923c" stroke="#ea580c" stroke-width="1"/>
+            <rect x="145" y="43" width="18" height="67" fill="#fb923c" stroke="#ea580c" stroke-width="1"/>
+            <rect x="165" y="47" width="18" height="63" fill="#fb923c" stroke="#ea580c" stroke-width="1"/>
+            <rect x="185" y="45" width="18" height="65" fill="#fb923c" stroke="#ea580c" stroke-width="1"/>
+            <rect x="205" y="44" width="18" height="66" fill="#fb923c" stroke="#ea580c" stroke-width="1"/>
+            <!-- Expected density line -->
+            <line x1="45" y1="45" x2="225" y2="45" stroke="#ef4444" stroke-width="2" stroke-dasharray="5,3"/>
+            <!-- Labels -->
+            <text x="20" y="80" font-size="8" fill="#666" transform="rotate(-90 20 80)">Probability Density</text>
+            <text x="140" y="130" text-anchor="middle" font-size="9" fill="#666">Value (0 to 1)</text>
+            <text x="230" y="42" font-size="7" fill="#ef4444">Expected</text>
+          </svg>
+          
+          <!-- Warning label -->
+          <div style="margin-top: 0.75rem; padding: 0.5rem; background: #fef08a; border-radius: 6px; text-align: center;">
+            <span style="color: #854d0e; font-size: 0.85rem; font-weight: 600;"><i class="fas fa-exclamation-triangle"></i> Wrong for modeling stock returns!</span>
+          </div>
+        </div>
+
+        <!-- NORM.INV(RAND()) Histogram -->
+        <div style="padding: 1.25rem; background: #ecfdf5; border-radius: 12px; border: 2px solid #a7f3d0;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #065f46; text-align: center; font-size: 0.95rem;">Using NORM.INV(RAND(), 0, 1)</h4>
+          <p style="margin: 0 0 1rem 0; color: #047857; font-size: 0.8rem; text-align: center;">(Normal Distribution)</p>
+          
+          <!-- Bell curve histogram SVG -->
+          <svg viewBox="0 0 260 140" style="width: 100%;">
+            <!-- Y-axis -->
+            <line x1="40" y1="20" x2="40" y2="110" stroke="#666" stroke-width="1"/>
+            <!-- X-axis -->
+            <line x1="40" y1="110" x2="240" y2="110" stroke="#666" stroke-width="1"/>
+            <!-- Normal distribution bars - bell shaped -->
+            <rect x="50" y="102" width="14" height="8" fill="#60a5fa" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="66" y="95" width="14" height="15" fill="#60a5fa" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="82" y="82" width="14" height="28" fill="#60a5fa" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="98" y="62" width="14" height="48" fill="#60a5fa" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="114" y="40" width="14" height="70" fill="#60a5fa" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="130" y="30" width="14" height="80" fill="#60a5fa" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="146" y="40" width="14" height="70" fill="#60a5fa" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="162" y="62" width="14" height="48" fill="#60a5fa" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="178" y="82" width="14" height="28" fill="#60a5fa" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="194" y="95" width="14" height="15" fill="#60a5fa" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="210" y="102" width="14" height="8" fill="#60a5fa" stroke="#3b82f6" stroke-width="1"/>
+            <!-- Theoretical PDF curve -->
+            <path d="M 50 107 Q 82 100 105 75 Q 125 40 137 28 Q 149 40 169 75 Q 192 100 224 107" fill="none" stroke="#ef4444" stroke-width="2"/>
+            <!-- Labels -->
+            <text x="20" y="80" font-size="8" fill="#666" transform="rotate(-90 20 80)">Probability Density</text>
+            <text x="140" y="130" text-anchor="middle" font-size="9" fill="#666">Value (-4 to +4)</text>
+            <text x="230" y="25" font-size="7" fill="#ef4444">N(0,1) PDF</text>
+          </svg>
+          
+          <!-- Success label -->
+          <div style="margin-top: 0.75rem; padding: 0.5rem; background: #bbf7d0; border-radius: 6px; text-align: center;">
+            <span style="color: #166534; font-size: 0.85rem; font-weight: 600;"><i class="fas fa-check-circle"></i> Correct for modeling stock returns!</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Explanation -->
+      <div style="padding: 1rem; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+        <p style="margin: 0; color: #334155; font-size: 0.9rem; line-height: 1.6;">If we use <code style="background: white; padding: 0.1rem 0.3rem; border-radius: 3px;">RAND()</code> directly, we would be assuming that <strong>all returns are equally likely</strong>, which is not realistic. In reality, <strong>small returns (near zero) are much more common</strong> than large returns (far from zero), and this is captured by the normal distribution. Using <code style="background: white; padding: 0.1rem 0.3rem; border-radius: 3px;">NORM.INV(RAND(), 0, 1)</code> ensures that our simulated returns follow the correct probability distribution.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 9: Key Concepts - PDF, CDF, Inverse CDF -->
+  <div class="lesson-slide" data-slide="9">
     <div class="slide-header">
       <h3 class="slide-title">Key Concepts: PDF, CDF, and Inverse CDF</h3>
       <p class="slide-module">Inverse Transform Sampling - Part 2</p>
@@ -556,8 +654,8 @@
     </div>
   </div>
 
-  <!-- Slide 9: The 3-Step Mathematical Intuition -->
-  <div class="lesson-slide" data-slide="9">
+  <!-- Slide 10: The 3-Step Mathematical Intuition -->
+  <div class="lesson-slide" data-slide="10">
     <div class="slide-header">
       <h3 class="slide-title">The Mathematical Intuition: 3 Steps</h3>
       <p class="slide-module">Inverse Transform Sampling - Part 3</p>
@@ -636,8 +734,8 @@
     </div>
   </div>
 
-  <!-- Slide 10: Why This Works - Visual Demonstration -->
-  <div class="lesson-slide" data-slide="10">
+  <!-- Slide 11: Why This Works - Visual Demonstration -->
+  <div class="lesson-slide" data-slide="11">
     <div class="slide-header">
       <h3 class="slide-title">Why This Works: Visual Demonstration</h3>
       <p class="slide-module">Inverse Transform Sampling - Part 4</p>
@@ -718,8 +816,8 @@
     </div>
   </div>
 
-  <!-- Slide 11: Putting It Together - NORM.INV(RAND()) -->
-  <div class="lesson-slide" data-slide="11">
+  <!-- Slide 12: Putting It Together - NORM.INV(RAND()) -->
+  <div class="lesson-slide" data-slide="12">
     <div class="slide-header">
       <h3 class="slide-title">Putting It Together: NORM.INV(RAND(), ...)</h3>
       <p class="slide-module">Inverse Transform Sampling - Part 5</p>
@@ -763,8 +861,8 @@
     </div>
   </div>
 
-  <!-- Slide 12: Variance Reduction Techniques -->
-  <div class="lesson-slide" data-slide="12">
+  <!-- Slide 13: Variance Reduction Techniques -->
+  <div class="lesson-slide" data-slide="13">
     <div class="slide-header">
       <h3 class="slide-title">Variance Reduction Techniques</h3>
       <p class="slide-module">Getting Better Results Faster</p>
@@ -831,8 +929,8 @@
     </div>
   </div>
 
-  <!-- Slide 13: When to Use Monte Carlo -->
-  <div class="lesson-slide" data-slide="13">
+  <!-- Slide 14: When to Use Monte Carlo -->
+  <div class="lesson-slide" data-slide="14">
     <div class="slide-header">
       <h3 class="slide-title">When to Use Monte Carlo</h3>
       <p class="slide-module">Choosing the Right Tool</p>
@@ -886,8 +984,8 @@
     </div>
   </div>
 
-  <!-- Slide 14: Lecture Notes -->
-  <div class="lesson-slide" data-slide="14">
+  <!-- Slide 15: Lecture Notes -->
+  <div class="lesson-slide" data-slide="15">
     <div class="slide-header">
       <h3 class="slide-title">Lecture Notes: Monte Carlo Essentials</h3>
     </div>
@@ -925,8 +1023,8 @@
     </div>
   </div>
 
-  <!-- Slide 15: Key Takeaways & Next Lesson -->
-  <div class="lesson-slide" data-slide="15">
+  <!-- Slide 16: Key Takeaways & Next Lesson -->
+  <div class="lesson-slide" data-slide="16">
     <div class="slide-header">
       <h3 class="slide-title">Key Takeaways</h3>
       <p class="slide-module">What You Should Remember</p>
