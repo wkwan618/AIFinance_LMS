@@ -56,6 +56,7 @@ function switchTab(tab) {
     case 'attendance': loadAttendance(); break;
     case 'qa': loadQA(); break;
     case 'announcements': loadAnnouncements(); break;
+    case 'materials': loadMaterials(); break;
   }
 }
 
@@ -3271,6 +3272,168 @@ async function deleteAnnouncement(id) {
   } catch (error) {
     console.error('Delete announcement error:', error);
     alert('Failed to delete announcement');
+  }
+}
+
+// ==================== MATERIALS ====================
+
+async function loadMaterials() {
+  try {
+    const response = await axios.get(`${API_BASE}/files/all`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      renderMaterials(response.data.data.files);
+    }
+  } catch (error) {
+    console.error('Load materials error:', error);
+    alert('Failed to load materials');
+  }
+}
+
+function renderMaterials(materials) {
+  const grouped = materials.reduce((acc, mat) => {
+    const lessonKey = mat.lesson_title ? `Lesson ${mat.lesson_number}: ${mat.lesson_title}` : 'General Materials';
+    if (!acc[lessonKey]) acc[lessonKey] = [];
+    acc[lessonKey].push(mat);
+    return acc;
+  }, {});
+  
+  let html = `
+    <div class="bg-white rounded-lg shadow p-6">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold">Lesson Materials & Downloads</h2>
+      </div>
+      
+      <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+        <div class="flex items-start">
+          <i class="fas fa-info-circle text-blue-500 mt-1 mr-3"></i>
+          <div>
+            <p class="text-blue-800 font-medium">Download Control</p>
+            <p class="text-blue-700 text-sm">Toggle the "Enable Download" switch to control when students can access each file. 
+            Use this to release sample answers after students have had enough time to work on exercises.</p>
+          </div>
+        </div>
+      </div>
+  `;
+  
+  if (Object.keys(grouped).length === 0) {
+    html += `
+      <div class="text-center py-8 text-gray-500">
+        <i class="fas fa-folder-open text-4xl mb-4"></i>
+        <p>No materials uploaded yet.</p>
+      </div>
+    `;
+  } else {
+    Object.keys(grouped).sort().forEach(lessonKey => {
+      html += `
+        <div class="mb-6">
+          <h3 class="text-lg font-bold text-gray-700 mb-3 flex items-center">
+            <i class="fas fa-book text-indigo-500 mr-2"></i>${lessonKey}
+          </h3>
+          <div class="space-y-3">
+      `;
+      
+      grouped[lessonKey].forEach(mat => {
+        const fileIcon = getFileIcon(mat.file_type);
+        const fileSize = formatFileSize(mat.file_size);
+        const uploadDate = new Date(mat.uploaded_at).toLocaleDateString();
+        
+        html += `
+          <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg border">
+            <div class="flex items-center">
+              <i class="${fileIcon} text-2xl text-gray-500 mr-4"></i>
+              <div>
+                <p class="font-medium text-gray-800">${mat.file_name}</p>
+                <p class="text-sm text-gray-500">${fileSize} • Uploaded ${uploadDate}</p>
+              </div>
+            </div>
+            <div class="flex items-center space-x-4">
+              <label class="flex items-center cursor-pointer">
+                <span class="mr-3 text-sm font-medium ${mat.is_downloadable ? 'text-green-600' : 'text-gray-500'}">
+                  ${mat.is_downloadable ? 'Download Enabled' : 'Download Disabled'}
+                </span>
+                <div class="relative">
+                  <input type="checkbox" class="sr-only" ${mat.is_downloadable ? 'checked' : ''} 
+                         onchange="toggleMaterialDownload(${mat.id}, this.checked)">
+                  <div class="w-11 h-6 bg-gray-200 rounded-full peer-focus:ring-4 peer-focus:ring-indigo-300 
+                              ${mat.is_downloadable ? 'bg-green-500' : 'bg-gray-300'}"></div>
+                  <div class="absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition 
+                              ${mat.is_downloadable ? 'translate-x-5' : ''}"></div>
+                </div>
+              </label>
+              <button onclick="deleteMaterial(${mat.id})" class="text-red-500 hover:text-red-700 p-2" title="Delete">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      });
+      
+      html += `
+          </div>
+        </div>
+      `;
+    });
+  }
+  
+  html += `</div>`;
+  
+  document.getElementById('materials-panel').innerHTML = html;
+}
+
+function getFileIcon(fileType) {
+  if (!fileType) return 'fas fa-file';
+  if (fileType.includes('spreadsheet') || fileType.includes('excel')) return 'fas fa-file-excel text-green-600';
+  if (fileType.includes('pdf')) return 'fas fa-file-pdf text-red-500';
+  if (fileType.includes('word') || fileType.includes('document')) return 'fas fa-file-word text-blue-600';
+  if (fileType.includes('powerpoint') || fileType.includes('presentation')) return 'fas fa-file-powerpoint text-orange-500';
+  if (fileType.includes('image')) return 'fas fa-file-image text-purple-500';
+  return 'fas fa-file';
+}
+
+function formatFileSize(bytes) {
+  if (!bytes) return '0 B';
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+}
+
+async function toggleMaterialDownload(id, enabled) {
+  try {
+    const response = await axios.put(`${API_BASE}/files/${id}`, {
+      is_downloadable: enabled
+    }, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      loadMaterials();
+    }
+  } catch (error) {
+    console.error('Toggle download error:', error);
+    alert('Failed to update download status');
+    loadMaterials();
+  }
+}
+
+async function deleteMaterial(id) {
+  if (!confirm('Are you sure you want to delete this material?')) return;
+  
+  try {
+    const response = await axios.delete(`${API_BASE}/files/${id}`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      loadMaterials();
+      alert('Material deleted successfully!');
+    }
+  } catch (error) {
+    console.error('Delete material error:', error);
+    alert('Failed to delete material');
   }
 }
 

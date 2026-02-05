@@ -119,13 +119,22 @@ files.delete('/:id', async (c: AuthContext) => {
 files.put('/:id', async (c: AuthContext) => {
   try {
     const id = parseInt(c.req.param('id'));
-    const { is_downloadable, file_name } = await c.req.json();
+    const body = await c.req.json();
+    const { is_downloadable, file_name } = body;
     
-    await execute(`
-      UPDATE lesson_materials 
-      SET is_downloadable = $1, file_name = $2
-      WHERE id = $3
-    `, [is_downloadable ? true : false, file_name, id]);
+    if (file_name !== undefined) {
+      await execute(`
+        UPDATE lesson_materials 
+        SET is_downloadable = $1, file_name = $2
+        WHERE id = $3
+      `, [is_downloadable ? true : false, file_name, id]);
+    } else {
+      await execute(`
+        UPDATE lesson_materials 
+        SET is_downloadable = $1
+        WHERE id = $2
+      `, [is_downloadable ? true : false, id]);
+    }
     
     return c.json<ApiResponse>({
       success: true,

@@ -618,12 +618,25 @@ function getFileMaterialIcon(fileType) {
 let currentSlideIndex = 1;
 let totalSlides = 0;
 let currentLessonId = null;
+let currentLessonMaterials = [];
 
 // Open lesson viewer
 async function openLessonViewer(lessonId) {
   try {
     // Fetch lesson details with HTML content
     const response = await axios.get(`${API_BASE}/lessons/${lessonId}`);
+    
+    // Also fetch available materials for download
+    let materials = [];
+    try {
+      const materialsResponse = await axios.get(`${API_BASE}/files/lesson/${lessonId}`);
+      if (materialsResponse.data.success) {
+        materials = materialsResponse.data.data.files || [];
+      }
+    } catch (e) {
+      console.log('No materials available');
+    }
+    currentLessonMaterials = materials;
     
     if (!response.data.success) {
       alert('Failed to load lesson');
@@ -662,6 +675,12 @@ async function openLessonViewer(lessonId) {
         
         // Update navigation
         updateNavigation();
+        
+        // Show/hide materials button
+        const materialsBtn = document.getElementById('lesson-materials-btn');
+        if (materialsBtn) {
+          materialsBtn.style.display = currentLessonMaterials.length > 0 ? 'inline-flex' : 'none';
+        }
         
         // Show viewer
         document.getElementById('lesson-viewer-modal').classList.add('active');
@@ -735,9 +754,14 @@ function createLessonViewerModal() {
             <h2>Lesson Title</h2>
             <p>Module Info</p>
           </div>
-          <button class="lesson-viewer-close" onclick="closeLessonViewer()">
-            <i class="fas fa-times"></i>
-          </button>
+          <div class="lesson-viewer-actions" style="display: flex; align-items: center; gap: 12px;">
+            <button id="lesson-materials-btn" class="materials-btn" onclick="showLessonMaterialsPopup()" style="display: none; background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; font-size: 14px; box-shadow: 0 2px 8px rgba(16,185,129,0.3);">
+              <i class="fas fa-file-download" style="margin-right: 6px;"></i>Download Materials
+            </button>
+            <button class="lesson-viewer-close" onclick="closeLessonViewer()">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
         </div>
         
         <div class="lesson-viewer-content">
@@ -775,6 +799,85 @@ function createLessonViewerModal() {
   
   // Keyboard navigation
   document.addEventListener('keydown', handleKeyboardNav);
+}
+
+// Show materials popup
+function showLessonMaterialsPopup() {
+  if (currentLessonMaterials.length === 0) return;
+  
+  // Remove existing popup if any
+  const existingPopup = document.getElementById('materials-popup');
+  if (existingPopup) existingPopup.remove();
+  
+  let materialsHtml = currentLessonMaterials.map(mat => {
+    const fileSize = formatMaterialFileSize(mat.file_size);
+    const icon = getMaterialIcon(mat.file_type);
+    return `
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background: #f9fafb; border-radius: 8px; margin-bottom: 12px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <i class="${icon}" style="font-size: 1.5rem;"></i>
+          <div>
+            <p style="font-weight: 600; color: #1f2937; margin: 0;">${mat.file_name}</p>
+            <p style="font-size: 0.75rem; color: #6b7280; margin: 4px 0 0 0;">${fileSize}</p>
+          </div>
+        </div>
+        <a href="${API_BASE}/files/download/${mat.id}" 
+           style="display: inline-flex; align-items: center; gap: 6px; background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px; box-shadow: 0 2px 8px rgba(16,185,129,0.3);">
+          <i class="fas fa-download"></i> Download
+        </a>
+      </div>
+    `;
+  }).join('');
+  
+  const popupHtml = `
+    <div id="materials-popup" style="position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 10000;">
+      <div style="background: white; border-radius: 16px; padding: 24px; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 40px rgba(0,0,0,0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+          <h3 style="margin: 0; color: #1f2937; font-size: 1.25rem; font-weight: 700;">
+            <i class="fas fa-file-download" style="color: #10b981; margin-right: 8px;"></i>
+            Available Materials
+          </h3>
+          <button onclick="closeMaterialsPopup()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #6b7280; padding: 4px;">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <div>
+          ${materialsHtml}
+        </div>
+      </div>
+    </div>
+  `;
+  
+  document.body.insertAdjacentHTML('beforeend', popupHtml);
+  
+  // Close on background click
+  document.getElementById('materials-popup').addEventListener('click', (e) => {
+    if (e.target.id === 'materials-popup') {
+      closeMaterialsPopup();
+    }
+  });
+}
+
+function closeMaterialsPopup() {
+  const popup = document.getElementById('materials-popup');
+  if (popup) popup.remove();
+}
+
+function formatMaterialFileSize(bytes) {
+  if (!bytes) return '0 B';
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+}
+
+function getMaterialIcon(fileType) {
+  if (!fileType) return 'fas fa-file text-gray-500';
+  if (fileType.includes('spreadsheet') || fileType.includes('excel')) return 'fas fa-file-excel text-green-600';
+  if (fileType.includes('pdf')) return 'fas fa-file-pdf text-red-500';
+  if (fileType.includes('word') || fileType.includes('document')) return 'fas fa-file-word text-blue-600';
+  if (fileType.includes('powerpoint') || fileType.includes('presentation')) return 'fas fa-file-powerpoint text-orange-500';
+  return 'fas fa-file text-gray-500';
 }
 
 // Show specific slide

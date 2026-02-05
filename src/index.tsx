@@ -94,6 +94,9 @@ app.get('/admin', (c) => {
                     <button class="tab-btn flex-1 py-4 font-semibold" data-tab="announcements">
                         <i class="fas fa-bullhorn mr-2"></i>Announcements
                     </button>
+                    <button class="tab-btn flex-1 py-4 font-semibold" data-tab="materials">
+                        <i class="fas fa-file-download mr-2"></i>Materials
+                    </button>
                 </div>
             </div>
             
@@ -104,6 +107,7 @@ app.get('/admin', (c) => {
             <div id="attendance-panel" class="tab-content hidden"></div>
             <div id="qa-panel" class="tab-content hidden"></div>
             <div id="announcements-panel" class="tab-content hidden"></div>
+            <div id="materials-panel" class="tab-content hidden"></div>
         </div>
         
         <div id="lesson-modal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">

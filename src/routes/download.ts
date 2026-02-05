@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import type { ApiResponse } from '../types';
 import { query, queryOne } from '../utils/pg';
+import * as fs from 'fs';
+import * as path from 'path';
 
 const download = new Hono();
 
@@ -18,13 +20,29 @@ download.get('/download/:id', async (c) => {
     }
     
     if (!file.is_downloadable) {
-      return c.json<ApiResponse>({ success: false, error: 'File is not downloadable' }, 403);
+      return c.json<ApiResponse>({ success: false, error: 'This file is not available for download yet' }, 403);
+    }
+    
+    if (file.local_path) {
+      const filePath = path.resolve(file.local_path);
+      if (fs.existsSync(filePath)) {
+        const fileBuffer = fs.readFileSync(filePath);
+        const fileName = file.file_name.includes('.') ? file.file_name : `${file.file_name}.xlsx`;
+        
+        return new Response(fileBuffer, {
+          headers: {
+            'Content-Type': file.file_type || 'application/octet-stream',
+            'Content-Disposition': `attachment; filename="${fileName}"`,
+            'Content-Length': String(fileBuffer.length)
+          }
+        });
+      }
     }
     
     return c.json<ApiResponse>({ 
       success: false, 
-      error: 'R2 storage not available in this environment. File metadata exists but actual file storage requires Cloudflare R2.' 
-    }, 501);
+      error: 'File not found on server' 
+    }, 404);
   } catch (error) {
     console.error('Download error:', error);
     return c.json<ApiResponse>({ success: false, error: 'Failed to download file' }, 500);
