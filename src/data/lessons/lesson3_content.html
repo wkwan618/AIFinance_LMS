@@ -1,6 +1,6 @@
 <!-- Lesson 3: Monte Carlo Simulation - HTML Content -->
 
-<div class="lesson-container" data-lesson-id="3" data-total-slides="11">
+<div class="lesson-container" data-lesson-id="3" data-total-slides="15">
 
   <!-- Slide 1: Cover -->
   <div class="lesson-slide" data-slide="1">
@@ -439,100 +439,332 @@
     </div>
   </div>
 
-  <!-- Slide 7: Inverse Transform Sampling -->
+  <!-- Slide 7: The Core Problem -->
   <div class="lesson-slide" data-slide="7">
     <div class="slide-header">
-      <h3 class="slide-title">Inverse Transform Sampling: From RAND() to NORM.INV()</h3>
-      <p class="slide-module">The Mathematical Magic Behind Random Number Generation</p>
+      <h3 class="slide-title">The Core Problem: Generating Non-Uniform Random Numbers</h3>
+      <p class="slide-module">Inverse Transform Sampling - Part 1</p>
     </div>
 
     <div class="slide-content">
-      <!-- Core Problem -->
-      <div style="padding: 1.25rem; background: linear-gradient(135deg, #fef3c7, #fef9c3); border-radius: 12px; margin-bottom: 1.5rem; border-left: 4px solid #f59e0b;">
-        <h4 style="margin: 0 0 0.5rem 0; color: #92400e;"><i class="fas fa-question-circle"></i> The Core Problem</h4>
-        <p style="margin: 0; color: #78350f; font-size: 0.95rem;"><code style="background: white; padding: 0.15rem 0.4rem; border-radius: 3px;">RAND()</code> produces <strong>uniform</strong> random numbers (all values equally likely), but stock returns follow a <strong>normal</strong> distribution (values near zero more likely). How do we transform one into the other?</p>
+      <!-- Introduction -->
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #667eea15, #667eea05); border-radius: 12px; margin-bottom: 1.5rem; border: 1px solid #667eea;">
+        <p style="margin: 0; color: #334155; font-size: 0.95rem; line-height: 1.6;">In financial modeling, particularly in Monte Carlo simulations, we need to generate random numbers that follow a <strong>specific probability distribution</strong>, such as the normal distribution. The Excel formula <code style="background: white; padding: 0.15rem 0.4rem; border-radius: 3px;">NORM.INV(RAND(), ...)</code> is a powerful tool for this purpose, and the mathematical principle that makes it work is called <strong style="color: #667eea;">Inverse Transform Sampling</strong>.</p>
       </div>
 
-      <!-- Two-column layout -->
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
-        <!-- Left: Key Concepts -->
-        <div style="padding: 1.25rem; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
-          <h4 style="margin: 0 0 1rem 0; color: #334155;"><i class="fas fa-key" style="color: #667eea;"></i> Key Concepts</h4>
-          <div style="display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.9rem;">
-            <div style="display: flex; gap: 0.75rem;">
-              <span style="background: #667eea; color: white; padding: 0.15rem 0.5rem; border-radius: 4px; font-weight: 600; font-size: 0.8rem;">PDF</span>
-              <span style="color: #475569;">Probability Density Function - shows relative likelihood of each value</span>
-            </div>
-            <div style="display: flex; gap: 0.75rem;">
-              <span style="background: #10b981; color: white; padding: 0.15rem 0.5rem; border-radius: 4px; font-weight: 600; font-size: 0.8rem;">CDF</span>
-              <span style="color: #475569;">Cumulative Distribution Function - probability of being ≤ x (ranges 0 to 1)</span>
-            </div>
-            <div style="display: flex; gap: 0.75rem;">
-              <span style="background: #ef4444; color: white; padding: 0.15rem 0.5rem; border-radius: 4px; font-weight: 600; font-size: 0.8rem;">Inverse CDF</span>
-              <span style="color: #475569;">Given a probability p, returns the value x where CDF(x) = p</span>
-            </div>
+      <!-- Two column comparison -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 1.5rem;">
+        <!-- What computers can do -->
+        <div style="padding: 1.5rem; background: #ecfdf5; border-radius: 12px; border: 1px solid #a7f3d0;">
+          <h4 style="margin: 0 0 1rem 0; color: #065f46;"><i class="fas fa-check-circle" style="color: #10b981;"></i> What Computers Do Well</h4>
+          <p style="margin: 0 0 1rem 0; color: #047857; font-size: 0.9rem;">Generate <strong>uniform random numbers</strong> where every value in a range has an <em>equal chance</em> of being chosen.</p>
+          <div style="text-align: center; padding: 1rem; background: white; border-radius: 8px;">
+            <svg viewBox="0 0 240 80" style="width: 100%; max-width: 220px;">
+              <rect x="20" y="15" width="200" height="45" fill="#a7f3d0" stroke="#10b981" stroke-width="2"/>
+              <text x="120" y="42" text-anchor="middle" font-size="11" fill="#065f46" font-weight="bold">RAND() → Uniform [0,1]</text>
+              <text x="20" y="72" font-size="9" fill="#666">0</text>
+              <text x="120" y="72" font-size="9" fill="#666">0.5</text>
+              <text x="220" y="72" font-size="9" fill="#666">1</text>
+            </svg>
           </div>
         </div>
 
-        <!-- Right: The Process -->
-        <div style="padding: 1.25rem; background: #f0f9ff; border-radius: 8px; border: 1px solid #bfdbfe;">
-          <h4 style="margin: 0 0 1rem 0; color: #1e40af;"><i class="fas fa-magic" style="color: #3b82f6;"></i> The Transformation</h4>
-          <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9rem;">
-            <div style="display: flex; align-items: center; gap: 0.5rem;">
-              <span style="background: #3b82f6; color: white; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: bold;">1</span>
-              <span style="color: #334155;"><code style="background: white; padding: 0.1rem 0.3rem; border-radius: 3px;">RAND()</code> generates u ∈ [0,1] (uniform)</span>
-            </div>
-            <div style="display: flex; align-items: center; gap: 0.5rem;">
-              <span style="background: #3b82f6; color: white; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: bold;">2</span>
-              <span style="color: #334155;">Treat u as a percentile (e.g., u=0.75 → 75th percentile)</span>
-            </div>
-            <div style="display: flex; align-items: center; gap: 0.5rem;">
-              <span style="background: #3b82f6; color: white; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: bold;">3</span>
-              <span style="color: #334155;"><code style="background: white; padding: 0.1rem 0.3rem; border-radius: 3px;">NORM.INV(u)</code> finds x where CDF(x) = u</span>
-            </div>
+        <!-- What we need -->
+        <div style="padding: 1.5rem; background: #fef2f2; border-radius: 12px; border: 1px solid #fecaca;">
+          <h4 style="margin: 0 0 1rem 0; color: #991b1b;"><i class="fas fa-exclamation-triangle" style="color: #ef4444;"></i> What We Actually Need</h4>
+          <p style="margin: 0 0 1rem 0; color: #b91c1c; font-size: 0.9rem;">Stock returns follow a <strong>normal distribution</strong> where values near the mean are <em>more likely</em> than extreme values.</p>
+          <div style="text-align: center; padding: 1rem; background: white; border-radius: 8px;">
+            <svg viewBox="0 0 240 80" style="width: 100%; max-width: 220px;">
+              <path d="M 20 65 Q 60 65 85 50 Q 105 25 120 18 Q 135 25 155 50 Q 180 65 220 65" fill="#fecaca" stroke="#ef4444" stroke-width="2"/>
+              <text x="120" y="50" text-anchor="middle" font-size="11" fill="#991b1b" font-weight="bold">Normal Distribution</text>
+              <text x="20" y="72" font-size="9" fill="#666">-3σ</text>
+              <text x="120" y="72" font-size="9" fill="#666">μ</text>
+              <text x="220" y="72" font-size="9" fill="#666">+3σ</text>
+            </svg>
           </div>
         </div>
       </div>
 
-      <!-- Visual Comparison -->
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
-        <!-- RAND() Distribution -->
-        <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; border: 1px solid #fecaca; text-align: center;">
-          <h5 style="margin: 0 0 0.75rem 0; color: #991b1b;"><i class="fas fa-times-circle"></i> Using RAND() Directly</h5>
-          <svg viewBox="0 0 200 80" style="width: 100%; max-width: 180px; margin: 0 auto;">
-            <rect x="20" y="20" width="160" height="40" fill="#fca5a5" stroke="#ef4444" stroke-width="2"/>
-            <text x="100" y="45" text-anchor="middle" font-size="10" fill="#991b1b">Uniform: All values equally likely</text>
-            <text x="20" y="70" font-size="8" fill="#666">0</text>
-            <text x="180" y="70" font-size="8" fill="#666">1</text>
-          </svg>
-          <p style="margin: 0.5rem 0 0 0; font-size: 0.8rem; color: #991b1b;">Wrong for stock returns!</p>
-        </div>
-
-        <!-- NORM.INV(RAND()) Distribution -->
-        <div style="padding: 1rem; background: #ecfdf5; border-radius: 8px; border: 1px solid #a7f3d0; text-align: center;">
-          <h5 style="margin: 0 0 0.75rem 0; color: #065f46;"><i class="fas fa-check-circle"></i> Using NORM.INV(RAND())</h5>
-          <svg viewBox="0 0 200 80" style="width: 100%; max-width: 180px; margin: 0 auto;">
-            <path d="M 20 60 Q 50 60 70 45 Q 90 20 100 15 Q 110 20 130 45 Q 150 60 180 60" fill="#a7f3d0" stroke="#10b981" stroke-width="2"/>
-            <text x="100" y="45" text-anchor="middle" font-size="9" fill="#065f46">Normal: Values near μ more likely</text>
-            <text x="20" y="70" font-size="8" fill="#666">-3σ</text>
-            <text x="100" y="70" font-size="8" fill="#666">μ</text>
-            <text x="180" y="70" font-size="8" fill="#666">+3σ</text>
-          </svg>
-          <p style="margin: 0.5rem 0 0 0; font-size: 0.8rem; color: #065f46;">Correct for GBM simulation!</p>
-        </div>
-      </div>
-
-      <!-- Formula Box -->
-      <div style="margin-top: 1.5rem; padding: 1rem; background: linear-gradient(135deg, #667eea15, #667eea05); border-radius: 8px; border: 1px solid #667eea; text-align: center;">
-        <span style="color: #667eea; font-weight: 600;">In Excel:</span>
-        <code style="background: white; padding: 0.3rem 0.75rem; border-radius: 4px; font-size: 1rem; margin-left: 0.5rem; color: #1e293b;">Z = NORM.S.INV(RAND())</code>
-        <span style="color: #64748b; margin-left: 0.5rem; font-size: 0.9rem;">→ Standard Normal (μ=0, σ=1)</span>
+      <!-- The fundamental challenge -->
+      <div style="padding: 1.5rem; background: linear-gradient(135deg, #fef3c7, #fef9c3); border-radius: 12px; border-left: 4px solid #f59e0b;">
+        <h4 style="margin: 0 0 0.75rem 0; color: #92400e;"><i class="fas fa-question-circle"></i> The Fundamental Challenge</h4>
+        <p style="margin: 0; color: #78350f; font-size: 1.1rem; font-weight: 500; text-align: center;">How can we use the simple <code style="background: white; padding: 0.2rem 0.5rem; border-radius: 4px;">RAND()</code> function to generate numbers that follow a more complex distribution like the normal distribution?</p>
       </div>
     </div>
   </div>
 
-  <!-- Slide 8: Variance Reduction Techniques -->
+  <!-- Slide 8: Key Concepts - PDF, CDF, Inverse CDF -->
   <div class="lesson-slide" data-slide="8">
+    <div class="slide-header">
+      <h3 class="slide-title">Key Concepts: PDF, CDF, and Inverse CDF</h3>
+      <p class="slide-module">Inverse Transform Sampling - Part 2</p>
+    </div>
+
+    <div class="slide-content">
+      <!-- Introduction -->
+      <p style="margin: 0 0 1.5rem 0; color: #475569; font-size: 0.95rem;">To understand Inverse Transform Sampling, we need to be familiar with three key concepts from probability theory:</p>
+
+      <!-- Concepts Table -->
+      <div style="display: flex; flex-direction: column; gap: 1rem;">
+        <!-- PDF -->
+        <div style="display: grid; grid-template-columns: 140px 1fr 1fr; gap: 1rem; padding: 1.25rem; background: linear-gradient(135deg, #667eea15, #667eea05); border-radius: 12px; border-left: 4px solid #667eea;">
+          <div>
+            <span style="display: inline-block; background: #667eea; color: white; padding: 0.4rem 0.75rem; border-radius: 6px; font-weight: 700; font-size: 0.9rem;">PDF</span>
+            <p style="margin: 0.5rem 0 0 0; font-size: 0.8rem; color: #667eea;">Probability Density Function</p>
+          </div>
+          <div>
+            <p style="margin: 0; color: #334155; font-size: 0.9rem;">For a given value on the x-axis, the PDF tells us the <strong>relative likelihood</strong> of that value occurring. The higher the PDF, the more likely the value.</p>
+          </div>
+          <div style="background: white; padding: 0.75rem; border-radius: 8px; text-align: center;">
+            <p style="margin: 0; color: #667eea; font-size: 0.85rem; font-style: italic;"><i class="fas fa-mountain"></i> Like the height of a mountain range — taller peaks represent more likely values</p>
+          </div>
+        </div>
+
+        <!-- CDF -->
+        <div style="display: grid; grid-template-columns: 140px 1fr 1fr; gap: 1rem; padding: 1.25rem; background: linear-gradient(135deg, #10b98115, #10b98105); border-radius: 12px; border-left: 4px solid #10b981;">
+          <div>
+            <span style="display: inline-block; background: #10b981; color: white; padding: 0.4rem 0.75rem; border-radius: 6px; font-weight: 700; font-size: 0.9rem;">CDF</span>
+            <p style="margin: 0.5rem 0 0 0; font-size: 0.8rem; color: #10b981;">Cumulative Distribution Function</p>
+          </div>
+          <div>
+            <p style="margin: 0; color: #334155; font-size: 0.9rem;">For a given value x, the CDF tells us the <strong>total probability</strong> of a random variable being ≤ x. The CDF always ranges from <strong>0 to 1</strong>.</p>
+          </div>
+          <div style="background: white; padding: 0.75rem; border-radius: 8px; text-align: center;">
+            <p style="margin: 0; color: #10b981; font-size: 0.85rem; font-style: italic;"><i class="fas fa-chart-area"></i> The total area of the mountain range to the left of a point — accumulates as you move right</p>
+          </div>
+        </div>
+
+        <!-- Inverse CDF -->
+        <div style="display: grid; grid-template-columns: 140px 1fr 1fr; gap: 1rem; padding: 1.25rem; background: linear-gradient(135deg, #ef444415, #ef444405); border-radius: 12px; border-left: 4px solid #ef4444;">
+          <div>
+            <span style="display: inline-block; background: #ef4444; color: white; padding: 0.4rem 0.75rem; border-radius: 6px; font-weight: 700; font-size: 0.9rem;">Inverse CDF</span>
+            <p style="margin: 0.5rem 0 0 0; font-size: 0.8rem; color: #ef4444;">Quantile Function</p>
+          </div>
+          <div>
+            <p style="margin: 0; color: #334155; font-size: 0.9rem;">For a given probability p (between 0 and 1), the Inverse CDF tells us the value x such that CDF(x) = p. <strong>This is the key!</strong></p>
+          </div>
+          <div style="background: white; padding: 0.75rem; border-radius: 8px; text-align: center;">
+            <p style="margin: 0; color: #ef4444; font-size: 0.85rem; font-style: italic;"><i class="fas fa-search-location"></i> If you know the accumulated area (probability), find where that point is on the x-axis</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Key insight -->
+      <div style="margin-top: 1.5rem; padding: 1rem; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; text-align: center;">
+        <p style="margin: 0; color: #334155; font-size: 0.95rem;"><i class="fas fa-lightbulb" style="color: #f59e0b;"></i> <strong>Key Insight:</strong> The CDF maps values → probabilities. The Inverse CDF does the reverse: probabilities → values</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 9: The 3-Step Mathematical Intuition -->
+  <div class="lesson-slide" data-slide="9">
+    <div class="slide-header">
+      <h3 class="slide-title">The Mathematical Intuition: 3 Steps</h3>
+      <p class="slide-module">Inverse Transform Sampling - Part 3</p>
+    </div>
+
+    <div class="slide-content">
+      <!-- Three steps -->
+      <div style="display: flex; flex-direction: column; gap: 1.25rem; margin-bottom: 1.5rem;">
+        <!-- Step 1 -->
+        <div style="display: grid; grid-template-columns: 50px 1fr; gap: 1rem; padding: 1.25rem; background: linear-gradient(135deg, #3b82f615, #3b82f605); border-radius: 12px; border: 1px solid #bfdbfe;">
+          <div style="display: flex; align-items: center; justify-content: center;">
+            <span style="background: #3b82f6; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-weight: bold;">1</span>
+          </div>
+          <div>
+            <h4 style="margin: 0 0 0.5rem 0; color: #1e40af;">Start with a Uniform Random Number</h4>
+            <p style="margin: 0; color: #334155; font-size: 0.95rem;">Generate a uniform random number <strong>u</strong> between 0 and 1 using <code style="background: white; padding: 0.15rem 0.4rem; border-radius: 3px;">RAND()</code>. This number is equally likely to be anywhere in the interval [0, 1].</p>
+            <div style="margin-top: 0.75rem; padding: 0.5rem 1rem; background: white; border-radius: 6px; display: inline-block;">
+              <code style="color: #3b82f6;">u = RAND()</code> <span style="color: #64748b;">→ e.g., u = 0.75</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div style="display: grid; grid-template-columns: 50px 1fr; gap: 1rem; padding: 1.25rem; background: linear-gradient(135deg, #10b98115, #10b98105); border-radius: 12px; border: 1px solid #a7f3d0;">
+          <div style="display: flex; align-items: center; justify-content: center;">
+            <span style="background: #10b981; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-weight: bold;">2</span>
+          </div>
+          <div>
+            <h4 style="margin: 0 0 0.5rem 0; color: #065f46;">Treat It as a Probability (Percentile)</h4>
+            <p style="margin: 0; color: #334155; font-size: 0.95rem;">Interpret this random number <strong>u</strong> as a cumulative probability or percentile. For example, if RAND() gives us 0.75, we think of this as the <strong>75th percentile</strong> — meaning 75% of values should be less than or equal to the value we're looking for.</p>
+            <div style="margin-top: 0.75rem; padding: 0.5rem 1rem; background: white; border-radius: 6px; display: inline-block;">
+              <span style="color: #10b981;">u = 0.75</span> <span style="color: #64748b;">→ "Find the 75th percentile of the normal distribution"</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div style="display: grid; grid-template-columns: 50px 1fr; gap: 1rem; padding: 1.25rem; background: linear-gradient(135deg, #667eea15, #667eea05); border-radius: 12px; border: 1px solid #c4b5fd;">
+          <div style="display: flex; align-items: center; justify-content: center;">
+            <span style="background: #667eea; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-weight: bold;">3</span>
+          </div>
+          <div>
+            <h4 style="margin: 0 0 0.5rem 0; color: #5b21b6;">Use Inverse CDF to Find the Value</h4>
+            <p style="margin: 0; color: #334155; font-size: 0.95rem;">Use the <strong>Inverse CDF</strong> of our target distribution to find the value x that corresponds to this percentile. We're asking: "What is the value x such that 75% of values are ≤ x?"</p>
+            <div style="margin-top: 0.75rem; padding: 0.5rem 1rem; background: white; border-radius: 6px; display: inline-block;">
+              <code style="color: #667eea;">x = NORM.INV(0.75, 0, 1)</code> <span style="color: #64748b;">→ x ≈ 0.674</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual flow diagram -->
+      <div style="padding: 1.25rem; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
+        <div style="display: flex; align-items: center; justify-content: center; gap: 1rem; flex-wrap: wrap;">
+          <div style="text-align: center; padding: 0.75rem 1.25rem; background: #3b82f6; color: white; border-radius: 8px;">
+            <div style="font-size: 0.8rem;">RAND()</div>
+            <div style="font-weight: bold;">u = 0.75</div>
+          </div>
+          <i class="fas fa-arrow-right" style="color: #94a3b8;"></i>
+          <div style="text-align: center; padding: 0.75rem 1.25rem; background: #10b981; color: white; border-radius: 8px;">
+            <div style="font-size: 0.8rem;">Interpret as</div>
+            <div style="font-weight: bold;">75th percentile</div>
+          </div>
+          <i class="fas fa-arrow-right" style="color: #94a3b8;"></i>
+          <div style="text-align: center; padding: 0.75rem 1.25rem; background: #667eea; color: white; border-radius: 8px;">
+            <div style="font-size: 0.8rem;">NORM.INV(u)</div>
+            <div style="font-weight: bold;">x ≈ 0.674</div>
+          </div>
+          <i class="fas fa-arrow-right" style="color: #94a3b8;"></i>
+          <div style="text-align: center; padding: 0.75rem 1.25rem; background: linear-gradient(135deg, #667eea, #764ba2); color: white; border-radius: 8px;">
+            <div style="font-size: 0.8rem;">Result</div>
+            <div style="font-weight: bold;">Normal Random!</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 10: Why This Works - Visual Demonstration -->
+  <div class="lesson-slide" data-slide="10">
+    <div class="slide-header">
+      <h3 class="slide-title">Why This Works: Visual Demonstration</h3>
+      <p class="slide-module">Inverse Transform Sampling - Part 4</p>
+    </div>
+
+    <div class="slide-content">
+      <!-- Key insight -->
+      <div style="padding: 1rem; background: linear-gradient(135deg, #fef3c7, #fef9c3); border-radius: 12px; margin-bottom: 1.5rem; border-left: 4px solid #f59e0b;">
+        <p style="margin: 0; color: #78350f; font-size: 0.95rem;"><i class="fas fa-lightbulb" style="color: #f59e0b;"></i> <strong>The Magic:</strong> Regions with <em>higher probability density</em> correspond to <em>steeper parts</em> of the CDF. Therefore, uniform random numbers are more likely to be mapped to values in these high-density regions!</p>
+      </div>
+
+      <!-- Two-panel visualization -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+        <!-- PDF Panel -->
+        <div style="padding: 1.25rem; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
+          <h4 style="margin: 0 0 1rem 0; color: #334155; text-align: center;"><i class="fas fa-chart-area" style="color: #667eea;"></i> The Target PDF (Bell Curve)</h4>
+          <svg viewBox="0 0 280 120" style="width: 100%;">
+            <!-- Grid lines -->
+            <line x1="40" y1="100" x2="260" y2="100" stroke="#e2e8f0" stroke-width="1"/>
+            <line x1="40" y1="20" x2="40" y2="100" stroke="#e2e8f0" stroke-width="1"/>
+            <!-- Bell curve -->
+            <path d="M 40 100 Q 80 100 110 85 Q 130 55 150 30 Q 170 55 190 85 Q 220 100 260 100" fill="#667eea30" stroke="#667eea" stroke-width="2"/>
+            <!-- Labels -->
+            <text x="150" y="115" text-anchor="middle" font-size="10" fill="#666">x = 0 (mean)</text>
+            <text x="40" y="115" font-size="9" fill="#666">-3σ</text>
+            <text x="260" y="115" font-size="9" fill="#666">+3σ</text>
+            <!-- Annotation -->
+            <text x="150" y="55" text-anchor="middle" font-size="9" fill="#667eea" font-weight="bold">High density here</text>
+            <path d="M 150 60 L 150 75" stroke="#667eea" stroke-width="1" marker-end="url(#arrowhead)"/>
+          </svg>
+          <p style="margin: 0.5rem 0 0 0; text-align: center; font-size: 0.85rem; color: #64748b;">Values near μ are most likely</p>
+        </div>
+
+        <!-- CDF Panel -->
+        <div style="padding: 1.25rem; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
+          <h4 style="margin: 0 0 1rem 0; color: #334155; text-align: center;"><i class="fas fa-chart-line" style="color: #10b981;"></i> The CDF (S-Curve)</h4>
+          <svg viewBox="0 0 280 120" style="width: 100%;">
+            <!-- Grid lines -->
+            <line x1="40" y1="100" x2="260" y2="100" stroke="#e2e8f0" stroke-width="1"/>
+            <line x1="40" y1="20" x2="260" y2="20" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3"/>
+            <line x1="40" y1="20" x2="40" y2="100" stroke="#e2e8f0" stroke-width="1"/>
+            <!-- S-curve -->
+            <path d="M 40 98 Q 80 95 110 80 Q 140 50 150 60 Q 160 50 190 30 Q 220 22 260 20" fill="none" stroke="#10b981" stroke-width="2"/>
+            <!-- Labels -->
+            <text x="25" y="103" font-size="9" fill="#666">0</text>
+            <text x="25" y="25" font-size="9" fill="#666">1</text>
+            <text x="150" y="115" text-anchor="middle" font-size="10" fill="#666">x</text>
+            <!-- Steepest part annotation -->
+            <text x="150" y="45" text-anchor="middle" font-size="8" fill="#10b981" font-weight="bold">Steepest here!</text>
+            <line x1="130" y1="50" x2="170" y2="50" stroke="#10b981" stroke-width="2" stroke-dasharray="3"/>
+          </svg>
+          <p style="margin: 0.5rem 0 0 0; text-align: center; font-size: 0.85rem; color: #64748b;">Steep = more u values map here</p>
+        </div>
+      </div>
+
+      <!-- Result explanation -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+        <!-- The process -->
+        <div style="padding: 1.25rem; background: #f0f9ff; border-radius: 12px; border: 1px solid #bfdbfe;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #1e40af;"><i class="fas fa-random"></i> The Inverse Transform Process</h4>
+          <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.9rem; color: #334155;">
+            <li style="margin-bottom: 0.5rem;">Uniform u on y-axis → follow horizontal to CDF curve</li>
+            <li style="margin-bottom: 0.5rem;">Drop down to x-axis → that's your normal value!</li>
+            <li>Repeat 10,000 times → histogram matches the PDF</li>
+          </ul>
+        </div>
+
+        <!-- Why it works -->
+        <div style="padding: 1.25rem; background: #ecfdf5; border-radius: 12px; border: 1px solid #a7f3d0;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #065f46;"><i class="fas fa-check-double"></i> Why It Reproduces the Shape</h4>
+          <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.9rem; color: #334155;">
+            <li style="margin-bottom: 0.5rem;">Steep CDF regions → many u values map there</li>
+            <li style="margin-bottom: 0.5rem;">Flat CDF regions → few u values map there</li>
+            <li>Result: naturally reproduces high-density areas!</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 11: Putting It Together - NORM.INV(RAND()) -->
+  <div class="lesson-slide" data-slide="11">
+    <div class="slide-header">
+      <h3 class="slide-title">Putting It Together: NORM.INV(RAND(), ...)</h3>
+      <p class="slide-module">Inverse Transform Sampling - Part 5</p>
+    </div>
+
+    <div class="slide-content">
+      <!-- Excel formula breakdown -->
+      <div style="padding: 1.5rem; background: linear-gradient(135deg, #667eea15, #667eea05); border-radius: 12px; margin-bottom: 1.5rem; border: 1px solid #667eea;">
+        <h4 style="margin: 0 0 1rem 0; color: #667eea; text-align: center;"><i class="fas fa-file-excel"></i> The Excel Formula Explained</h4>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+          <div style="padding: 1rem; background: white; border-radius: 8px;">
+            <code style="display: block; text-align: center; font-size: 1.1rem; color: #3b82f6; margin-bottom: 0.75rem;">RAND()</code>
+            <p style="margin: 0; color: #475569; font-size: 0.9rem; text-align: center;">Generates our uniform random number <strong>u</strong> between 0 and 1</p>
+          </div>
+          <div style="padding: 1rem; background: white; border-radius: 8px;">
+            <code style="display: block; text-align: center; font-size: 1.1rem; color: #667eea; margin-bottom: 0.75rem;">NORM.INV(probability, mean, std_dev)</code>
+            <p style="margin: 0; color: #475569; font-size: 0.9rem; text-align: center;">The <strong>Inverse CDF</strong> for normal distribution — returns x where CDF(x) = probability</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Combined formula -->
+      <div style="padding: 1.25rem; background: #1e293b; border-radius: 12px; margin-bottom: 1.5rem; text-align: center;">
+        <code style="font-size: 1.3rem; color: #22d3ee;">Z = NORM.INV(RAND(), 0, 1)</code>
+        <p style="margin: 0.75rem 0 0 0; color: #94a3b8; font-size: 0.9rem;">Standard Normal: μ = 0, σ = 1</p>
+        <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #334155;">
+          <code style="font-size: 1.1rem; color: #a78bfa;">Z = NORM.INV(RAND(), mean, std_dev)</code>
+          <p style="margin: 0.5rem 0 0 0; color: #94a3b8; font-size: 0.85rem;">General Normal: specify your own μ and σ</p>
+        </div>
+      </div>
+
+      <!-- Application in GBM -->
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #10b98115, #10b98105); border-radius: 12px; border: 1px solid #a7f3d0;">
+        <h4 style="margin: 0 0 1rem 0; color: #065f46;"><i class="fas fa-chart-line"></i> Application in Monte Carlo Option Pricing</h4>
+        <p style="margin: 0 0 1rem 0; color: #334155; font-size: 0.95rem;">Under Geometric Brownian Motion, the terminal stock price is:</p>
+        <div style="padding: 1rem; background: white; border-radius: 8px; text-align: center; margin-bottom: 1rem;">
+          <span style="font-family: 'Times New Roman', serif; font-size: 1.15rem; color: #334155;">S<sub>T</sub> = S<sub>0</sub> · exp[(r - 0.5σ²)T + σ√T · <span style="color: #667eea; font-weight: bold;">Z</span>]</span>
+        </div>
+        <p style="margin: 0; color: #047857; font-size: 0.9rem; text-align: center;"><i class="fas fa-arrow-up" style="color: #10b981;"></i> We generate <strong style="color: #667eea;">Z</strong> using <code style="background: white; padding: 0.15rem 0.4rem; border-radius: 3px;">NORM.INV(RAND(), 0, 1)</code> to ensure stock price movements follow correct statistical properties!</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 12: Variance Reduction Techniques -->
+  <div class="lesson-slide" data-slide="12">
     <div class="slide-header">
       <h3 class="slide-title">Variance Reduction Techniques</h3>
       <p class="slide-module">Getting Better Results Faster</p>
@@ -599,8 +831,8 @@
     </div>
   </div>
 
-  <!-- Slide 9: When to Use Monte Carlo -->
-  <div class="lesson-slide" data-slide="9">
+  <!-- Slide 13: When to Use Monte Carlo -->
+  <div class="lesson-slide" data-slide="13">
     <div class="slide-header">
       <h3 class="slide-title">When to Use Monte Carlo</h3>
       <p class="slide-module">Choosing the Right Tool</p>
@@ -654,8 +886,8 @@
     </div>
   </div>
 
-  <!-- Slide 10: Lecture Notes -->
-  <div class="lesson-slide" data-slide="10">
+  <!-- Slide 14: Lecture Notes -->
+  <div class="lesson-slide" data-slide="14">
     <div class="slide-header">
       <h3 class="slide-title">Lecture Notes: Monte Carlo Essentials</h3>
     </div>
@@ -693,8 +925,8 @@
     </div>
   </div>
 
-  <!-- Slide 11: Key Takeaways & Next Lesson -->
-  <div class="lesson-slide" data-slide="11">
+  <!-- Slide 15: Key Takeaways & Next Lesson -->
+  <div class="lesson-slide" data-slide="15">
     <div class="slide-header">
       <h3 class="slide-title">Key Takeaways</h3>
       <p class="slide-module">What You Should Remember</p>
