@@ -1,0 +1,646 @@
+<!-- Lesson 3: Monte Carlo Simulation - HTML Content -->
+
+<div class="lesson-container" data-lesson-id="3" data-total-slides="10">
+
+  <!-- Slide 1: Cover -->
+  <div class="lesson-slide" data-slide="1">
+    <div class="slide-content cover-slide">
+      <h1 class="cover-title">Lesson 03</h1>
+      <h2 class="cover-subtitle">Monte Carlo Simulation</h2>
+      <p class="cover-tagline">From Theory to Practice in Option Pricing</p>
+      <div class="cover-institution">
+        <p class="institution-name">CityU MBA</p>
+        <p class="department">Module 1: Fundamentals</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 2: Why Monte Carlo Exists -->
+  <div class="lesson-slide" data-slide="2">
+    <div class="slide-header">
+      <h3 class="slide-title">Why Monte Carlo Exists</h3>
+      <p class="slide-module">Module 1: Fundamentals</p>
+    </div>
+
+    <div class="slide-content">
+      <!-- Three Methods Comparison Diagram -->
+      <div class="diagram-container" style="margin-bottom: 2rem;">
+        <svg viewBox="0 0 800 340" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <defs>
+            <linearGradient id="method1Grad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#3b82f6;stop-opacity:0.15" />
+              <stop offset="100%" style="stop-color:#3b82f6;stop-opacity:0.05" />
+            </linearGradient>
+            <linearGradient id="method2Grad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#f59e0b;stop-opacity:0.15" />
+              <stop offset="100%" style="stop-color:#f59e0b;stop-opacity:0.05" />
+            </linearGradient>
+            <linearGradient id="method3Grad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#10b981;stop-opacity:0.15" />
+              <stop offset="100%" style="stop-color:#10b981;stop-opacity:0.05" />
+            </linearGradient>
+          </defs>
+          
+          <!-- Method 1: Closed-Form -->
+          <rect x="20" y="30" width="240" height="260" rx="12" fill="url(#method1Grad)" stroke="#3b82f6" stroke-width="2"/>
+          <circle cx="140" cy="60" r="18" fill="#3b82f6"/>
+          <text x="140" y="66" text-anchor="middle" font-size="16" font-weight="bold" fill="white">1</text>
+          <text x="140" y="100" text-anchor="middle" font-size="16" font-weight="bold" fill="#1d4ed8">Closed-Form</text>
+          
+          <text x="140" y="130" text-anchor="middle" font-size="12" fill="#555">Instant calculation</text>
+          <text x="140" y="150" text-anchor="middle" font-size="12" fill="#555">Elegant formulas</text>
+          <text x="140" y="170" text-anchor="middle" font-size="12" fill="#555">Restricted assumptions</text>
+          
+          <rect x="40" y="190" width="200" height="28" rx="14" fill="#3b82f6" fill-opacity="0.2"/>
+          <text x="140" y="209" text-anchor="middle" font-size="11" font-weight="500" fill="#1d4ed8">Best For: Simple European Options</text>
+          
+          <text x="70" y="245" text-anchor="middle" font-size="11" fill="#64748b">SPEED</text>
+          <text x="70" y="265" text-anchor="middle" font-size="13" font-weight="bold" fill="#10b981">Instant</text>
+          <text x="210" y="245" text-anchor="middle" font-size="11" fill="#64748b">FLEXIBILITY</text>
+          <text x="210" y="265" text-anchor="middle" font-size="13" font-weight="bold" fill="#ef4444">Low</text>
+
+          <!-- Method 2: Numerical Methods -->
+          <rect x="280" y="30" width="240" height="260" rx="12" fill="url(#method2Grad)" stroke="#f59e0b" stroke-width="2"/>
+          <circle cx="400" cy="60" r="18" fill="#f59e0b"/>
+          <text x="400" y="66" text-anchor="middle" font-size="16" font-weight="bold" fill="white">2</text>
+          <text x="400" y="100" text-anchor="middle" font-size="16" font-weight="bold" fill="#b45309">Numerical Methods</text>
+          
+          <text x="400" y="130" text-anchor="middle" font-size="12" fill="#555">PDE / Binomial Trees</text>
+          <text x="400" y="150" text-anchor="middle" font-size="12" fill="#555">Grid-based logic</text>
+          <text x="400" y="170" text-anchor="middle" font-size="12" fill="#555">Curse of dimensionality</text>
+          
+          <rect x="300" y="190" width="200" height="28" rx="14" fill="#f59e0b" fill-opacity="0.2"/>
+          <text x="400" y="209" text-anchor="middle" font-size="11" font-weight="500" fill="#b45309">Best For: American Options (Early Exercise)</text>
+          
+          <text x="330" y="245" text-anchor="middle" font-size="11" fill="#64748b">SPEED</text>
+          <text x="330" y="265" text-anchor="middle" font-size="13" font-weight="bold" fill="#f59e0b">Medium</text>
+          <text x="470" y="245" text-anchor="middle" font-size="11" fill="#64748b">FLEXIBILITY</text>
+          <text x="470" y="265" text-anchor="middle" font-size="13" font-weight="bold" fill="#f59e0b">Medium</text>
+
+          <!-- Method 3: Monte Carlo -->
+          <rect x="540" y="30" width="240" height="260" rx="12" fill="url(#method3Grad)" stroke="#10b981" stroke-width="2"/>
+          <circle cx="660" cy="60" r="18" fill="#10b981"/>
+          <text x="660" y="66" text-anchor="middle" font-size="16" font-weight="bold" fill="white">3</text>
+          <text x="660" y="100" text-anchor="middle" font-size="16" font-weight="bold" fill="#047857">Monte Carlo</text>
+          
+          <text x="660" y="130" text-anchor="middle" font-size="12" fill="#555">Brute force simulation</text>
+          <text x="660" y="150" text-anchor="middle" font-size="12" fill="#555">Universal applicability</text>
+          <text x="660" y="170" text-anchor="middle" font-size="12" fill="#555">Computationally heavy</text>
+          
+          <rect x="560" y="190" width="200" height="28" rx="14" fill="#10b981" fill-opacity="0.2"/>
+          <text x="660" y="209" text-anchor="middle" font-size="11" font-weight="500" fill="#047857">Best For: Path-Dependent & Multi-Asset</text>
+          
+          <text x="590" y="245" text-anchor="middle" font-size="11" fill="#64748b">SPEED</text>
+          <text x="590" y="265" text-anchor="middle" font-size="13" font-weight="bold" fill="#ef4444">Slow</text>
+          <text x="730" y="245" text-anchor="middle" font-size="11" fill="#64748b">FLEXIBILITY</text>
+          <text x="730" y="265" text-anchor="middle" font-size="13" font-weight="bold" fill="#10b981">High</text>
+        </svg>
+      </div>
+
+      <!-- Quote Box -->
+      <div style="padding: 1.5rem 2rem; background: linear-gradient(135deg, #1e293b, #334155); border-radius: 12px; margin-top: 1rem;">
+        <div style="display: flex; align-items: flex-start; gap: 1rem;">
+          <span style="font-size: 3rem; color: #667eea; font-family: Georgia, serif; line-height: 1;">"</span>
+          <div>
+            <p style="margin: 0; font-size: 1.1rem; color: white; font-style: italic; line-height: 1.6;">If you can simulate a path and calculate a payoff, you can price the derivative.</p>
+            <p style="margin: 0.75rem 0 0 0; font-size: 0.85rem; color: #94a3b8;">The Universal Truth of Computational Finance</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 3: The Core Formula - GBM -->
+  <div class="lesson-slide" data-slide="3">
+    <div class="slide-header">
+      <h3 class="slide-title">Geometric Brownian Motion (GBM)</h3>
+      <p class="slide-module">The Foundation of Stock Price Simulation</p>
+    </div>
+
+    <div class="slide-content">
+      <!-- Main Formula Box -->
+      <div style="text-align: center; margin: 1.5rem 0;">
+        <div style="display: inline-block; padding: 1.5rem 3rem; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 12px; box-shadow: 0 4px 20px rgba(102,126,234,0.3);">
+          <span style="font-size: 1.5rem; font-weight: bold; color: white; font-family: 'Courier New', monospace;">
+            S<sub>T</sub> = S<sub>0</sub> × exp( (r - 0.5σ²)T + σ√T × Z )
+          </span>
+        </div>
+        <p style="margin-top: 1rem; color: #666; font-size: 1rem;">Stock price at time T under risk-neutral dynamics</p>
+      </div>
+
+      <!-- Formula Components -->
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; margin: 2rem 0;">
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, #667eea15, #667eea05); border-radius: 8px; border-left: 4px solid #667eea;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #667eea;">Drift Component: (r - 0.5σ²)T</h4>
+          <p style="margin: 0; font-size: 0.9rem; color: #555;">The deterministic trend. Uses risk-free rate r (not expected return μ) because we're in the risk-neutral world.</p>
+        </div>
+        
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, #10b98115, #10b98105); border-radius: 8px; border-left: 4px solid #10b981;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #10b981;">Shock Component: σ√T × Z</h4>
+          <p style="margin: 0; font-size: 0.9rem; color: #555;">The random volatility. Z is a standard normal random variable (mean 0, std dev 1).</p>
+        </div>
+      </div>
+
+      <!-- Variable Definitions -->
+      <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.75rem; padding: 1rem; background: #f8fafc; border-radius: 8px;">
+        <div style="text-align: center;">
+          <div style="font-size: 1.25rem; font-weight: bold; color: #667eea;">S<sub>0</sub></div>
+          <div style="font-size: 0.75rem; color: #64748b;">Current Price</div>
+        </div>
+        <div style="text-align: center;">
+          <div style="font-size: 1.25rem; font-weight: bold; color: #10b981;">r</div>
+          <div style="font-size: 0.75rem; color: #64748b;">Risk-free Rate</div>
+        </div>
+        <div style="text-align: center;">
+          <div style="font-size: 1.25rem; font-weight: bold; color: #f59e0b;">σ</div>
+          <div style="font-size: 0.75rem; color: #64748b;">Volatility</div>
+        </div>
+        <div style="text-align: center;">
+          <div style="font-size: 1.25rem; font-weight: bold; color: #8b5cf6;">T</div>
+          <div style="font-size: 0.75rem; color: #64748b;">Time to Maturity</div>
+        </div>
+        <div style="text-align: center;">
+          <div style="font-size: 1.25rem; font-weight: bold; color: #ef4444;">Z</div>
+          <div style="font-size: 0.75rem; color: #64748b;">Std Normal Rand</div>
+        </div>
+      </div>
+
+      <div class="key-insight" style="margin-top: 1.5rem; padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem;"></i>
+        <div><strong>Key Insight:</strong> The -0.5σ² term (Itô correction) ensures the expected return equals r. Without it, volatility would add an upward drift.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 4: Monte Carlo Implementation Steps -->
+  <div class="lesson-slide" data-slide="4">
+    <div class="slide-header">
+      <p style="color: #3b82f6; font-size: 0.9rem; margin: 0 0 0.5rem 0;">Lecture Notes</p>
+      <h3 class="slide-title">Monte Carlo Implementation</h3>
+    </div>
+
+    <div class="slide-content">
+      <!-- Formula Reminder -->
+      <div style="padding: 1.25rem; background: #f8fafc; border-radius: 8px; margin-bottom: 2rem; border: 1px solid #e2e8f0;">
+        <h4 style="margin: 0 0 0.75rem 0; color: #333;">The Geometric Brownian Motion Formula</h4>
+        <div style="font-size: 1.25rem; font-weight: bold; color: #3b82f6; font-family: 'Courier New', monospace;">
+          S<sub>T</sub> = S<sub>0</sub> × exp( (r - 0.5σ²)T + σ√T × Z )
+        </div>
+        <div style="display: flex; gap: 2rem; margin-top: 1rem;">
+          <div>
+            <span style="color: #667eea; font-weight: 500;">Drift Component:</span> <span style="color: #555;">(r - 0.5σ²)T</span>
+            <div style="font-size: 0.8rem; color: #64748b;">The deterministic trend.</div>
+          </div>
+          <div>
+            <span style="color: #10b981; font-weight: 500;">Shock Component:</span> <span style="color: #555;">σ√T × Z</span>
+            <div style="font-size: 0.8rem; color: #64748b;">The random volatility.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Three Steps -->
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;">
+        <div style="padding: 1.5rem; background: white; border-radius: 8px; border-left: 4px solid #667eea; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+          <div style="font-size: 2.5rem; font-weight: 200; color: #cbd5e1; margin-bottom: 0.5rem;">01</div>
+          <h4 style="margin: 0 0 0.75rem 0; color: #333;">Generate Z</h4>
+          <p style="margin: 0 0 1rem 0; font-size: 0.9rem; color: #555;">Create a standard normal random variable (mean 0, SD 1).</p>
+          <div style="padding: 0.5rem; background: #f0f9ff; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 0.85rem; color: #3b82f6;">
+            =NORM.S.INV(RAND())
+          </div>
+        </div>
+        
+        <div style="padding: 1.5rem; background: white; border-radius: 8px; border-left: 4px solid #10b981; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+          <div style="font-size: 2.5rem; font-weight: 200; color: #cbd5e1; margin-bottom: 0.5rem;">02</div>
+          <h4 style="margin: 0 0 0.75rem 0; color: #333;">Simulate Price</h4>
+          <p style="margin: 0 0 1rem 0; font-size: 0.9rem; color: #555;">Apply the GBM formula to project the stock price at maturity (S<sub>T</sub>).</p>
+          <div style="padding: 0.5rem; background: #f0fdf4; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 0.85rem; color: #10b981;">
+            =S*EXP((r-0.5*σ^2)*T + σ*SQRT(T)*Z)
+          </div>
+        </div>
+        
+        <div style="padding: 1.5rem; background: white; border-radius: 8px; border-left: 4px solid #f59e0b; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+          <div style="font-size: 2.5rem; font-weight: 200; color: #cbd5e1; margin-bottom: 0.5rem;">03</div>
+          <h4 style="margin: 0 0 0.75rem 0; color: #333;">Payoff & Discount</h4>
+          <p style="margin: 0 0 1rem 0; font-size: 0.9rem; color: #555;">Calculate the option payoff, average all simulations, and discount back.</p>
+          <div style="padding: 0.5rem; background: #fffbeb; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 0.85rem; color: #f59e0b;">
+            =AVERAGE(Payoffs) * EXP(-r*T)
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 5: Convergence and Law of Large Numbers -->
+  <div class="lesson-slide" data-slide="5">
+    <div class="slide-header">
+      <h3 class="slide-title">Convergence: Law of Large Numbers</h3>
+      <p class="slide-module">Understanding Monte Carlo Accuracy</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem;">
+        <!-- Left: Convergence Chart -->
+        <div>
+          <!-- SVG Convergence Chart -->
+          <div class="diagram-container">
+            <svg viewBox="0 0 500 280" style="width: 100%; max-width: 500px; margin: 0 auto; display: block;">
+              <defs>
+                <linearGradient id="ciGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" style="stop-color:#3b82f6;stop-opacity:0.3" />
+                  <stop offset="100%" style="stop-color:#3b82f6;stop-opacity:0.05" />
+                </linearGradient>
+              </defs>
+              
+              <!-- Chart Background -->
+              <rect x="60" y="20" width="420" height="200" fill="#f8fafc" rx="4"/>
+              
+              <!-- Y-axis -->
+              <line x1="60" y1="20" x2="60" y2="220" stroke="#cbd5e1" stroke-width="2"/>
+              <text x="15" y="120" text-anchor="middle" font-size="11" fill="#64748b" transform="rotate(-90, 15, 120)">Option Price ($)</text>
+              
+              <!-- Y-axis labels -->
+              <text x="50" y="35" text-anchor="end" font-size="10" fill="#64748b">22</text>
+              <text x="50" y="75" text-anchor="end" font-size="10" fill="#64748b">18</text>
+              <text x="50" y="120" text-anchor="end" font-size="10" fill="#64748b">14</text>
+              <text x="50" y="165" text-anchor="end" font-size="10" fill="#64748b">10</text>
+              <text x="50" y="210" text-anchor="end" font-size="10" fill="#64748b">6</text>
+              
+              <!-- X-axis -->
+              <line x1="60" y1="220" x2="480" y2="220" stroke="#cbd5e1" stroke-width="2"/>
+              <text x="270" y="265" text-anchor="middle" font-size="11" fill="#64748b">Simulations (N)</text>
+              
+              <!-- X-axis labels -->
+              <text x="100" y="240" text-anchor="middle" font-size="10" fill="#64748b">100</text>
+              <text x="200" y="240" text-anchor="middle" font-size="10" fill="#64748b">1,100</text>
+              <text x="300" y="240" text-anchor="middle" font-size="10" fill="#64748b">2,100</text>
+              <text x="400" y="240" text-anchor="middle" font-size="10" fill="#64748b">3,100</text>
+              <text x="470" y="240" text-anchor="middle" font-size="10" fill="#64748b">4,100</text>
+              
+              <!-- Confidence interval band (narrowing) -->
+              <path d="M70 50 Q150 45, 200 70 Q300 65, 400 80 L480 85 L480 155 Q400 160, 300 175 Q200 170, 150 195 L70 190 Z" fill="url(#ciGrad)"/>
+              
+              <!-- True value line -->
+              <line x1="60" y1="120" x2="480" y2="120" stroke="#10b981" stroke-width="2" stroke-dasharray="8,4"/>
+              <text x="485" y="123" font-size="10" fill="#10b981">B-S: $10.45</text>
+              
+              <!-- Monte Carlo estimate line (converging) -->
+              <path d="M70 45 Q100 180, 150 85 Q180 40, 220 150 Q260 90, 300 130 Q350 105, 400 115 Q450 125, 480 118" stroke="#3b82f6" stroke-width="2.5" fill="none"/>
+              
+              <!-- Endpoint marker -->
+              <circle cx="480" cy="118" r="4" fill="#3b82f6"/>
+            </svg>
+          </div>
+          
+          <div style="margin-top: 1rem; padding: 1rem; background: #fef3c7; border-radius: 8px;">
+            <p style="margin: 0; font-size: 0.9rem; color: #92400e;">
+              <strong>Insight:</strong> Error decreases proportional to 1/√N. To halve the error, you need 4× the simulations.
+            </p>
+          </div>
+        </div>
+        
+        <!-- Right: Excel Features -->
+        <div>
+          <h4 style="margin: 0 0 1rem 0; color: #667eea; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-cogs"></i> Excel Implementation Features
+          </h4>
+          
+          <div style="display: flex; flex-direction: column; gap: 1rem;">
+            <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
+              <div style="width: 28px; height: 28px; background: #3b82f6; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <i class="fas fa-random" style="color: white; font-size: 0.75rem;"></i>
+              </div>
+              <div>
+                <h5 style="margin: 0 0 0.25rem 0; font-size: 0.9rem; color: #333;">Random Number Generation</h5>
+                <p style="margin: 0; font-size: 0.8rem; color: #64748b;">Use =NORM.S.INV(RAND()) to generate standard normal random variables (Z).</p>
+              </div>
+            </div>
+            
+            <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
+              <div style="width: 28px; height: 28px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <i class="fas fa-sliders-h" style="color: white; font-size: 0.75rem;"></i>
+              </div>
+              <div>
+                <h5 style="margin: 0 0 0.25rem 0; font-size: 0.9rem; color: #333;">Simulation Control</h5>
+                <p style="margin: 0; font-size: 0.8rem; color: #64748b;">Implement a slider to control 'N' (path count). Start with 1,000 for speed, scale to 10,000+ for accuracy.</p>
+              </div>
+            </div>
+            
+            <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
+              <div style="width: 28px; height: 28px; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <i class="fas fa-chart-area" style="color: white; font-size: 0.75rem;"></i>
+              </div>
+              <div>
+                <h5 style="margin: 0 0 0.25rem 0; font-size: 0.9rem; color: #333;">Confidence Intervals</h5>
+                <p style="margin: 0; font-size: 0.8rem; color: #64748b;">Always display the 95% CI: Mean ± 1.96 × StdErr. Don't just show a single price point.</p>
+              </div>
+            </div>
+            
+            <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
+              <div style="width: 28px; height: 28px; background: #8b5cf6; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <i class="fas fa-compress-arrows-alt" style="color: white; font-size: 0.75rem;"></i>
+              </div>
+              <div>
+                <h5 style="margin: 0 0 0.25rem 0; font-size: 0.9rem; color: #333;">Variance Reduction</h5>
+                <p style="margin: 0; font-size: 0.8rem; color: #64748b;">Use "Antithetic Variates" (simulate +Z and -Z pairs) to significantly reduce error without adding compute time.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 6: Step-by-Step Excel Exercise -->
+  <div class="lesson-slide" data-slide="6">
+    <div class="slide-header">
+      <h3 class="slide-title">Step-by-Step Exercise: Building the Simulation</h3>
+      <p class="slide-module">Hands-On Excel Implementation</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 2rem;">
+        <!-- Objective Box -->
+        <div style="padding: 1.5rem; background: #f0f9ff; border-radius: 8px; border: 1px solid #bfdbfe;">
+          <span style="display: inline-block; padding: 0.25rem 0.75rem; background: #ef4444; color: white; border-radius: 4px; font-size: 0.75rem; font-weight: 600; margin-bottom: 0.75rem;">Objective</span>
+          <p style="margin: 0; font-size: 0.95rem; color: #1e40af;">Implement a 1,000-path Monte Carlo simulation for a Call Option in Excel.</p>
+        </div>
+        
+        <!-- Steps -->
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+          <div style="display: flex; gap: 1rem; align-items: flex-start;">
+            <div style="width: 32px; height: 32px; background: #1e293b; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <span style="color: white; font-size: 0.8rem; font-weight: bold;">1</span>
+            </div>
+            <div>
+              <span style="color: #3b82f6; font-weight: 600;">Define Inputs:</span>
+              <span style="color: #555;"> Set S=100, K=100, T=1, r=5%, σ=20% in named cells.</span>
+            </div>
+          </div>
+          
+          <div style="display: flex; gap: 1rem; align-items: flex-start;">
+            <div style="width: 32px; height: 32px; background: #1e293b; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <span style="color: white; font-size: 0.8rem; font-weight: bold;">2</span>
+            </div>
+            <div>
+              <span style="color: #3b82f6; font-weight: 600;">Generate Z (Randomness):</span>
+              <span style="color: #555;"> In cell A10, type </span>
+              <code style="background: #f0f9ff; padding: 0.15rem 0.4rem; border-radius: 3px; color: #3b82f6;">=NORM.S.INV(RAND())</code>
+            </div>
+          </div>
+          
+          <div style="display: flex; gap: 1rem; align-items: flex-start;">
+            <div style="width: 32px; height: 32px; background: #1e293b; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <span style="color: white; font-size: 0.8rem; font-weight: bold;">3</span>
+            </div>
+            <div>
+              <span style="color: #3b82f6; font-weight: 600;">Calculate Price (S<sub>T</sub>):</span>
+              <span style="color: #555;"> In B10, type </span>
+              <code style="background: #f0f9ff; padding: 0.15rem 0.4rem; border-radius: 3px; color: #3b82f6;">=S*EXP((r-0.5*σ^2)*T + σ*SQRT(T)*A10)</code>
+            </div>
+          </div>
+          
+          <div style="display: flex; gap: 1rem; align-items: flex-start;">
+            <div style="width: 32px; height: 32px; background: #1e293b; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <span style="color: white; font-size: 0.8rem; font-weight: bold;">4</span>
+            </div>
+            <div>
+              <span style="color: #3b82f6; font-weight: 600;">Calculate Payoff:</span>
+              <span style="color: #555;"> In C10, type </span>
+              <code style="background: #f0f9ff; padding: 0.15rem 0.4rem; border-radius: 3px; color: #3b82f6;">=MAX(B10-K, 0)</code>
+            </div>
+          </div>
+          
+          <div style="display: flex; gap: 1rem; align-items: flex-start;">
+            <div style="width: 32px; height: 32px; background: #1e293b; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <span style="color: white; font-size: 0.8rem; font-weight: bold;">5</span>
+            </div>
+            <div>
+              <span style="color: #3b82f6; font-weight: 600;">Simulate & Value:</span>
+              <span style="color: #555;"> Drag row 10 down to row 1010. Calculate </span>
+              <code style="background: #f0f9ff; padding: 0.15rem 0.4rem; border-radius: 3px; color: #3b82f6;">=AVERAGE(C10:C1010) * EXP(-r*T)</code>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Expected Result -->
+      <div style="margin-top: 2rem; padding: 1rem; background: linear-gradient(135deg, #10b98115, #10b98105); border-radius: 8px; border: 1px solid #10b981;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <h4 style="margin: 0 0 0.5rem 0; color: #047857;"><i class="fas fa-check-circle"></i> Expected Result</h4>
+            <p style="margin: 0; font-size: 0.9rem; color: #555;">Your Monte Carlo price should converge to approximately <strong>$10.45</strong> (the Black-Scholes price for these inputs).</p>
+          </div>
+          <div style="text-align: center; padding: 0.75rem 1.5rem; background: white; border-radius: 8px;">
+            <div style="font-size: 1.5rem; font-weight: bold; color: #10b981;">~$10.45</div>
+            <div style="font-size: 0.75rem; color: #64748b;">B-S Reference</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 7: Variance Reduction Techniques -->
+  <div class="lesson-slide" data-slide="7">
+    <div class="slide-header">
+      <h3 class="slide-title">Variance Reduction Techniques</h3>
+      <p class="slide-module">Getting Better Results Faster</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem;">
+        
+        <!-- Antithetic Variates -->
+        <div style="padding: 1.5rem; background: white; border-radius: 12px; border: 2px solid #667eea; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+            <div style="width: 40px; height: 40px; background: #667eea; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <i class="fas fa-exchange-alt" style="color: white;"></i>
+            </div>
+            <h4 style="margin: 0; color: #333;">Antithetic Variates</h4>
+          </div>
+          <p style="margin: 0 0 1rem 0; font-size: 0.9rem; color: #555;">For each random Z, also simulate with -Z. The negative correlation reduces variance.</p>
+          <div style="padding: 0.75rem; background: #f0f4ff; border-radius: 6px;">
+            <code style="font-size: 0.85rem; color: #667eea;">Path 1: Z = +1.5 → S<sub>T</sub> = $125</code><br>
+            <code style="font-size: 0.85rem; color: #667eea;">Path 2: Z = -1.5 → S<sub>T</sub> = $82</code>
+          </div>
+          <p style="margin: 0.75rem 0 0 0; font-size: 0.8rem; color: #10b981; font-weight: 500;"><i class="fas fa-arrow-down"></i> ~50% variance reduction</p>
+        </div>
+        
+        <!-- Control Variates -->
+        <div style="padding: 1.5rem; background: white; border-radius: 12px; border: 2px solid #10b981; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+            <div style="width: 40px; height: 40px; background: #10b981; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <i class="fas fa-crosshairs" style="color: white;"></i>
+            </div>
+            <h4 style="margin: 0; color: #333;">Control Variates</h4>
+          </div>
+          <p style="margin: 0 0 1rem 0; font-size: 0.9rem; color: #555;">Use a correlated variable with known expected value to adjust the estimate.</p>
+          <div style="padding: 0.75rem; background: #f0fdf4; border-radius: 6px;">
+            <code style="font-size: 0.85rem; color: #10b981;">Adjusted = MC_price - β(S̄ - E[S])</code>
+          </div>
+          <p style="margin: 0.75rem 0 0 0; font-size: 0.8rem; color: #10b981; font-weight: 500;"><i class="fas fa-arrow-down"></i> Up to 90% variance reduction</p>
+        </div>
+        
+        <!-- Importance Sampling -->
+        <div style="padding: 1.5rem; background: white; border-radius: 12px; border: 2px solid #f59e0b; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+            <div style="width: 40px; height: 40px; background: #f59e0b; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <i class="fas fa-bullseye" style="color: white;"></i>
+            </div>
+            <h4 style="margin: 0; color: #333;">Importance Sampling</h4>
+          </div>
+          <p style="margin: 0 0 1rem 0; font-size: 0.9rem; color: #555;">Sample more from regions that contribute most to the option value (e.g., near the strike).</p>
+          <p style="margin: 0; font-size: 0.8rem; color: #f59e0b; font-weight: 500;"><i class="fas fa-exclamation-triangle"></i> More complex to implement</p>
+        </div>
+        
+        <!-- Quasi-Random Numbers -->
+        <div style="padding: 1.5rem; background: white; border-radius: 12px; border: 2px solid #8b5cf6; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+            <div style="width: 40px; height: 40px; background: #8b5cf6; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <i class="fas fa-th" style="color: white;"></i>
+            </div>
+            <h4 style="margin: 0; color: #333;">Quasi-Random (Low-Discrepancy)</h4>
+          </div>
+          <p style="margin: 0 0 1rem 0; font-size: 0.9rem; color: #555;">Use Sobol or Halton sequences instead of pseudo-random numbers for more uniform coverage.</p>
+          <p style="margin: 0; font-size: 0.8rem; color: #8b5cf6; font-weight: 500;"><i class="fas fa-arrow-down"></i> Faster convergence (1/N vs 1/√N)</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 8: When to Use Monte Carlo -->
+  <div class="lesson-slide" data-slide="8">
+    <div class="slide-header">
+      <h3 class="slide-title">When to Use Monte Carlo</h3>
+      <p class="slide-module">Choosing the Right Tool</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+        <!-- Use Monte Carlo -->
+        <div style="padding: 1.5rem; background: linear-gradient(135deg, #10b98115, #10b98105); border-radius: 12px; border: 2px solid #10b981;">
+          <h4 style="margin: 0 0 1rem 0; color: #047857; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-check-circle"></i> Use Monte Carlo For
+          </h4>
+          <ul style="margin: 0; padding-left: 1.25rem; color: #555; font-size: 0.95rem; line-height: 1.8;">
+            <li><strong>Path-dependent options</strong> (Asian, Lookback, Barriers)</li>
+            <li><strong>Multi-asset derivatives</strong> (basket options, rainbow options)</li>
+            <li><strong>Complex payoffs</strong> that don't have closed-form solutions</li>
+            <li><strong>Stochastic volatility models</strong> (Heston, SABR)</li>
+            <li><strong>Credit derivatives</strong> (CDOs, CVA calculations)</li>
+            <li><strong>Risk metrics</strong> (VaR, Expected Shortfall)</li>
+          </ul>
+        </div>
+        
+        <!-- Don't Use Monte Carlo -->
+        <div style="padding: 1.5rem; background: linear-gradient(135deg, #ef444415, #ef444405); border-radius: 12px; border: 2px solid #ef4444;">
+          <h4 style="margin: 0 0 1rem 0; color: #dc2626; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-times-circle"></i> Consider Alternatives For
+          </h4>
+          <ul style="margin: 0; padding-left: 1.25rem; color: #555; font-size: 0.95rem; line-height: 1.8;">
+            <li><strong>Simple European options</strong> → Use Black-Scholes</li>
+            <li><strong>American options</strong> → Use binomial trees or finite difference</li>
+            <li><strong>When speed is critical</strong> → Use analytical approximations</li>
+            <li><strong>Greeks calculation</strong> → Consider bumping or adjoint AD</li>
+            <li><strong>Real-time pricing</strong> → Pre-compute or use fast approximations</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Decision Flowchart -->
+      <div style="margin-top: 2rem; padding: 1.5rem; background: #f8fafc; border-radius: 12px;">
+        <h4 style="margin: 0 0 1rem 0; color: #333; text-align: center;"><i class="fas fa-sitemap"></i> Quick Decision Guide</h4>
+        <div style="display: flex; justify-content: center; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+          <span style="padding: 0.5rem 1rem; background: #e0e7ff; border-radius: 20px; font-size: 0.85rem; color: #4338ca;">Simple European?</span>
+          <span style="color: #64748b;">→</span>
+          <span style="padding: 0.5rem 1rem; background: #10b981; border-radius: 20px; font-size: 0.85rem; color: white;">Black-Scholes</span>
+          <span style="color: #64748b; margin-left: 1rem;">|</span>
+          <span style="padding: 0.5rem 1rem; background: #fef3c7; border-radius: 20px; font-size: 0.85rem; color: #92400e; margin-left: 1rem;">Path-dependent?</span>
+          <span style="color: #64748b;">→</span>
+          <span style="padding: 0.5rem 1rem; background: #667eea; border-radius: 20px; font-size: 0.85rem; color: white;">Monte Carlo</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 9: Lecture Notes -->
+  <div class="lesson-slide" data-slide="9">
+    <div class="slide-header">
+      <h3 class="slide-title">Lecture Notes: Monte Carlo Essentials</h3>
+    </div>
+
+    <div class="slide-content lecture-notes" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem;">
+      <div class="note-item" style="padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #667eea;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #667eea;">Risk-Neutral Simulation</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555;">Always use drift = r (risk-free rate), not μ (expected return). The risk-neutral measure ensures the discounted expected payoff gives the fair price.</p>
+      </div>
+      
+      <div class="note-item" style="padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #10b981;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #10b981;">Standard Error</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555;">SE = σ<sub>payoff</sub> / √N. Report confidence intervals, not just point estimates. 95% CI = Mean ± 1.96 × SE.</p>
+      </div>
+      
+      <div class="note-item" style="padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #f59e0b;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #f59e0b;">Itô Correction</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555;">The -0.5σ² term in GBM ensures E[S<sub>T</sub>] = S<sub>0</sub>e<sup>rT</sup>. Without it, you'd overestimate the drift.</p>
+      </div>
+      
+      <div class="note-item" style="padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #8b5cf6;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #8b5cf6;">Convergence Rate</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555;">Error ∝ 1/√N. This is slow! 10,000 paths give ~1% accuracy. For 0.1% accuracy, you need 1,000,000 paths.</p>
+      </div>
+      
+      <div class="note-item" style="padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #3b82f6;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #3b82f6;">Random Seeds</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555;">For reproducibility, set a random seed. Different seeds will give slightly different results—this is expected!</p>
+      </div>
+      
+      <div class="note-item" style="padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #ef4444;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #ef4444;">Greeks via Monte Carlo</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555;">Bump-and-revalue: Δ ≈ [C(S+ε) - C(S-ε)] / (2ε). Use the same random numbers for both to reduce noise.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 10: Key Takeaways & Next Lesson -->
+  <div class="lesson-slide" data-slide="10">
+    <div class="slide-header">
+      <h3 class="slide-title">Key Takeaways</h3>
+      <p class="slide-module">What You Should Remember</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
+        <div style="padding: 1.5rem; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 12px; color: white; text-align: center;">
+          <i class="fas fa-dice" style="font-size: 2rem; margin-bottom: 0.75rem; opacity: 0.9;"></i>
+          <h4 style="margin: 0 0 0.5rem 0;">Simulate Paths</h4>
+          <p style="margin: 0; font-size: 0.85rem; opacity: 0.9;">Generate thousands of random stock price paths using GBM under risk-neutral dynamics.</p>
+        </div>
+        
+        <div style="padding: 1.5rem; background: linear-gradient(135deg, #10b981, #059669); border-radius: 12px; color: white; text-align: center;">
+          <i class="fas fa-calculator" style="font-size: 2rem; margin-bottom: 0.75rem; opacity: 0.9;"></i>
+          <h4 style="margin: 0 0 0.5rem 0;">Average Payoffs</h4>
+          <p style="margin: 0; font-size: 0.85rem; opacity: 0.9;">Calculate the option payoff for each path, take the average, and discount to present value.</p>
+        </div>
+        
+        <div style="padding: 1.5rem; background: linear-gradient(135deg, #f59e0b, #d97706); border-radius: 12px; color: white; text-align: center;">
+          <i class="fas fa-chart-line" style="font-size: 2rem; margin-bottom: 0.75rem; opacity: 0.9;"></i>
+          <h4 style="margin: 0 0 0.5rem 0;">Convergence</h4>
+          <p style="margin: 0; font-size: 0.85rem; opacity: 0.9;">More paths = better accuracy. Error decreases at rate 1/√N. Use variance reduction for efficiency.</p>
+        </div>
+      </div>
+
+      <!-- Next Lesson Teaser -->
+      <div style="padding: 1.5rem; background: linear-gradient(135deg, #1e293b, #334155); border-radius: 12px; color: white;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <p style="margin: 0 0 0.5rem 0; font-size: 0.85rem; color: #94a3b8;">Next Lesson</p>
+            <h4 style="margin: 0; font-size: 1.25rem;">Options Basics: Calls and Puts</h4>
+            <p style="margin: 0.5rem 0 0 0; font-size: 0.9rem; color: #cbd5e1;">Deep dive into option mechanics, intrinsic vs time value, and basic strategies.</p>
+          </div>
+          <i class="fas fa-arrow-right" style="font-size: 1.5rem; color: #667eea;"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
