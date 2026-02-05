@@ -629,14 +629,17 @@ async function openLessonViewer(lessonId) {
     // Also fetch available materials for download
     let materials = [];
     try {
-      const materialsResponse = await axios.get(`${API_BASE}/files/lesson/${lessonId}`, {
-        headers: { Authorization: `Bearer ${authToken}` }
-      });
-      if (materialsResponse.data.success) {
-        materials = materialsResponse.data.data.files || [];
+      const token = localStorage.getItem('authToken');
+      if (token) {
+        const materialsResponse = await axios.get(`${API_BASE}/files/lesson/${lessonId}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (materialsResponse.data.success) {
+          materials = materialsResponse.data.data.files || [];
+        }
       }
     } catch (e) {
-      console.log('No materials available');
+      console.log('No materials available', e);
     }
     currentLessonMaterials = materials;
     
