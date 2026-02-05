@@ -40,6 +40,11 @@ Preferred communication style: Simple, everyday language.
   - **Rubric Templates**: Save and reuse grading rubrics, set default templates for new assignments
   - Professor grading panel to view submissions, run AI grading, and finalize scores
 - **File Uploads**: Support for lesson materials and assignment submissions (local file storage)
+- **Downloadable Materials**: Professor-controlled release of sample answers and resources
+  - Materials tab in admin panel to view all uploaded files
+  - Toggle switch to enable/disable student downloads per file
+  - Students see download button in lesson viewer when materials are enabled
+  - Useful for releasing sample answers after students complete exercises
 - **Lesson Content**: HTML-based slide content with visual payoff diagrams for finance concepts
 - **Q&A System**: Students can ask questions (optionally linked to lessons), professors can reply and mark resolved
   - Student dashboard shows "My Questions" and "Announcements" panels with unread badges
