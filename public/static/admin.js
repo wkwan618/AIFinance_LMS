@@ -270,13 +270,75 @@ function editLesson(lessonId) {
   if (lesson) openLessonModal(lesson);
 }
 
-function exportLessonHTML(lessonId) {
+async function exportLessonHTML(lessonId) {
   const lesson = window._lessonsCache?.find(l => l.id === lessonId);
   if (!lesson || !lesson.content_html) {
     alert('No HTML content to export for this lesson.');
     return;
   }
-  const blob = new Blob([lesson.content_html], { type: 'text/html' });
+
+  let cssText = '';
+  try {
+    const cssResponse = await fetch('/static/lesson-viewer.css');
+    cssText = await cssResponse.text();
+  } catch (e) {
+    console.warn('Could not fetch lesson-viewer.css, exporting without styles');
+  }
+
+  const contentHtml = lesson.content_html
+    .replace(/display:\s*none/g, 'display: block')
+    .replace(/\.lesson-slide\s*\{[^}]*display:\s*none[^}]*\}/g, '');
+
+  const fullHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson ${lesson.lesson_number}: ${lesson.title}</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: #f9fafb;
+      color: #1f2937;
+      line-height: 1.6;
+    }
+    .export-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 30px 40px;
+      text-align: center;
+    }
+    .export-header h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 5px; }
+    .export-header p { font-size: 1rem; opacity: 0.9; }
+    .export-body { padding: 40px; max-width: 1000px; margin: 0 auto; }
+
+    ${cssText}
+
+    .lesson-slide { display: block !important; margin-bottom: 60px; page-break-inside: avoid; }
+    .lesson-slide:last-child { margin-bottom: 0; }
+    .lesson-container { max-width: 900px; margin: 0 auto; }
+
+    @media print {
+      .lesson-slide { page-break-after: always; margin-bottom: 0; }
+      .export-header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { background: white; }
+    }
+  </style>
+</head>
+<body>
+  <div class="export-header">
+    <h1>Lesson ${lesson.lesson_number}: ${lesson.title}</h1>
+    <p>${lesson.module || ''} — Applications of Advanced Derivatives & AI in Finance</p>
+  </div>
+  <div class="export-body">
+    ${contentHtml}
+  </div>
+</body>
+</html>`;
+
+  const blob = new Blob([fullHtml], { type: 'text/html' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
