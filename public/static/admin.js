@@ -78,6 +78,7 @@ async function loadLessons() {
 }
 
 function renderLessons(lessons) {
+  window._lessonsCache = lessons;
   const grouped = lessons.reduce((acc, lesson) => {
     const module = lesson.module || 'Other';
     if (!acc[module]) acc[module] = [];
@@ -116,7 +117,10 @@ function renderLessons(lessons) {
             <p class="text-sm text-gray-600">${lesson.description || 'No description'}</p>
           </div>
           <div class="flex gap-2 ml-4">
-            <button onclick='editLesson(${JSON.stringify(lesson)})' class="text-blue-600 hover:text-blue-800" title="Edit">
+            <button onclick="exportLessonHTML(${lesson.id})" class="text-green-600 hover:text-green-800" title="Export HTML">
+              <i class="fas fa-file-export"></i>
+            </button>
+            <button onclick="editLesson(${lesson.id})" class="text-blue-600 hover:text-blue-800" title="Edit">
               <i class="fas fa-edit"></i>
             </button>
             <button onclick="deleteLesson(${lesson.id})" class="text-red-600 hover:text-red-800" title="Delete">
@@ -169,6 +173,7 @@ function openLessonModal(lesson = null) {
         <label class="block text-sm font-medium mb-1">Module</label>
         <select id="lesson-module" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
           <option value="">Select Module</option>
+          <option value="Module 1: Fundamentals" ${lesson?.module === 'Module 1: Fundamentals' ? 'selected' : ''}>Module 1: Fundamentals</option>
           <option value="Derivatives Fundamentals" ${lesson?.module === 'Derivatives Fundamentals' ? 'selected' : ''}>Derivatives Fundamentals</option>
           <option value="Exotic Derivatives" ${lesson?.module === 'Exotic Derivatives' ? 'selected' : ''}>Exotic Derivatives</option>
           <option value="Market Microstructure" ${lesson?.module === 'Market Microstructure' ? 'selected' : ''}>Market Microstructure</option>
@@ -260,8 +265,27 @@ async function saveLesson(id = null) {
   }
 }
 
-function editLesson(lesson) {
-  openLessonModal(lesson);
+function editLesson(lessonId) {
+  const lesson = window._lessonsCache?.find(l => l.id === lessonId);
+  if (lesson) openLessonModal(lesson);
+}
+
+function exportLessonHTML(lessonId) {
+  const lesson = window._lessonsCache?.find(l => l.id === lessonId);
+  if (!lesson || !lesson.content_html) {
+    alert('No HTML content to export for this lesson.');
+    return;
+  }
+  const blob = new Blob([lesson.content_html], { type: 'text/html' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const slug = lesson.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  a.download = `lesson-${lesson.lesson_number}-${slug}.html`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 async function deleteLesson(id) {
