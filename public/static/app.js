@@ -1037,15 +1037,37 @@ var quizData = [
     explain: "The Knock-Out (AutoCall) level is 90% of the initial price. If the worst-of stock is at or above 90% on an observation date, the FCN terminates early and the investor gets principal + coupon back."
   },
   {
-    q: "From the GOOGL + MRVL FCN termsheet: Is the Knock-In European (EKI) or American (AKI)?",
+    q: "What is the difference between American Knock-In (AKI) and European Knock-In (EKI)?",
     opts: [
-      "A) American — barrier is monitored continuously",
-      "B) European — barrier is checked only at maturity",
-      "C) Both — checked daily and at maturity",
-      "D) Neither — there is no barrier condition"
+      "A) AKI checks the barrier only at maturity; EKI monitors continuously",
+      "B) AKI monitors the barrier continuously throughout the term; EKI checks only at maturity",
+      "C) AKI applies to call options only; EKI applies to put options only",
+      "D) There is no difference — both check the barrier daily"
     ],
     ans: 1,
-    explain: "This FCN uses European Knock-In (EKI), meaning the barrier is only assessed at the final valuation date (maturity). Temporary dips below 60% during the term do not trigger knock-in."
+    explain: "American Knock-In (AKI) monitors the barrier continuously — if the price touches the barrier at any point during the term, knock-in is triggered. European Knock-In (EKI) only checks the barrier at maturity, so temporary dips below the barrier during the term don't count."
+  },
+  {
+    q: "From the GOOGL + MRVL FCN termsheet: What Knock-In style does this FCN use?",
+    opts: [
+      "A) American Knock-In (AKI) — barrier monitored continuously",
+      "B) European Knock-In (EKI) — barrier checked only at maturity",
+      "C) No knock-in barrier exists in this FCN",
+      "D) Both AKI and EKI are used for different underlyings"
+    ],
+    ans: 1,
+    explain: "This FCN uses European Knock-In (EKI), meaning the barrier is only assessed at the final valuation date (maturity). This is why MRVL could drop to 61.4% during the term and still not trigger knock-in — only the final price matters."
+  },
+  {
+    q: "During the life of the GOOGL + MRVL FCN, MRVL dropped as low as 55% of its initial price before recovering to 61.4% at maturity. Was knock-in triggered?",
+    opts: [
+      "A) Yes — MRVL breached the 60% KI barrier during the term",
+      "B) No — this FCN uses EKI, so only the price at maturity matters",
+      "C) Yes — both stocks must be above the barrier at all times",
+      "D) No — knock-in only applies to GOOGL, not MRVL"
+    ],
+    ans: 1,
+    explain: "Because this FCN uses European Knock-In (EKI), the barrier is only checked at maturity. Even though MRVL dropped to 55% during the term (below the 60% KI barrier), it recovered to 61.4% by maturity — above the 60% barrier — so knock-in was NOT triggered. If this were AKI, the investor would have lost principal protection."
   },
   {
     q: "The FCN has Nominal $1,000,000, coupon 15% p.a., and 6-month maturity. No KI or KO is triggered. What does the investor receive?",
