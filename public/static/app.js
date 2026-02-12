@@ -1002,6 +1002,157 @@ function viewModelAnswer(materialId) {
     });
 }
 
+var quizData = [
+  {
+    q: "An FCN investor receives a 15% p.a. coupon. In exchange, what risk do they take on?",
+    opts: [
+      "A) Risk of the issuer defaulting on coupon payments",
+      "B) Risk of being forced to buy the worst-performing stock at the strike price if it falls below the barrier",
+      "C) Risk of missing out on stock price gains above the knock-out level",
+      "D) Risk of the coupon rate being reduced mid-term"
+    ],
+    ans: 1,
+    explain: "The core FCN trade-off: investors sell a put option (risk of buying depreciated stock) in exchange for enhanced coupon income. If the worst-of stock breaches the KI barrier and stays below strike at maturity, the investor receives shares instead of cash."
+  },
+  {
+    q: "MRVL drops to 61.4% of its initial price at maturity. The KI barrier is 60%. What happens to the investor's principal?",
+    opts: [
+      "A) Principal is lost — the stock fell too far",
+      "B) Principal is safe — 61.4% is above the 60% KI barrier",
+      "C) Principal is partially returned based on the stock price",
+      "D) It depends on whether GOOGL also fell"
+    ],
+    ans: 1,
+    explain: "61.4% > 60% KI barrier = the knock-in was never triggered. The investor receives full principal + coupon, despite MRVL crashing nearly 39%. This is the power of barrier protection — survival by just $1.72 per share."
+  },
+  {
+    q: "What is the key difference between European Knock-In (EKI) and American Knock-In (AKI)?",
+    opts: [
+      "A) EKI pays higher coupons than AKI",
+      "B) EKI checks the barrier only at maturity; AKI checks continuously throughout the term",
+      "C) EKI applies to European stocks; AKI applies to American stocks",
+      "D) EKI has a lower barrier level than AKI"
+    ],
+    ans: 1,
+    explain: "EKI = checked once at maturity (like a photo finish). AKI = checked every day (like a tightrope — one touch and you're out). EKI is much safer for investors because temporary dips don't count."
+  },
+  {
+    q: "In a worst-of FCN linked to GOOGL and MRVL, which stock determines the payoff outcome?",
+    opts: [
+      "A) GOOGL, because it has the higher price",
+      "B) The stock with the best performance relative to its initial price",
+      "C) The stock with the worst performance relative to its initial price",
+      "D) Both stocks equally — the average is used"
+    ],
+    ans: 2,
+    explain: "Worst-of means the weakest link determines your fate. Even if GOOGL stays flat, if MRVL crashes below the barrier, you bear the loss. This is why worst-of FCNs offer higher coupons — more risk."
+  },
+  {
+    q: "The FCN has a Knock-Out (KO) level at 90%. If the worst-of stock is at 95% on an observation date, what happens?",
+    opts: [
+      "A) Nothing — the stock needs to be above 100%",
+      "B) The FCN is terminated early — investor gets principal + coupon back",
+      "C) The coupon rate increases for the remaining term",
+      "D) The KI barrier is removed for the remaining term"
+    ],
+    ans: 1,
+    explain: "When the worst-of stock exceeds the KO level on an observation date, the FCN auto-calls (terminates early). The investor receives their full principal plus the accrued coupon. This caps the issuer's cost but limits the investor's total coupon income."
+  }
+];
+var quizCurrent = 0;
+var quizScore = 0;
+var quizAnswered = false;
+
+function initQuiz() {
+  quizCurrent = 0;
+  quizScore = 0;
+  quizAnswered = false;
+  renderQuizQuestion();
+}
+
+function renderQuizQuestion() {
+  var container = document.getElementById('quiz-container');
+  if (!container) return;
+  if (quizCurrent >= quizData.length) {
+    var pct = Math.round((quizScore / quizData.length) * 100);
+    var emoji = pct === 100 ? '&#127942;' : pct >= 60 ? '&#128170;' : '&#128218;';
+    var msg = pct === 100 ? 'Perfect score! You\'ve mastered FCN concepts.' : pct >= 60 ? 'Good job! Review the questions you missed.' : 'Keep studying — revisit the FCN slides and try again.';
+    container.innerHTML = '<div style="text-align:center;padding:2rem;">'
+      + '<div style="font-size:3rem;margin-bottom:1rem;">' + emoji + '</div>'
+      + '<h4 style="margin:0 0 0.5rem 0;color:#1f2937;font-size:1.3rem;">Quiz Complete!</h4>'
+      + '<div style="font-size:2rem;font-weight:bold;color:' + (pct >= 60 ? '#10b981' : '#ef4444') + ';margin:0.75rem 0;">' + quizScore + ' / ' + quizData.length + '</div>'
+      + '<p style="color:#4b5563;margin:0 0 1.5rem 0;">' + msg + '</p>'
+      + '<button onclick="initQuiz()" style="padding:0.6rem 1.5rem;background:#667eea;color:white;border:none;border-radius:8px;cursor:pointer;font-size:0.9rem;font-weight:600;"><i class="fas fa-redo"></i> Try Again</button>'
+      + '</div>';
+    return;
+  }
+  quizAnswered = false;
+  var item = quizData[quizCurrent];
+  var html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">'
+    + '<span style="font-size:0.8rem;color:#64748b;">Question ' + (quizCurrent + 1) + ' of ' + quizData.length + '</span>'
+    + '<span style="font-size:0.8rem;color:#667eea;font-weight:600;">Score: ' + quizScore + '/' + quizData.length + '</span>'
+    + '</div>';
+  html += '<div style="display:flex;gap:0.25rem;margin-bottom:1.25rem;">';
+  for (var p = 0; p < quizData.length; p++) {
+    var c = p < quizCurrent ? '#10b981' : p === quizCurrent ? '#667eea' : '#e2e8f0';
+    html += '<div style="flex:1;height:4px;background:' + c + ';border-radius:2px;"></div>';
+  }
+  html += '</div>';
+  html += '<div style="padding:1.25rem;background:linear-gradient(135deg,#f0f4ff,#ede9fe);border-radius:12px;margin-bottom:1.25rem;">'
+    + '<p style="margin:0;font-size:0.95rem;color:#1f2937;font-weight:500;line-height:1.5;">' + item.q + '</p></div>';
+  html += '<div style="display:flex;flex-direction:column;gap:0.6rem;" id="quiz-options">';
+  for (var i = 0; i < item.opts.length; i++) {
+    html += '<button onclick="selectQuizAnswer(' + i + ')" id="quiz-opt-' + i + '" style="text-align:left;padding:0.75rem 1rem;background:white;border:2px solid #e2e8f0;border-radius:8px;cursor:pointer;font-size:0.85rem;color:#374151;transition:all 0.2s;">' + item.opts[i] + '</button>';
+  }
+  html += '</div>';
+  html += '<div id="quiz-feedback" style="display:none;margin-top:1rem;"></div>';
+  html += '<div id="quiz-next-btn" style="display:none;margin-top:1rem;text-align:right;">'
+    + '<button onclick="nextQuizQuestion()" style="padding:0.5rem 1.25rem;background:#667eea;color:white;border:none;border-radius:8px;cursor:pointer;font-size:0.85rem;font-weight:600;">'
+    + (quizCurrent < quizData.length - 1 ? 'Next Question <i class="fas fa-arrow-right"></i>' : 'See Results <i class="fas fa-trophy"></i>') + '</button></div>';
+  container.innerHTML = html;
+}
+
+function selectQuizAnswer(idx) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  var item = quizData[quizCurrent];
+  var correct = idx === item.ans;
+  if (correct) quizScore++;
+  for (var i = 0; i < item.opts.length; i++) {
+    var btn = document.getElementById('quiz-opt-' + i);
+    if (!btn) continue;
+    btn.style.cursor = 'default';
+    if (i === item.ans) {
+      btn.style.borderColor = '#10b981';
+      btn.style.background = '#ecfdf5';
+      btn.style.color = '#047857';
+      btn.style.fontWeight = '600';
+    } else if (i === idx && !correct) {
+      btn.style.borderColor = '#ef4444';
+      btn.style.background = '#fef2f2';
+      btn.style.color = '#dc2626';
+    } else {
+      btn.style.opacity = '0.5';
+    }
+  }
+  var fb = document.getElementById('quiz-feedback');
+  if (fb) {
+    var icon = correct ? '<i class="fas fa-check-circle" style="color:#10b981;"></i>' : '<i class="fas fa-times-circle" style="color:#ef4444;"></i>';
+    var label = correct ? 'Correct!' : 'Not quite.';
+    fb.innerHTML = '<div style="padding:1rem;background:' + (correct ? '#f0fdf4' : '#fef2f2') + ';border-radius:8px;border-left:4px solid ' + (correct ? '#10b981' : '#ef4444') + ';">'
+      + '<div style="font-weight:600;margin-bottom:0.4rem;color:' + (correct ? '#047857' : '#dc2626') + ';">' + icon + ' ' + label + '</div>'
+      + '<p style="margin:0;font-size:0.82rem;color:#4b5563;line-height:1.5;">' + item.explain + '</p></div>';
+    fb.style.display = 'block';
+  }
+  var nb = document.getElementById('quiz-next-btn');
+  if (nb) nb.style.display = 'block';
+}
+
+function nextQuizQuestion() {
+  quizCurrent++;
+  renderQuizQuestion();
+}
+
 // Close lesson viewer
 function closeLessonViewer() {
   const modal = document.getElementById('lesson-viewer-modal');
