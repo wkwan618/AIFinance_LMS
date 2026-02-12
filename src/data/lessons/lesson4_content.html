@@ -418,7 +418,46 @@
     </div>
   </div>
 
-  <!-- Slide 8: Path Dependence Introduction -->
+  <!-- Slide 8: Asymmetric Payoff - The Goal & How -->
+  <div class="lesson-slide" data-slide="8">
+    <div class="slide-header">
+      <h3 class="slide-title">Generating Asymmetric Payoffs</h3>
+      <p class="slide-module">The Incentive Behind Structured Products</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="margin-bottom: 1.5rem;">
+        <h4 style="margin: 0 0 0.75rem 0; color: #1f2937; font-size: 0.95rem;"><i class="fas fa-bullseye" style="color: #667eea; margin-right: 0.5rem;"></i>This Is What We Want to Achieve</h4>
+        <div style="background: #f8fafc; border-radius: 12px; padding: 0.75rem; border: 1px solid #e2e8f0;">
+          <img src="/static/asymmetric_payoff_goal.png" alt="Structured Product Payoff — Loss area pushed to the left, large profit zone with cushion" style="width: 100%; border-radius: 8px; display: block;" />
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; margin-top: 0.75rem;">
+          <div style="padding: 0.6rem 0.75rem; background: #fef2f2; border-radius: 8px; border-left: 3px solid #ef4444;">
+            <p style="margin: 0; font-size: 0.78rem; color: #991b1b; line-height: 1.4;"><strong>Loss zone (red)</strong> pushed far to the left — probability of loss greatly reduced</p>
+          </div>
+          <div style="padding: 0.6rem 0.75rem; background: #ecfdf5; border-radius: 8px; border-left: 3px solid #10b981;">
+            <p style="margin: 0; font-size: 0.78rem; color: #065f46; line-height: 1.4;"><strong>Cushion zone</strong> — no loss in the expected price range around spot</p>
+          </div>
+          <div style="padding: 0.6rem 0.75rem; background: #f0f4ff; border-radius: 8px; border-left: 3px solid #667eea;">
+            <p style="margin: 0; font-size: 0.78rem; color: #3730a3; line-height: 1.4;"><strong>Profit zone (green)</strong> covers most of the expected price range</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #1e293b, #334155); border-radius: 12px; color: white;">
+        <h4 style="margin: 0 0 0.75rem 0; font-size: 0.95rem; color: #f1f5f9;"><i class="fas fa-tools" style="margin-right: 0.5rem; color: #fbbf24;"></i>How Can We Achieve That?</h4>
+        <ul style="margin: 0; padding-left: 1.2rem; font-size: 0.85rem; line-height: 1.8; color: #e2e8f0;">
+          <li>Need better investment tools to generate <strong style="color: #fbbf24;">asymmetric payoffs</strong></li>
+          <li>In other words, we need ways to generate <strong style="color: #34d399;">more expensive downside Put options</strong> or <strong style="color: #60a5fa;">cheaper upside Calls</strong> or a <strong style="color: #c084fc;">combination of both</strong></li>
+        </ul>
+        <div style="margin-top: 0.75rem; padding: 0.75rem; background: rgba(255,255,255,0.1); border-radius: 8px; font-size: 0.82rem; color: #cbd5e1;">
+          <i class="fas fa-arrow-right" style="color: #fbbf24; margin-right: 0.5rem;"></i><strong>This is exactly what FCNs do</strong> — they use barrier conditions (KI/KO) to reshape the payoff, creating that asymmetric profile where losses only occur in extreme scenarios.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 9: Path Dependence Introduction -->
   <div class="lesson-slide" data-slide="8">
     <div class="slide-header">
       <p style="color: #3b82f6; font-size: 0.9rem; margin: 0 0 0.5rem 0;">Lecture Notes</p>
