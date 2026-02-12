@@ -1,0 +1,1284 @@
+<!-- Lesson 4: Payoff Engineering - HTML Content -->
+
+<div class="lesson-container" data-lesson-id="4" data-total-slides="20">
+
+  <!-- Slide 1: Cover -->
+  <div class="lesson-slide" data-slide="1">
+    <div class="slide-content cover-slide">
+      <h1 class="cover-title">Lesson 04</h1>
+      <h2 class="cover-subtitle">Payoff Engineering</h2>
+      <p class="cover-tagline">From Traditional Options to Path-Dependent Structures</p>
+      <div class="cover-institution">
+        <p class="institution-name">CityU MBA</p>
+        <p class="department">Module 1: Fundamentals</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 2: Building Blocks Review -->
+  <div class="lesson-slide" data-slide="2">
+    <div class="slide-header">
+      <h3 class="slide-title">Building Blocks for Payoff Engineering</h3>
+      <p class="slide-module">Review from Lessons 1-3</p>
+    </div>
+
+    <div class="slide-content">
+      <div class="diagram-container" style="margin-bottom: 1.5rem;">
+        <svg viewBox="0 0 800 220" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <defs>
+            <marker id="arrowRed4" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#ef4444"/>
+            </marker>
+            <marker id="arrowGreen4" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#10b981"/>
+            </marker>
+            <marker id="arrowPurple4" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#667eea"/>
+            </marker>
+          </defs>
+
+          <!-- Short Put -->
+          <rect x="10" y="10" width="200" height="200" rx="10" fill="#fef2f2" stroke="#ef4444" stroke-width="2"/>
+          <text x="110" y="35" text-anchor="middle" font-size="13" font-weight="bold" fill="#dc2626">Short Put</text>
+          <line x1="30" y1="120" x2="200" y2="120" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4"/>
+          <line x1="110" y1="40" x2="110" y2="200" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4"/>
+          <path d="M30 55 L110 120 L190 120" stroke="#ef4444" stroke-width="3" fill="none"/>
+          <text x="60" y="195" text-anchor="middle" font-size="10" fill="#64748b">Downside Exposure</text>
+
+          <!-- Plus Sign -->
+          <text x="240" y="120" text-anchor="middle" font-size="28" font-weight="bold" fill="#64748b">+</text>
+
+          <!-- Long Call -->
+          <rect x="270" y="10" width="200" height="200" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+          <text x="370" y="35" text-anchor="middle" font-size="13" font-weight="bold" fill="#047857">Long Call</text>
+          <line x1="290" y1="120" x2="460" y2="120" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4"/>
+          <line x1="370" y1="40" x2="370" y2="200" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4"/>
+          <path d="M290 120 L370 120 L450 55" stroke="#10b981" stroke-width="3" fill="none"/>
+          <text x="400" y="195" text-anchor="middle" font-size="10" fill="#64748b">Upside Exposure</text>
+
+          <!-- Equals Sign -->
+          <text x="505" y="120" text-anchor="middle" font-size="28" font-weight="bold" fill="#64748b">=</text>
+
+          <!-- Risk Reversal -->
+          <rect x="535" y="10" width="255" height="200" rx="10" fill="#f0f4ff" stroke="#667eea" stroke-width="2"/>
+          <text x="662" y="35" text-anchor="middle" font-size="13" font-weight="bold" fill="#4338ca">Risk Reversal</text>
+          <line x1="555" y1="120" x2="780" y2="120" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4"/>
+          <line x1="620" y1="40" x2="620" y2="200" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4"/>
+          <line x1="710" y1="40" x2="710" y2="200" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4"/>
+          <path d="M555 55 L620 120 L710 120 L780 55" stroke="#667eea" stroke-width="3" fill="none"/>
+          <text x="662" y="195" text-anchor="middle" font-size="10" fill="#64748b">Short Put + Long Call</text>
+        </svg>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.5rem;">
+        <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; border-left: 4px solid #ef4444;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #dc2626; font-size: 0.9rem;"><i class="fas fa-arrow-down"></i> Short Put</h4>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Downside exposure — you accept risk if the price falls below the strike.</p>
+        </div>
+        <div style="padding: 1rem; background: #ecfdf5; border-radius: 8px; border-left: 4px solid #10b981;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #047857; font-size: 0.9rem;"><i class="fas fa-arrow-up"></i> Long Call</h4>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Upside exposure — you profit when the price rises above the strike.</p>
+        </div>
+        <div style="padding: 1rem; background: #f0f4ff; border-radius: 8px; border-left: 4px solid #667eea;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #4338ca; font-size: 0.9rem;"><i class="fas fa-exchange-alt"></i> Risk Reversal</h4>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Symmetric shape around entry — the typical combination structure.</p>
+        </div>
+      </div>
+
+      <div style="margin-top: 1rem; padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem;"></i>
+        <div><strong>Key Insight:</strong> The more downside protection you seek, the more immediate upside you must give up. Very symmetric shape around the point of entry — limited with the payoff.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 3: From Single Options to Strategies -->
+  <div class="lesson-slide" data-slide="3">
+    <div class="slide-header">
+      <h3 class="slide-title">From Single Options to Strategies</h3>
+      <p class="slide-module">Moving from "Betting" to "Engineering"</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 1.25rem; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 1.5rem;">
+        <h4 style="margin: 0 0 0.75rem 0; color: #333;">PAYOFF COMPONENTS — The Extremes of Single Options</h4>
+        <ul style="margin: 0; padding-left: 1.25rem; color: #555; font-size: 0.95rem; line-height: 1.8;">
+          <li><strong style="color: #10b981;">Long Call:</strong> Unlimited upside potential, defined risk</li>
+          <li><strong style="color: #ef4444;">Long Put:</strong> Profit from price decline, defined risk</li>
+          <li><strong style="color: #f59e0b;">Reality:</strong> Real investors rarely want these extreme "all-or-nothing" outcomes</li>
+        </ul>
+      </div>
+
+      <h4 style="margin: 0 0 1rem 0; color: #333;">Why We Build Strategies</h4>
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; margin-bottom: 1.5rem;">
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #667eea; box-shadow: 0 2px 8px rgba(0,0,0,0.05); text-align: center;">
+          <div style="width: 48px; height: 48px; background: #667eea; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem auto;">
+            <i class="fas fa-chart-line" style="color: white; font-size: 1.1rem;"></i>
+          </div>
+          <h5 style="margin: 0 0 0.5rem 0; color: #333;">Cap Upside</h5>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Selling further OTM options reduces upfront cost</p>
+        </div>
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #10b981; box-shadow: 0 2px 8px rgba(0,0,0,0.05); text-align: center;">
+          <div style="width: 48px; height: 48px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem auto;">
+            <i class="fas fa-percentage" style="color: white; font-size: 1.1rem;"></i>
+          </div>
+          <h5 style="margin: 0 0 0.5rem 0; color: #333;">Increase Probability</h5>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Defined outcomes are easier to predict</p>
+        </div>
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #f59e0b; box-shadow: 0 2px 8px rgba(0,0,0,0.05); text-align: center;">
+          <div style="width: 48px; height: 48px; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem auto;">
+            <i class="fas fa-sliders-h" style="color: white; font-size: 1.1rem;"></i>
+          </div>
+          <h5 style="margin: 0 0 0.5rem 0; color: #333;">Shape Risk</h5>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Create specific risk-reward profiles</p>
+        </div>
+      </div>
+
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 12px; text-align: center;">
+        <p style="margin: 0; color: white; font-size: 1.1rem; font-weight: 600;"><i class="fas fa-key" style="margin-right: 0.5rem;"></i> Key Takeaway: Strategies trade magnitude for probability.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 4: Bull Call Spread -->
+  <div class="lesson-slide" data-slide="4">
+    <div class="slide-header">
+      <h3 class="slide-title">Bull Call Spread: Directional View with Defined Risk</h3>
+      <p class="slide-module">Option Strategy #1</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 2rem;">
+        <div>
+          <div class="diagram-container">
+            <svg viewBox="0 0 420 280" style="width: 100%; max-width: 420px; margin: 0 auto; display: block;">
+              <defs>
+                <linearGradient id="bullGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" style="stop-color:#10b981;stop-opacity:0.15"/>
+                  <stop offset="100%" style="stop-color:#10b981;stop-opacity:0.02"/>
+                </linearGradient>
+              </defs>
+              <rect x="50" y="20" width="350" height="210" fill="#f8fafc" rx="6"/>
+              <line x1="50" y1="20" x2="50" y2="230" stroke="#cbd5e1" stroke-width="2"/>
+              <line x1="50" y1="230" x2="400" y2="230" stroke="#cbd5e1" stroke-width="2"/>
+              <text x="25" y="130" text-anchor="middle" font-size="11" fill="#64748b" transform="rotate(-90, 25, 130)">Profit / Loss</text>
+              <text x="225" y="260" text-anchor="middle" font-size="11" fill="#64748b">Stock Price at Expiry</text>
+
+              <line x1="50" y1="150" x2="400" y2="150" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4"/>
+              <text x="45" y="154" text-anchor="end" font-size="9" fill="#94a3b8">0</text>
+
+              <line x1="170" y1="25" x2="170" y2="225" stroke="#3b82f6" stroke-width="1" stroke-dasharray="3"/>
+              <text x="170" y="245" text-anchor="middle" font-size="10" fill="#3b82f6">K1</text>
+              <line x1="290" y1="25" x2="290" y2="225" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="3"/>
+              <text x="290" y="245" text-anchor="middle" font-size="10" fill="#8b5cf6">K2</text>
+
+              <path d="M60 185 L170 185 L290 75 L390 75" stroke="#10b981" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="170" cy="185" r="5" fill="#f59e0b"/>
+              <circle cx="290" cy="75" r="5" fill="#10b981"/>
+
+              <text x="110" y="200" text-anchor="middle" font-size="9" fill="#ef4444">Max Loss</text>
+              <text x="340" y="65" text-anchor="middle" font-size="9" fill="#10b981">Max Profit</text>
+
+              <rect x="60" y="40" width="85" height="22" rx="4" fill="#10b981" fill-opacity="0.15"/>
+              <text x="102" y="55" text-anchor="middle" font-size="10" font-weight="600" fill="#047857">Buy Call K1</text>
+              <rect x="60" y="66" width="85" height="22" rx="4" fill="#ef4444" fill-opacity="0.15"/>
+              <text x="102" y="81" text-anchor="middle" font-size="10" font-weight="600" fill="#dc2626">Sell Call K2</text>
+            </svg>
+          </div>
+        </div>
+
+        <div>
+          <div style="padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #10b981; margin-bottom: 1rem;">
+            <h4 style="margin: 0 0 0.75rem 0; color: #047857;">Structure & Payoff</h4>
+            <p style="margin: 0 0 0.5rem 0; font-size: 0.9rem; color: #555;"><strong>Setup:</strong> Buy Call (K1) + Sell Call (K2)</p>
+            <ul style="margin: 0; padding-left: 1rem; font-size: 0.85rem; color: #555; line-height: 1.8;">
+              <li><strong>Max Loss:</strong> Net Premium Paid (Limited)</li>
+              <li><strong>Max Profit:</strong> (K2 - K1) - Net Premium</li>
+              <li><strong>Breakeven:</strong> K1 + Net Premium</li>
+            </ul>
+          </div>
+
+          <div style="padding: 1rem; background: #ecfdf5; border-radius: 8px; margin-bottom: 1rem;">
+            <h5 style="margin: 0 0 0.5rem 0; color: #047857;"><i class="fas fa-clock"></i> When to Use</h5>
+            <p style="margin: 0; font-size: 0.85rem; color: #555;">Moderately bullish outlook, want cost control, willing to cap upside potential.</p>
+          </div>
+
+          <div style="padding: 1rem; background: linear-gradient(135deg, #667eea15, #667eea05); border-radius: 8px; border: 1px solid #667eea;">
+            <p style="margin: 0; font-size: 0.9rem; color: #4338ca;"><i class="fas fa-cogs" style="margin-right: 0.5rem;"></i><strong>Engineering Insight:</strong> You are selling extreme upside to finance probability. Optimizing the Risk/Reward Ratio.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 5: Bear Put Spread -->
+  <div class="lesson-slide" data-slide="5">
+    <div class="slide-header">
+      <h3 class="slide-title">Bear Put Spread: Protective Hedging with Defined Cost</h3>
+      <p class="slide-module">Option Strategy #2</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 2rem;">
+        <div>
+          <div class="diagram-container">
+            <svg viewBox="0 0 420 280" style="width: 100%; max-width: 420px; margin: 0 auto; display: block;">
+              <defs>
+                <linearGradient id="bearGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" style="stop-color:#ef4444;stop-opacity:0.15"/>
+                  <stop offset="100%" style="stop-color:#ef4444;stop-opacity:0.02"/>
+                </linearGradient>
+              </defs>
+              <rect x="50" y="20" width="350" height="210" fill="#f8fafc" rx="6"/>
+              <line x1="50" y1="20" x2="50" y2="230" stroke="#cbd5e1" stroke-width="2"/>
+              <line x1="50" y1="230" x2="400" y2="230" stroke="#cbd5e1" stroke-width="2"/>
+              <text x="25" y="130" text-anchor="middle" font-size="11" fill="#64748b" transform="rotate(-90, 25, 130)">Profit / Loss</text>
+              <text x="225" y="260" text-anchor="middle" font-size="11" fill="#64748b">Stock Price at Expiry</text>
+
+              <line x1="50" y1="150" x2="400" y2="150" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4"/>
+              <text x="45" y="154" text-anchor="end" font-size="9" fill="#94a3b8">0</text>
+
+              <line x1="160" y1="25" x2="160" y2="225" stroke="#3b82f6" stroke-width="1" stroke-dasharray="3"/>
+              <text x="160" y="245" text-anchor="middle" font-size="10" fill="#3b82f6">K1</text>
+              <line x1="280" y1="25" x2="280" y2="225" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="3"/>
+              <text x="280" y="245" text-anchor="middle" font-size="10" fill="#8b5cf6">K2</text>
+
+              <path d="M60 75 L160 75 L280 185 L390 185" stroke="#ef4444" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="160" cy="75" r="5" fill="#10b981"/>
+              <circle cx="280" cy="185" r="5" fill="#f59e0b"/>
+
+              <text x="110" y="65" text-anchor="middle" font-size="9" fill="#10b981">Max Profit</text>
+              <text x="340" y="200" text-anchor="middle" font-size="9" fill="#ef4444">Max Loss</text>
+
+              <rect x="280" y="40" width="100" height="22" rx="4" fill="#10b981" fill-opacity="0.15"/>
+              <text x="330" y="55" text-anchor="middle" font-size="10" font-weight="600" fill="#047857">Buy Put K2</text>
+              <rect x="280" y="66" width="100" height="22" rx="4" fill="#ef4444" fill-opacity="0.15"/>
+              <text x="330" y="81" text-anchor="middle" font-size="10" font-weight="600" fill="#dc2626">Sell Put K1</text>
+            </svg>
+          </div>
+        </div>
+
+        <div>
+          <div style="padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #ef4444; margin-bottom: 1rem;">
+            <h4 style="margin: 0 0 0.75rem 0; color: #dc2626;">Structure & Payoff</h4>
+            <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.85rem; color: #555;">
+              <div><strong style="color: #10b981;">1. Buy Put (Higher K2):</strong> Provides downside protection</div>
+              <div><strong style="color: #ef4444;">2. Sell Put (Lower K1):</strong> Funds the purchase but caps maximum profit</div>
+            </div>
+            <ul style="margin: 0.75rem 0 0 0; padding-left: 1rem; font-size: 0.85rem; color: #555; line-height: 1.8;">
+              <li><strong>Max Profit:</strong> K2 - K1 - Net Premium</li>
+              <li><strong>Max Loss:</strong> Net Premium Paid</li>
+            </ul>
+          </div>
+
+          <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; margin-bottom: 1rem;">
+            <h5 style="margin: 0 0 0.5rem 0; color: #92400e;"><i class="fas fa-car"></i> Insurance Analogy</h5>
+            <p style="margin: 0; font-size: 0.85rem; color: #92400e;">"Like buying car insurance with a high deductible."</p>
+          </div>
+
+          <div style="padding: 1rem; background: linear-gradient(135deg, #ef444415, #ef444405); border-radius: 8px; border: 1px solid #ef4444;">
+            <p style="margin: 0; font-size: 0.9rem; color: #7f1d1d;"><i class="fas fa-shield-alt" style="margin-right: 0.5rem;"></i><strong>Key Takeaway:</strong> Most hedging is partial hedging, not full protection. Trade complete safety for affordability.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 6: Trading Magnitude for Probability -->
+  <div class="lesson-slide" data-slide="6">
+    <div class="slide-header">
+      <h3 class="slide-title">The Strategic Trade-off: Magnitude vs. Probability</h3>
+      <p class="slide-module">Why Institutions Prefer Spreads</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 1.5rem;">
+        <div style="padding: 1.5rem; background: linear-gradient(135deg, #f59e0b15, #f59e0b05); border-radius: 12px; border: 2px solid #f59e0b;">
+          <h4 style="margin: 0 0 1rem 0; color: #b45309; text-align: center;"><i class="fas fa-dice"></i> Single Options</h4>
+          <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <div style="padding: 0.5rem 0.75rem; background: #fef3c7; border-radius: 6px; font-size: 0.9rem; color: #92400e;"><i class="fas fa-ticket-alt" style="margin-right: 0.5rem;"></i> Lottery Profile</div>
+            <div style="padding: 0.5rem 0.75rem; background: #fef3c7; border-radius: 6px; font-size: 0.9rem; color: #92400e;"><i class="fas fa-infinity" style="margin-right: 0.5rem;"></i> Unlimited Payoff</div>
+            <div style="padding: 0.5rem 0.75rem; background: #fef3c7; border-radius: 6px; font-size: 0.9rem; color: #92400e;"><i class="fas fa-arrow-down" style="margin-right: 0.5rem;"></i> Low Probability</div>
+          </div>
+        </div>
+        <div style="padding: 1.5rem; background: linear-gradient(135deg, #10b98115, #10b98105); border-radius: 12px; border: 2px solid #10b981;">
+          <h4 style="margin: 0 0 1rem 0; color: #047857; text-align: center;"><i class="fas fa-bullseye"></i> Option Spreads</h4>
+          <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <div style="padding: 0.5rem 0.75rem; background: #ecfdf5; border-radius: 6px; font-size: 0.9rem; color: #065f46;"><i class="fas fa-chart-bar" style="margin-right: 0.5rem;"></i> Predictable Outcomes</div>
+            <div style="padding: 0.5rem 0.75rem; background: #ecfdf5; border-radius: 6px; font-size: 0.9rem; color: #065f46;"><i class="fas fa-compress-arrows-alt" style="margin-right: 0.5rem;"></i> Defined/Capped Payoff</div>
+            <div style="padding: 0.5rem 0.75rem; background: #ecfdf5; border-radius: 6px; font-size: 0.9rem; color: #065f46;"><i class="fas fa-arrow-up" style="margin-right: 0.5rem;"></i> Higher Probability</div>
+          </div>
+        </div>
+      </div>
+
+      <h4 style="margin: 0 0 1rem 0; color: #333;">Why Institutions Prefer Spreads</h4>
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.5rem;">
+        <div style="padding: 1rem; background: white; border-radius: 8px; border-left: 4px solid #667eea; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+          <h5 style="margin: 0 0 0.5rem 0; color: #4338ca;"><i class="fas fa-chart-area"></i> Stable Distributions</h5>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">More consistent P&L outcomes across market conditions.</p>
+        </div>
+        <div style="padding: 1rem; background: white; border-radius: 8px; border-left: 4px solid #10b981; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+          <h5 style="margin: 0 0 0.5rem 0; color: #047857;"><i class="fas fa-shield-alt"></i> Risk Management</h5>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Defined maximum loss makes hedging easier.</p>
+        </div>
+        <div style="padding: 1rem; background: white; border-radius: 8px; border-left: 4px solid #8b5cf6; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+          <h5 style="margin: 0 0 0.5rem 0; color: #6d28d9;"><i class="fas fa-cubes"></i> Structured Products</h5>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Foundation for products like FCNs.</p>
+        </div>
+      </div>
+
+      <div style="padding: 1.5rem 2rem; background: linear-gradient(135deg, #1e293b, #334155); border-radius: 12px;">
+        <div style="display: flex; align-items: flex-start; gap: 1rem;">
+          <span style="font-size: 3rem; color: #667eea; font-family: Georgia, serif; line-height: 1;">"</span>
+          <div>
+            <p style="margin: 0; font-size: 1.1rem; color: white; font-style: italic; line-height: 1.6;">You don't get paid for being right. You get paid for being right often enough.</p>
+            <p style="margin: 0.75rem 0 0 0; font-size: 0.85rem; color: #94a3b8;">— Core Principle of Systematic Trading</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 7: What Are We Trying to Achieve? -->
+  <div class="lesson-slide" data-slide="7">
+    <div class="slide-header">
+      <h3 class="slide-title">What Are We Trying to Achieve?</h3>
+      <p class="slide-module">Retail Product Payoff Design</p>
+    </div>
+
+    <div class="slide-content">
+      <div class="diagram-container" style="margin-bottom: 1.5rem;">
+        <svg viewBox="0 0 800 300" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <defs>
+            <linearGradient id="cushionGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#10b981;stop-opacity:0.2"/>
+              <stop offset="100%" style="stop-color:#10b981;stop-opacity:0.05"/>
+            </linearGradient>
+            <linearGradient id="riskZone" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#ef4444;stop-opacity:0.15"/>
+              <stop offset="100%" style="stop-color:#ef4444;stop-opacity:0.05"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Left: Naked Option -->
+          <rect x="20" y="20" width="350" height="260" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+          <text x="195" y="50" text-anchor="middle" font-size="14" font-weight="bold" fill="#64748b">Naked Option Payoff</text>
+          <line x1="50" y1="160" x2="340" y2="160" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4"/>
+          <path d="M50 60 L195 160 L340 160" stroke="#ef4444" stroke-width="2.5" fill="none" stroke-dasharray="6,3"/>
+          <path d="M50 160 L195 160 L340 60" stroke="#10b981" stroke-width="2.5" fill="none" stroke-dasharray="6,3"/>
+          <text x="100" y="240" text-anchor="middle" font-size="11" fill="#ef4444">Unlimited Loss</text>
+          <text x="290" y="240" text-anchor="middle" font-size="11" fill="#10b981">Unlimited Gain</text>
+          <text x="195" y="260" text-anchor="middle" font-size="10" fill="#64748b">No boundaries — high risk</text>
+
+          <!-- Arrow -->
+          <text x="400" y="155" text-anchor="middle" font-size="24" fill="#667eea">→</text>
+
+          <!-- Right: Engineered Payoff -->
+          <rect x="430" y="20" width="350" height="260" rx="12" fill="#f0f4ff" stroke="#667eea" stroke-width="2"/>
+          <text x="605" y="50" text-anchor="middle" font-size="14" font-weight="bold" fill="#4338ca">Engineered Payoff</text>
+
+          <!-- Cushion zone -->
+          <rect x="490" y="100" width="230" height="120" rx="8" fill="url(#cushionGrad)" stroke="#10b981" stroke-width="1" stroke-dasharray="4"/>
+          <text x="605" y="165" text-anchor="middle" font-size="12" font-weight="600" fill="#047857">CUSHION ZONE</text>
+          <text x="605" y="182" text-anchor="middle" font-size="10" fill="#047857">Protected Movement</text>
+
+          <!-- Defined boundaries -->
+          <line x1="490" y1="100" x2="720" y2="100" stroke="#10b981" stroke-width="2"/>
+          <text x="605" y="92" text-anchor="middle" font-size="10" fill="#10b981">Capped Upside (Coupon)</text>
+          <line x1="490" y1="220" x2="720" y2="220" stroke="#ef4444" stroke-width="2"/>
+          <text x="605" y="240" text-anchor="middle" font-size="10" fill="#ef4444">Defined Downside (Barrier)</text>
+
+          <path d="M490 220 L545 160 L665 160 L720 100" stroke="#667eea" stroke-width="3" fill="none"/>
+          <text x="605" y="270" text-anchor="middle" font-size="10" fill="#4338ca">Defined boundaries — managed risk</text>
+        </svg>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1rem;">
+        <div style="padding: 1rem; background: #ecfdf5; border-radius: 8px; text-align: center;">
+          <i class="fas fa-shield-alt" style="color: #10b981; font-size: 1.5rem; margin-bottom: 0.5rem;"></i>
+          <h5 style="margin: 0 0 0.25rem 0; color: #065f46; font-size: 0.9rem;">Protect Downside</h5>
+          <p style="margin: 0; color: #047857; font-size: 0.8rem;">Barrier levels absorb moderate declines</p>
+        </div>
+        <div style="padding: 1rem; background: #f0f4ff; border-radius: 8px; text-align: center;">
+          <i class="fas fa-hand-holding-usd" style="color: #667eea; font-size: 1.5rem; margin-bottom: 0.5rem;"></i>
+          <h5 style="margin: 0 0 0.25rem 0; color: #4338ca; font-size: 0.9rem;">Earn Yield</h5>
+          <p style="margin: 0; color: #667eea; font-size: 0.8rem;">Fixed coupons provide steady income</p>
+        </div>
+        <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; text-align: center;">
+          <i class="fas fa-balance-scale" style="color: #f59e0b; font-size: 1.5rem; margin-bottom: 0.5rem;"></i>
+          <h5 style="margin: 0 0 0.25rem 0; color: #92400e; font-size: 0.9rem;">Accept Trade-off</h5>
+          <p style="margin: 0; color: #b45309; font-size: 0.8rem;">Cap extreme upside for stability</p>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem;"></i>
+        <div><strong>Goal:</strong> Create products with defined boundaries — protect against some downside while giving reasonable upside, creating a "cushion for price movement."</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 8: Path Dependence Introduction -->
+  <div class="lesson-slide" data-slide="8">
+    <div class="slide-header">
+      <p style="color: #3b82f6; font-size: 0.9rem; margin: 0 0 0.5rem 0;">Lecture Notes</p>
+      <h3 class="slide-title">Path Dependence: When the Journey Matters</h3>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 12px; color: white; margin-bottom: 1.5rem;">
+        <h4 style="margin: 0 0 0.5rem 0; color: white;"><i class="fas fa-route" style="margin-right: 0.5rem;"></i> Core Concept</h4>
+        <p style="margin: 0; font-size: 1rem; font-style: italic;">"The payoff depends on the entire history of the asset price over time, not just the final price at maturity."</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #3b82f6; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+            <div style="width: 40px; height: 40px; background: #3b82f6; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <i class="fas fa-chart-line" style="color: white;"></i>
+            </div>
+            <h4 style="margin: 0; color: #1d4ed8;">Asian Options</h4>
+          </div>
+          <p style="margin: 0 0 0.75rem 0; font-size: 0.9rem; color: #555;">Payoff based on <strong>average price</strong> over the life of the option. Used by corporations (e.g., airlines hedging fuel costs).</p>
+          <div style="padding: 0.5rem; background: #f0f9ff; border-radius: 6px; font-family: 'Courier New', monospace; font-size: 0.85rem; color: #3b82f6;">
+            Payoff = Max(Average(S) - K, 0)
+          </div>
+        </div>
+
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #f59e0b; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+            <div style="width: 40px; height: 40px; background: #f59e0b; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <i class="fas fa-exclamation-triangle" style="color: white;"></i>
+            </div>
+            <h4 style="margin: 0; color: #b45309;">Barrier Options</h4>
+          </div>
+          <p style="margin: 0 0 0.75rem 0; font-size: 0.9rem; color: #555;">Option activates (<strong>Knock-In</strong>) or expires (<strong>Knock-Out</strong>) if price touches barrier. Cheaper than standard options.</p>
+          <div style="padding: 0.5rem; background: #fffbeb; border-radius: 6px; font-family: 'Courier New', monospace; font-size: 0.85rem; color: #f59e0b;">
+            If Min(S) &lt; Barrier → Payoff = 0
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; border: 1px solid #fecaca;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #dc2626;"><i class="fas fa-exclamation-circle"></i> Why Black-Scholes Fails</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #7f1d1d;">"The standard formula assumes only the terminal price matters. It has no 'memory' of the path. <strong>Monte Carlo simulation is required.</strong>"</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 9: Path Dependence Comparison -->
+  <div class="lesson-slide" data-slide="9">
+    <div class="slide-header">
+      <h3 class="slide-title">Comparing Path-Dependent Structures</h3>
+      <p class="slide-module">European vs. Asian vs. Barrier</p>
+    </div>
+
+    <div class="slide-content">
+      <div class="diagram-container" style="margin-bottom: 1.5rem;">
+        <svg viewBox="0 0 800 320" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <defs>
+            <linearGradient id="euroGrad4" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#3b82f6;stop-opacity:0.12"/>
+              <stop offset="100%" style="stop-color:#3b82f6;stop-opacity:0.03"/>
+            </linearGradient>
+            <linearGradient id="asianGrad4" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#10b981;stop-opacity:0.12"/>
+              <stop offset="100%" style="stop-color:#10b981;stop-opacity:0.03"/>
+            </linearGradient>
+            <linearGradient id="barrierGrad4" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#f59e0b;stop-opacity:0.12"/>
+              <stop offset="100%" style="stop-color:#f59e0b;stop-opacity:0.03"/>
+            </linearGradient>
+          </defs>
+
+          <!-- European Option -->
+          <rect x="15" y="10" width="245" height="250" rx="12" fill="url(#euroGrad4)" stroke="#3b82f6" stroke-width="2"/>
+          <text x="137" y="38" text-anchor="middle" font-size="14" font-weight="bold" fill="#1d4ed8">European Option</text>
+          <text x="137" y="55" text-anchor="middle" font-size="10" fill="#3b82f6">"Vanilla"</text>
+
+          <!-- Price path -->
+          <line x1="40" y1="150" x2="235" y2="150" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3"/>
+          <path d="M40 150 Q70 120, 90 140 Q120 100, 140 130 Q160 90, 180 110 Q200 80, 220 100" stroke="#94a3b8" stroke-width="1.5" fill="none" stroke-dasharray="4"/>
+          <circle cx="220" cy="100" r="8" fill="#3b82f6"/>
+          <text x="220" y="104" text-anchor="middle" font-size="8" fill="white" font-weight="bold">S<tspan font-size="6" dy="2">T</tspan></text>
+          <text x="137" y="220" text-anchor="middle" font-size="11" fill="#1d4ed8" font-weight="600">Only Final Price</text>
+          <text x="137" y="236" text-anchor="middle" font-size="10" fill="#64748b">matters</text>
+
+          <!-- Asian Option -->
+          <rect x="278" y="10" width="245" height="250" rx="12" fill="url(#asianGrad4)" stroke="#10b981" stroke-width="2"/>
+          <text x="400" y="38" text-anchor="middle" font-size="14" font-weight="bold" fill="#047857">Asian Option</text>
+          <text x="400" y="55" text-anchor="middle" font-size="10" fill="#10b981">Average Price Option</text>
+
+          <line x1="303" y1="150" x2="498" y2="150" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3"/>
+          <path d="M303 150 Q330 120, 350 135 Q380 90, 400 115 Q420 80, 445 100 Q470 120, 483 110" stroke="#10b981" stroke-width="2" fill="none"/>
+          <!-- Average line -->
+          <line x1="303" y1="118" x2="483" y2="118" stroke="#10b981" stroke-width="2" stroke-dasharray="6,3"/>
+          <text x="490" y="122" font-size="9" fill="#10b981">Avg</text>
+          <circle cx="350" cy="135" r="3" fill="#10b981" opacity="0.5"/>
+          <circle cx="400" cy="115" r="3" fill="#10b981" opacity="0.5"/>
+          <circle cx="445" cy="100" r="3" fill="#10b981" opacity="0.5"/>
+          <text x="400" y="220" text-anchor="middle" font-size="11" fill="#047857" font-weight="600">Average Price</text>
+          <text x="400" y="236" text-anchor="middle" font-size="10" fill="#64748b">determines payoff</text>
+
+          <!-- Barrier Option -->
+          <rect x="541" y="10" width="245" height="250" rx="12" fill="url(#barrierGrad4)" stroke="#f59e0b" stroke-width="2"/>
+          <text x="663" y="38" text-anchor="middle" font-size="14" font-weight="bold" fill="#b45309">Barrier Option</text>
+          <text x="663" y="55" text-anchor="middle" font-size="10" fill="#f59e0b">Knock-In / Knock-Out</text>
+
+          <line x1="566" y1="150" x2="761" y2="150" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3"/>
+          <!-- Barrier line -->
+          <line x1="566" y1="190" x2="761" y2="190" stroke="#ef4444" stroke-width="2" stroke-dasharray="6,3"/>
+          <text x="758" y="202" font-size="9" fill="#ef4444">KI</text>
+          <path d="M566 150 Q590 120, 610 140 Q640 100, 660 130 Q680 170, 700 195 Q720 180, 740 110" stroke="#f59e0b" stroke-width="2" fill="none"/>
+          <circle cx="700" cy="195" r="6" fill="#ef4444" stroke="white" stroke-width="2"/>
+          <text x="700" y="215" text-anchor="middle" font-size="8" fill="#ef4444" font-weight="bold">BREACH!</text>
+          <text x="663" y="240" text-anchor="middle" font-size="11" fill="#b45309" font-weight="600">If price touches barrier</text>
+          <text x="663" y="256" text-anchor="middle" font-size="10" fill="#64748b">at ANY point</text>
+
+          <!-- Bottom Insight -->
+          <rect x="15" y="275" width="771" height="40" rx="8" fill="#1e293b"/>
+          <text x="400" y="300" text-anchor="middle" font-size="12" fill="#e2e8f0">For Asian and Barrier options, we must simulate the <tspan font-weight="bold" fill="#667eea">entire journey</tspan>. This is why <tspan font-weight="bold" fill="#10b981">Monte Carlo</tspan> is essential.</text>
+        </svg>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem;"></i>
+        <div><strong>Key Insight:</strong> For European options, we only need to simulate the final distribution. For Asian and Barrier options, we must simulate the entire journey. This is why Monte Carlo is essential.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 10: FCN Case Study Introduction -->
+  <div class="lesson-slide" data-slide="10">
+    <div class="slide-content cover-slide" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);">
+      <div style="margin-bottom: 1rem;">
+        <span style="display: inline-block; padding: 0.4rem 1.25rem; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 20px; color: white; font-size: 0.85rem; font-weight: 600;">From Theory to Practice</span>
+      </div>
+      <h1 class="cover-title" style="font-size: 2rem;">Case Study: Fixed Coupon Notes (FCN)</h1>
+      <h2 class="cover-subtitle" style="font-size: 1.25rem; opacity: 0.9;">Your First Real-World Structured Product</h2>
+      <p class="cover-tagline" style="max-width: 600px; margin: 1.5rem auto; line-height: 1.6; opacity: 0.8;">We'll deconstruct a real FCN term sheet, understand its components, and use AI to extract its parameters.</p>
+      <div style="display: flex; justify-content: center; gap: 1.5rem; margin-top: 2rem;">
+        <div style="padding: 0.5rem 1rem; background: rgba(102,126,234,0.2); border-radius: 8px; border: 1px solid rgba(102,126,234,0.3);">
+          <i class="fas fa-file-alt" style="color: #667eea; margin-right: 0.5rem;"></i>
+          <span style="color: #cbd5e1; font-size: 0.85rem;">Real Term Sheet</span>
+        </div>
+        <div style="padding: 0.5rem 1rem; background: rgba(16,185,129,0.2); border-radius: 8px; border: 1px solid rgba(16,185,129,0.3);">
+          <i class="fas fa-robot" style="color: #10b981; margin-right: 0.5rem;"></i>
+          <span style="color: #cbd5e1; font-size: 0.85rem;">First AI Application</span>
+        </div>
+        <div style="padding: 0.5rem 1rem; background: rgba(245,158,11,0.2); border-radius: 8px; border: 1px solid rgba(245,158,11,0.3);">
+          <i class="fas fa-calculator" style="color: #f59e0b; margin-right: 0.5rem;"></i>
+          <span style="color: #cbd5e1; font-size: 0.85rem;">Payoff Analysis</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 11: Why FCN? The Safety Net -->
+  <div class="lesson-slide" data-slide="11">
+    <div class="slide-header">
+      <h3 class="slide-title">Why FCN? Building a Safety Net</h3>
+      <p class="slide-module">Two-Layer Protection</p>
+    </div>
+
+    <div class="slide-content">
+      <div class="diagram-container" style="margin-bottom: 1.5rem;">
+        <svg viewBox="0 0 800 340" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <defs>
+            <linearGradient id="couponLayer" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#10b981;stop-opacity:0.2"/>
+              <stop offset="100%" style="stop-color:#10b981;stop-opacity:0.1"/>
+            </linearGradient>
+            <linearGradient id="strikeLayer" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#3b82f6;stop-opacity:0.2"/>
+              <stop offset="100%" style="stop-color:#3b82f6;stop-opacity:0.1"/>
+            </linearGradient>
+            <linearGradient id="kiLayer" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#f59e0b;stop-opacity:0.2"/>
+              <stop offset="100%" style="stop-color:#f59e0b;stop-opacity:0.1"/>
+            </linearGradient>
+            <linearGradient id="dangerLayer" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#ef4444;stop-opacity:0.2"/>
+              <stop offset="100%" style="stop-color:#ef4444;stop-opacity:0.1"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Coupon Cap -->
+          <rect x="200" y="20" width="400" height="50" rx="8" fill="url(#couponLayer)" stroke="#10b981" stroke-width="2"/>
+          <text x="400" y="40" text-anchor="middle" font-size="12" font-weight="bold" fill="#047857">Coupon Cap: 15% p.a.</text>
+          <text x="400" y="58" text-anchor="middle" font-size="10" fill="#10b981">Upside capped at coupon level</text>
+
+          <!-- Initial Price (100%) -->
+          <line x1="150" y1="90" x2="650" y2="90" stroke="#333" stroke-width="2"/>
+          <text x="145" y="94" text-anchor="end" font-size="12" font-weight="bold" fill="#333">100%</text>
+          <text x="655" y="94" font-size="11" fill="#333">Initial Price</text>
+
+          <!-- Safe Zone -->
+          <rect x="200" y="90" width="400" height="70" rx="0" fill="#ecfdf5" opacity="0.5"/>
+          <text x="400" y="130" text-anchor="middle" font-size="13" font-weight="600" fill="#047857"><tspan font-size="16">✓</tspan> Safe Zone — Principal Protected</text>
+
+          <!-- Strike Level (76.48%) -->
+          <line x1="150" y1="160" x2="650" y2="160" stroke="#3b82f6" stroke-width="2" stroke-dasharray="6,3"/>
+          <text x="145" y="164" text-anchor="end" font-size="12" font-weight="bold" fill="#3b82f6">76.48%</text>
+          <rect x="655" y="148" width="130" height="24" rx="4" fill="#3b82f6" fill-opacity="0.15"/>
+          <text x="720" y="164" text-anchor="middle" font-size="10" font-weight="600" fill="#1d4ed8">Strike Protection</text>
+
+          <!-- Protection Layer 1 -->
+          <rect x="200" y="160" width="400" height="70" rx="0" fill="url(#strikeLayer)"/>
+          <text x="400" y="198" text-anchor="middle" font-size="12" fill="#1d4ed8"><tspan font-weight="bold">Layer 1:</tspan> Capital retained above 76.48%</text>
+
+          <!-- KI Level (60%) -->
+          <line x1="150" y1="230" x2="650" y2="230" stroke="#ef4444" stroke-width="2" stroke-dasharray="6,3"/>
+          <text x="145" y="234" text-anchor="end" font-size="12" font-weight="bold" fill="#ef4444">60%</text>
+          <rect x="655" y="218" width="130" height="24" rx="4" fill="#ef4444" fill-opacity="0.15"/>
+          <text x="720" y="234" text-anchor="middle" font-size="10" font-weight="600" fill="#dc2626">Knock-In Barrier</text>
+
+          <!-- Protection Layer 2 -->
+          <rect x="200" y="230" width="400" height="40" rx="0" fill="url(#kiLayer)"/>
+          <text x="400" y="255" text-anchor="middle" font-size="12" fill="#b45309"><tspan font-weight="bold">Layer 2:</tspan> Losses only if below 60%</text>
+
+          <!-- Danger Zone -->
+          <rect x="200" y="270" width="400" height="50" rx="0 0 8 8" fill="url(#dangerLayer)"/>
+          <text x="400" y="300" text-anchor="middle" font-size="12" font-weight="bold" fill="#dc2626"><tspan font-size="14">⚠</tspan> DANGER ZONE — Physical Delivery</text>
+        </svg>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+        <div style="padding: 1rem; background: #f0f9ff; border-radius: 8px; text-align: center; border: 1px solid #bfdbfe;">
+          <div style="font-size: 1.5rem; font-weight: bold; color: #3b82f6;">76.48%</div>
+          <div style="font-size: 0.8rem; color: #1d4ed8;">Strike Protection</div>
+        </div>
+        <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; text-align: center; border: 1px solid #fecaca;">
+          <div style="font-size: 1.5rem; font-weight: bold; color: #ef4444;">60%</div>
+          <div style="font-size: 0.8rem; color: #dc2626;">Knock-In Barrier</div>
+        </div>
+        <div style="padding: 1rem; background: #ecfdf5; border-radius: 8px; text-align: center; border: 1px solid #a7f3d0;">
+          <div style="font-size: 1.5rem; font-weight: bold; color: #10b981;">15%</div>
+          <div style="font-size: 0.8rem; color: #047857;">Annual Coupon</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 12: FCN Learning Objectives -->
+  <div class="lesson-slide" data-slide="12">
+    <div class="slide-header">
+      <h3 class="slide-title">FCN Learning Objectives</h3>
+      <p class="slide-module">What You Will Learn</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: flex; flex-direction: column; gap: 1.5rem; max-width: 700px; margin: 0 auto;">
+        <div style="display: flex; gap: 1.25rem; align-items: flex-start; padding: 1.5rem; background: white; border-radius: 12px; border: 2px solid #667eea; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+          <div style="width: 50px; height: 50px; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <i class="fas fa-file-alt" style="color: white; font-size: 1.25rem;"></i>
+          </div>
+          <div>
+            <h4 style="margin: 0 0 0.5rem 0; color: #333;">1. Deconstruct a Real-World FCN Term Sheet</h4>
+            <p style="margin: 0; font-size: 0.9rem; color: #555;">Identify Issuer, Underlying, Strike, Autocall, and Knock-In levels from an actual document.</p>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 1.25rem; align-items: flex-start; padding: 1.5rem; background: white; border-radius: 12px; border: 2px solid #10b981; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+          <div style="width: 50px; height: 50px; background: linear-gradient(135deg, #10b981, #059669); border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <i class="fas fa-chart-pie" style="color: white; font-size: 1.25rem;"></i>
+          </div>
+          <div>
+            <h4 style="margin: 0 0 0.5rem 0; color: #333;">2. Analyze Payoff Scenarios</h4>
+            <p style="margin: 0; font-size: 0.9rem; color: #555;">Early Redemption (Autocall), Maturity with Full Principal, or Maturity with Physical Delivery (Loss).</p>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 1.25rem; align-items: flex-start; padding: 1.5rem; background: white; border-radius: 12px; border: 2px solid #ef4444; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+          <div style="width: 50px; height: 50px; background: linear-gradient(135deg, #ef4444, #dc2626); border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <i class="fas fa-exclamation-triangle" style="color: white; font-size: 1.25rem;"></i>
+          </div>
+          <div>
+            <h4 style="margin: 0 0 0.5rem 0; color: #333;">3. Understand the Risks</h4>
+            <p style="margin: 0; font-size: 0.9rem; color: #555;">Credit risk of the issuer and Market risk of the worst-performing underlying (Worst-of Put).</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 13: FCN Fundamentals - Anatomy -->
+  <div class="lesson-slide" data-slide="13">
+    <div class="slide-header">
+      <h3 class="slide-title">FCN Fundamentals: Product Anatomy</h3>
+      <p class="slide-module">Deconstructing the Structure</p>
+    </div>
+
+    <div class="slide-content">
+      <!-- Formula -->
+      <div style="text-align: center; margin-bottom: 1.5rem;">
+        <div style="display: inline-flex; align-items: center; gap: 0.75rem; padding: 1rem 2rem; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 12px; box-shadow: 0 4px 20px rgba(102,126,234,0.3);">
+          <span style="color: white; font-size: 1rem; font-weight: 600;">Zero-Coupon Bond</span>
+          <span style="color: #e0e7ff; font-size: 1.25rem;">+</span>
+          <span style="color: white; font-size: 1rem; font-weight: 600;">Short Put Option</span>
+          <span style="color: #e0e7ff; font-size: 1.25rem;">=</span>
+          <span style="color: #fbbf24; font-size: 1.1rem; font-weight: bold;">FCN</span>
+        </div>
+        <p style="margin-top: 0.5rem; color: #64748b; font-size: 0.85rem;">Principal Protection + Selling Volatility = Enhanced Coupon</p>
+      </div>
+
+      <!-- Key Components Grid -->
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1.5rem;">
+        <div style="padding: 0.75rem; background: #f0f4ff; border-radius: 8px; text-align: center;">
+          <div style="font-size: 0.75rem; color: #64748b; margin-bottom: 0.25rem;">Notional Amount</div>
+          <div style="font-size: 1rem; font-weight: bold; color: #4338ca;">$1,000,000</div>
+          <div style="font-size: 0.7rem; color: #667eea;">Investment Size</div>
+        </div>
+        <div style="padding: 0.75rem; background: #ecfdf5; border-radius: 8px; text-align: center;">
+          <div style="font-size: 0.75rem; color: #64748b; margin-bottom: 0.25rem;">Fixed Coupon</div>
+          <div style="font-size: 1rem; font-weight: bold; color: #047857;">15% p.a.</div>
+          <div style="font-size: 0.7rem; color: #10b981;">Paid Monthly</div>
+        </div>
+        <div style="padding: 0.75rem; background: #fef3c7; border-radius: 8px; text-align: center;">
+          <div style="font-size: 0.75rem; color: #64748b; margin-bottom: 0.25rem;">Underlying</div>
+          <div style="font-size: 1rem; font-weight: bold; color: #92400e;">GOOGL & MRVL</div>
+          <div style="font-size: 0.7rem; color: #f59e0b;">Worst-Of Basket</div>
+        </div>
+        <div style="padding: 0.75rem; background: #f0f9ff; border-radius: 8px; text-align: center;">
+          <div style="font-size: 0.75rem; color: #64748b; margin-bottom: 0.25rem;">Strike Level</div>
+          <div style="font-size: 1rem; font-weight: bold; color: #1d4ed8;">76.48%</div>
+          <div style="font-size: 0.7rem; color: #3b82f6;">Conversion Price</div>
+        </div>
+        <div style="padding: 0.75rem; background: #fef2f2; border-radius: 8px; text-align: center;">
+          <div style="font-size: 0.75rem; color: #64748b; margin-bottom: 0.25rem;">Knock-In (KI)</div>
+          <div style="font-size: 1rem; font-weight: bold; color: #dc2626;">60%</div>
+          <div style="font-size: 0.7rem; color: #ef4444;">Downside Barrier</div>
+        </div>
+        <div style="padding: 0.75rem; background: #f5f3ff; border-radius: 8px; text-align: center;">
+          <div style="font-size: 0.75rem; color: #64748b; margin-bottom: 0.25rem;">Autocall (KO)</div>
+          <div style="font-size: 1rem; font-weight: bold; color: #6d28d9;">100%</div>
+          <div style="font-size: 0.7rem; color: #8b5cf6;">Upside Barrier</div>
+        </div>
+      </div>
+
+      <!-- How It Works -->
+      <h4 style="margin: 0 0 1rem 0; color: #333;">How It Works</h4>
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+        <div style="padding: 1rem; background: white; border-radius: 8px; border-left: 4px solid #10b981; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+          <div style="font-size: 2rem; font-weight: 200; color: #cbd5e1; margin-bottom: 0.25rem;">01</div>
+          <h5 style="margin: 0 0 0.5rem 0; color: #047857;">Fixed Coupons <span style="font-size: 0.7rem; color: #10b981;">(the "carrot")</span></h5>
+          <p style="margin: 0; font-size: 0.8rem; color: #555;">Investor receives coupon regardless of market performance.</p>
+        </div>
+        <div style="padding: 1rem; background: white; border-radius: 8px; border-left: 4px solid #ef4444; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+          <div style="font-size: 2rem; font-weight: 200; color: #cbd5e1; margin-bottom: 0.25rem;">02</div>
+          <h5 style="margin: 0 0 0.5rem 0; color: #dc2626;">Downside Risk <span style="font-size: 0.7rem; color: #ef4444;">(the "stick")</span></h5>
+          <p style="margin: 0; font-size: 0.8rem; color: #555;">If worst stock falls below KI barrier, investor may receive shares.</p>
+        </div>
+        <div style="padding: 1rem; background: white; border-radius: 8px; border-left: 4px solid #3b82f6; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+          <div style="font-size: 2rem; font-weight: 200; color: #cbd5e1; margin-bottom: 0.25rem;">03</div>
+          <h5 style="margin: 0 0 0.5rem 0; color: #1d4ed8;">Bank's Role</h5>
+          <p style="margin: 0; font-size: 0.8rem; color: #555;">Bank buys put from investor, delta hedges in market.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 14: Why FCNs Exist -->
+  <div class="lesson-slide" data-slide="14">
+    <div class="slide-header">
+      <h3 class="slide-title">Why FCNs Exist: The Trade-off</h3>
+      <p class="slide-module">Understanding Both Sides</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 1.5rem;">
+        <!-- Investor Side -->
+        <div style="padding: 1.5rem; background: linear-gradient(135deg, #10b98115, #10b98105); border-radius: 12px; border: 2px solid #10b981;">
+          <h4 style="margin: 0 0 1rem 0; color: #047857; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-user-tie"></i> Investor Motivation
+          </h4>
+          <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+            <div style="display: flex; gap: 0.5rem; align-items: flex-start;">
+              <i class="fas fa-check-circle" style="color: #10b981; margin-top: 3px;"></i>
+              <div>
+                <strong style="color: #333;">Yield Enhancement</strong>
+                <p style="margin: 0; font-size: 0.8rem; color: #555;">12-18% vs treasuries</p>
+              </div>
+            </div>
+            <div style="display: flex; gap: 0.5rem; align-items: flex-start;">
+              <i class="fas fa-check-circle" style="color: #10b981; margin-top: 3px;"></i>
+              <div>
+                <strong style="color: #333;">Monetizing Market View</strong>
+                <p style="margin: 0; font-size: 0.8rem; color: #555;">Stocks won't crash below barrier</p>
+              </div>
+            </div>
+            <div style="display: flex; gap: 0.5rem; align-items: flex-start;">
+              <i class="fas fa-check-circle" style="color: #10b981; margin-top: 3px;"></i>
+              <div>
+                <strong style="color: #333;">Selling Volatility Efficiently</strong>
+                <p style="margin: 0; font-size: 0.8rem; color: #555;">Packaged as bond-like instrument</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bank Side -->
+        <div style="padding: 1.5rem; background: linear-gradient(135deg, #3b82f615, #3b82f605); border-radius: 12px; border: 2px solid #3b82f6;">
+          <h4 style="margin: 0 0 1rem 0; color: #1d4ed8; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-university"></i> Bank Motivation
+          </h4>
+          <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+            <div style="display: flex; gap: 0.5rem; align-items: flex-start;">
+              <i class="fas fa-check-circle" style="color: #3b82f6; margin-top: 3px;"></i>
+              <div>
+                <strong style="color: #333;">Collecting Premium</strong>
+                <p style="margin: 0; font-size: 0.8rem; color: #555;">Buy puts from investor at discount</p>
+              </div>
+            </div>
+            <div style="display: flex; gap: 0.5rem; align-items: flex-start;">
+              <i class="fas fa-check-circle" style="color: #3b82f6; margin-top: 3px;"></i>
+              <div>
+                <strong style="color: #333;">Volatility Trading</strong>
+                <p style="margin: 0; font-size: 0.8rem; color: #555;">Spread between implied and realized vol</p>
+              </div>
+            </div>
+            <div style="display: flex; gap: 0.5rem; align-items: flex-start;">
+              <i class="fas fa-check-circle" style="color: #3b82f6; margin-top: 3px;"></i>
+              <div>
+                <strong style="color: #333;">Delta Hedging Revenue</strong>
+                <p style="margin: 0; font-size: 0.8rem; color: #555;">Continuous dynamic hedging</p>
+              </div>
+            </div>
+            <div style="display: flex; gap: 0.5rem; align-items: flex-start;">
+              <i class="fas fa-check-circle" style="color: #3b82f6; margin-top: 3px;"></i>
+              <div>
+                <strong style="color: #333;">Client Demand</strong>
+                <p style="margin: 0; font-size: 0.8rem; color: #555;">Bespoke products for yield targets</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1.5rem 2rem; background: linear-gradient(135deg, #1e293b, #334155); border-radius: 12px;">
+        <div style="display: flex; align-items: flex-start; gap: 1rem;">
+          <span style="font-size: 3rem; color: #667eea; font-family: Georgia, serif; line-height: 1;">"</span>
+          <div>
+            <p style="margin: 0; font-size: 1rem; color: white; font-style: italic; line-height: 1.6;">The investor sells insurance against a market crash to earn premiums. The bank packages this insurance risk and manages it dynamically.</p>
+            <p style="margin: 0.75rem 0 0 0; font-size: 0.85rem; color: #94a3b8;">The FCN Value Exchange</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 15: FCN Barriers -->
+  <div class="lesson-slide" data-slide="15">
+    <div class="slide-header">
+      <h3 class="slide-title">How FCN Barriers Work</h3>
+      <p class="slide-module">Knock-In & Autocall Mechanics</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 1.5rem;">
+        <!-- KI Barrier -->
+        <div style="padding: 1.5rem; background: white; border-radius: 12px; border: 2px solid #ef4444; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+            <div style="width: 40px; height: 40px; background: #ef4444; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <i class="fas fa-arrow-down" style="color: white;"></i>
+            </div>
+            <div>
+              <h4 style="margin: 0; color: #dc2626;">Knock-In (KI) Barrier</h4>
+              <span style="font-size: 0.8rem; color: #ef4444;">The Downside Risk Trigger</span>
+            </div>
+          </div>
+          <p style="margin: 0 0 0.75rem 0; font-size: 0.9rem; color: #555;">Set at <strong>60-70%</strong> of initial price. If breached, capital protection is lost.</p>
+          <div style="padding: 0.75rem; background: #fef2f2; border-radius: 6px; font-family: 'Courier New', monospace; font-size: 0.85rem; color: #dc2626; text-align: center;">
+            IF Worst-Of &lt; KI → Receive Physical Shares
+          </div>
+        </div>
+
+        <!-- KO Barrier -->
+        <div style="padding: 1.5rem; background: white; border-radius: 12px; border: 2px solid #10b981; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+            <div style="width: 40px; height: 40px; background: #10b981; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <i class="fas fa-arrow-up" style="color: white;"></i>
+            </div>
+            <div>
+              <h4 style="margin: 0; color: #047857;">Autocall (KO) Barrier</h4>
+              <span style="font-size: 0.8rem; color: #10b981;">The Early Exit Trigger</span>
+            </div>
+          </div>
+          <p style="margin: 0 0 0.75rem 0; font-size: 0.9rem; color: #555;">Set at <strong>100%</strong> of initial price. Monitored on specific observation dates.</p>
+          <div style="padding: 0.75rem; background: #ecfdf5; border-radius: 6px; font-family: 'Courier New', monospace; font-size: 0.85rem; color: #047857; text-align: center;">
+            IF Worst-Of &gt; KO → Early Termination + 100% Principal + Coupon
+          </div>
+        </div>
+      </div>
+
+      <!-- AKI vs EKI -->
+      <div style="padding: 1.25rem; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
+        <h4 style="margin: 0 0 1rem 0; color: #333; text-align: center;"><i class="fas fa-exchange-alt" style="color: #667eea;"></i> AKI vs EKI: Observation Frequency</h4>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+          <div style="text-align: center;">
+            <div style="padding: 0.5rem; background: #fef3c7; border-radius: 6px; margin-bottom: 0.5rem;">
+              <strong style="color: #92400e;">KI Observation</strong>
+            </div>
+            <div style="display: flex; gap: 0.75rem; justify-content: center;">
+              <span style="padding: 0.35rem 0.75rem; background: #ef4444; color: white; border-radius: 15px; font-size: 0.8rem; font-weight: 600;">AKI: Daily</span>
+              <span style="padding: 0.35rem 0.75rem; background: #3b82f6; color: white; border-radius: 15px; font-size: 0.8rem; font-weight: 600;">EKI: Maturity Only</span>
+            </div>
+          </div>
+          <div style="text-align: center;">
+            <div style="padding: 0.5rem; background: #ecfdf5; border-radius: 6px; margin-bottom: 0.5rem;">
+              <strong style="color: #047857;">KO Observation</strong>
+            </div>
+            <div style="display: flex; gap: 0.75rem; justify-content: center;">
+              <span style="padding: 0.35rem 0.75rem; background: #8b5cf6; color: white; border-radius: 15px; font-size: 0.8rem; font-weight: 600;">Quarterly / Monthly</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 16: FCN Payoff Scenarios -->
+  <div class="lesson-slide" data-slide="16">
+    <div class="slide-header">
+      <h3 class="slide-title">FCN Payoff Scenarios Breakdown</h3>
+      <p class="slide-module">Understanding All Outcomes</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-bottom: 1.5rem;">
+        <!-- Scenario 1 -->
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #10b981; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <span style="padding: 0.25rem 0.75rem; background: #10b981; color: white; border-radius: 4px; font-size: 0.75rem; font-weight: 600;">BEST CASE</span>
+            <span style="font-size: 0.8rem; color: #64748b;">~55% probability</span>
+          </div>
+          <h5 style="margin: 0 0 0.5rem 0; color: #047857;">1. No KI, No KO</h5>
+          <p style="margin: 0 0 0.5rem 0; font-size: 0.85rem; color: #555;">Full term, principal returned + full coupon</p>
+          <div style="padding: 0.5rem; background: #ecfdf5; border-radius: 6px; text-align: center;">
+            <span style="font-size: 1.1rem; font-weight: bold; color: #10b981;">+7.5%</span>
+          </div>
+        </div>
+
+        <!-- Scenario 2 -->
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #3b82f6; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <span style="padding: 0.25rem 0.75rem; background: #3b82f6; color: white; border-radius: 4px; font-size: 0.75rem; font-weight: 600;">EARLY EXIT</span>
+            <span style="font-size: 0.8rem; color: #64748b;">~15% probability</span>
+          </div>
+          <h5 style="margin: 0 0 0.5rem 0; color: #1d4ed8;">2. Autocall Triggered</h5>
+          <p style="margin: 0 0 0.5rem 0; font-size: 0.85rem; color: #555;">Worst-of rises above KO, principal + accrued coupon</p>
+          <div style="padding: 0.5rem; background: #f0f9ff; border-radius: 6px; text-align: center;">
+            <span style="font-size: 1.1rem; font-weight: bold; color: #3b82f6;">+3.75%</span>
+          </div>
+        </div>
+
+        <!-- Scenario 3 -->
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #f59e0b; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <span style="padding: 0.25rem 0.75rem; background: #f59e0b; color: white; border-radius: 4px; font-size: 0.75rem; font-weight: 600;">NEUTRAL</span>
+            <span style="font-size: 0.8rem; color: #64748b;">~10% probability</span>
+          </div>
+          <h5 style="margin: 0 0 0.5rem 0; color: #b45309;">3. KI Triggered, Above Strike</h5>
+          <p style="margin: 0 0 0.5rem 0; font-size: 0.85rem; color: #555;">KI breached but recovers above strike, shares ≈ principal</p>
+          <div style="padding: 0.5rem; background: #fef3c7; border-radius: 6px; text-align: center;">
+            <span style="font-size: 1.1rem; font-weight: bold; color: #f59e0b;">≈ +7.5%</span>
+          </div>
+        </div>
+
+        <!-- Scenario 4 -->
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #ef4444; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <span style="padding: 0.25rem 0.75rem; background: #ef4444; color: white; border-radius: 4px; font-size: 0.75rem; font-weight: 600;">LOSS</span>
+            <span style="font-size: 0.8rem; color: #64748b;">~20% probability</span>
+          </div>
+          <h5 style="margin: 0 0 0.5rem 0; color: #dc2626;">4. KI Triggered, Below Strike</h5>
+          <p style="margin: 0 0 0.5rem 0; font-size: 0.85rem; color: #555;">KI breached, ends below strike, shares worth less + coupon</p>
+          <div style="padding: 0.5rem; background: #fef2f2; border-radius: 6px; text-align: center;">
+            <span style="font-size: 1.1rem; font-weight: bold; color: #ef4444;">-27.5%</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem;"></i>
+        <div><strong>Risk/Reward Insight:</strong> The exceptionally high coupon (15%) is essentially an insurance premium paid to you for accepting the Scenario 4 risk.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 17: EKI vs AKI -->
+  <div class="lesson-slide" data-slide="17">
+    <div class="slide-header">
+      <h3 class="slide-title">EKI vs AKI: The Critical Distinction</h3>
+      <p class="slide-module">European vs. American Knock-In</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 1.5rem;">
+        <!-- EKI -->
+        <div style="padding: 1.5rem; background: white; border-radius: 12px; border: 2px solid #3b82f6; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+            <div style="width: 48px; height: 48px; background: #3b82f6; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+              <i class="fas fa-calendar-check" style="color: white; font-size: 1.1rem;"></i>
+            </div>
+            <div>
+              <h4 style="margin: 0; color: #1d4ed8;">European (EKI)</h4>
+              <span style="font-size: 0.85rem; color: #3b82f6;">Safer Option</span>
+            </div>
+          </div>
+          <div style="padding: 1rem; background: #f0f9ff; border-radius: 8px; margin-bottom: 0.75rem;">
+            <p style="margin: 0; font-size: 1rem; color: #1d4ed8; font-style: italic; text-align: center;">"The shark only bites on the last day."</p>
+          </div>
+          <p style="margin: 0; font-size: 0.9rem; color: #555;">Barrier checked <strong>only at maturity</strong>. Price can dip below during the term and recover — you're still safe.</p>
+        </div>
+
+        <!-- AKI -->
+        <div style="padding: 1.5rem; background: white; border-radius: 12px; border: 2px solid #ef4444; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+            <div style="width: 48px; height: 48px; background: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+              <i class="fas fa-eye" style="color: white; font-size: 1.1rem;"></i>
+            </div>
+            <div>
+              <h4 style="margin: 0; color: #dc2626;">American (AKI)</h4>
+              <span style="font-size: 0.85rem; color: #ef4444;">Riskier Option</span>
+            </div>
+          </div>
+          <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; margin-bottom: 0.75rem;">
+            <p style="margin: 0; font-size: 1rem; color: #dc2626; font-style: italic; text-align: center;">"The shark is always swimming."</p>
+          </div>
+          <p style="margin: 0; font-size: 0.9rem; color: #555;">Barrier checked <strong>every single day</strong>. A temporary crash triggers the barrier instantly, even if markets recover.</p>
+        </div>
+      </div>
+
+      <!-- Market Anomaly -->
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #f59e0b15, #f59e0b05); border-radius: 12px; border: 2px solid #f59e0b; margin-bottom: 1rem;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #b45309;"><i class="fas fa-chart-line"></i> The Market Anomaly</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555;">Historically, AKI paid much higher coupons (higher risk). Recently, the spread has collapsed. <strong>EKI is now "cheap insurance" — much safer for almost the same yield.</strong></p>
+      </div>
+
+      <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; border: 1px solid #fecaca;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #dc2626;"><i class="fas fa-exclamation-circle"></i> Investor Implication</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #7f1d1d;">AKI is significantly riskier. A temporary market crash can trigger an AKI barrier instantly, locking in losses even if the market recovers.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 18: Real FCN Analysis -->
+  <div class="lesson-slide" data-slide="18">
+    <div class="slide-header">
+      <h3 class="slide-title">Real FCN Analysis: GOOGL + MRVL</h3>
+      <p class="slide-module">Case Study: Nomura FCN</p>
+    </div>
+
+    <div class="slide-content">
+      <!-- Term Sheet Data -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+        <div style="padding: 1.25rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #667eea;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #667eea;"><i class="fas fa-file-contract"></i> Term Sheet Details</h4>
+          <div style="display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.85rem; color: #555;">
+            <div><strong>Trade Date:</strong> 17-Jan-2025</div>
+            <div><strong>Maturity:</strong> 28-Jul-2025 (6 months)</div>
+            <div><strong>Coupon:</strong> 15.00% p.a.</div>
+            <div><strong>Barriers:</strong> KI 60% | KO 90%</div>
+          </div>
+        </div>
+        <div style="padding: 1.25rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #3b82f6;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #3b82f6;"><i class="fas fa-chart-bar"></i> Initial Prices & Barriers</h4>
+          <div style="display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.85rem; color: #555;">
+            <div><strong>GOOGL:</strong> $196.00 | <strong>MRVL:</strong> $124.76</div>
+            <div><strong>MRVL Strike (76.48%):</strong> $95.42</div>
+            <div><strong>MRVL KI (60%):</strong> $74.86</div>
+            <div><strong>MRVL KO (90%):</strong> $112.28</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Maturity Analysis -->
+      <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #667eea; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 1rem;">
+        <h4 style="margin: 0 0 1rem 0; color: #4338ca;"><i class="fas fa-search"></i> Maturity Analysis</h4>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+          <div style="padding: 0.75rem; background: #f0f9ff; border-radius: 6px;">
+            <div style="font-size: 0.8rem; color: #64748b;">GOOGL Final</div>
+            <div style="font-size: 1.1rem; font-weight: bold; color: #1d4ed8;">$192.28 <span style="font-size: 0.8rem; color: #3b82f6;">(98.1%)</span></div>
+          </div>
+          <div style="padding: 0.75rem; background: #fef2f2; border-radius: 6px;">
+            <div style="font-size: 0.8rem; color: #64748b;">MRVL Final (Worst-Of)</div>
+            <div style="font-size: 1.1rem; font-weight: bold; color: #dc2626;">$76.58 <span style="font-size: 0.8rem; color: #ef4444;">(61.4%)</span></div>
+          </div>
+        </div>
+
+        <!-- Barrier Logic -->
+        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; padding: 0.75rem; background: #f8fafc; border-radius: 6px;">
+          <span style="padding: 0.3rem 0.6rem; background: #ef4444; color: white; border-radius: 4px; font-size: 0.8rem;">KO? NO</span>
+          <span style="color: #64748b; font-size: 0.8rem;">(61.4 &lt; 90)</span>
+          <span style="color: #64748b;">→</span>
+          <span style="padding: 0.3rem 0.6rem; background: #f59e0b; color: white; border-radius: 4px; font-size: 0.8rem;">Strike? BELOW</span>
+          <span style="color: #64748b; font-size: 0.8rem;">(61.4 &lt; 76.5)</span>
+          <span style="color: #64748b;">→</span>
+          <span style="padding: 0.3rem 0.6rem; background: #10b981; color: white; border-radius: 4px; font-size: 0.8rem;">KI? SAFE!</span>
+          <span style="color: #64748b; font-size: 0.8rem;">(61.4 &gt; 60)</span>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: linear-gradient(135deg, #10b981, #059669); border-radius: 8px; color: white;">
+          <div>
+            <div style="font-size: 0.85rem; opacity: 0.9;">Result</div>
+            <div style="font-size: 1.1rem; font-weight: bold;">Principal 100% + Coupon 7.5% = $1,075,000</div>
+          </div>
+          <div style="font-size: 2rem;">✓</div>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem;"></i>
+        <div><strong>Key Insight:</strong> Despite MRVL crashing -38.6%, the investor got +7.5% return. EKI saved the principal by just <strong>$1.72 per share margin</strong>.</div>
+      </div>
+
+      <!-- Download Button -->
+      <div style="margin-top: 1.5rem; padding: 1rem; background: linear-gradient(135deg, #dbeafe, #ede9fe); border-radius: 12px; border: 2px solid #667eea; text-align: center;">
+        <p style="margin: 0 0 0.75rem 0; color: #1e40af; font-weight: 600;"><i class="fas fa-file-pdf" style="color: #ef4444;"></i> FCN Term Sheet (Sample)</p>
+        <p style="margin: 0 0 0.75rem 0; font-size: 0.85rem; color: #4b5563;">GOOGL + MRVL Fixed Coupon Note — Nomura</p>
+        <a href="/api/files/download/4" target="_blank" style="display: inline-block; padding: 0.6rem 1.5rem; background: linear-gradient(135deg, #667eea, #764ba2); color: white; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 0.9rem;"><i class="fas fa-download" style="margin-right: 0.5rem;"></i>Download Term Sheet</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 19: AI Termsheet Extractor Exercise -->
+  <div class="lesson-slide" data-slide="19">
+    <div class="slide-header">
+      <h3 class="slide-title">Lab Exercise: AI Termsheet Extractor</h3>
+      <p class="slide-module">Your First AI Application in Finance</p>
+    </div>
+
+    <div class="slide-content">
+      <!-- 5-Step Workflow -->
+      <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.5rem;">
+        <div style="display: flex; gap: 1rem; align-items: flex-start;">
+          <div style="width: 36px; height: 36px; background: #667eea; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <span style="color: white; font-size: 0.85rem; font-weight: bold;">1</span>
+          </div>
+          <div style="flex: 1; padding: 0.75rem; background: #f0f4ff; border-radius: 8px;">
+            <strong style="color: #4338ca;">Download Term Sheet</strong>
+            <span style="color: #555; font-size: 0.85rem;"> — Use the download button from the previous slide</span>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 1rem; align-items: flex-start;">
+          <div style="width: 36px; height: 36px; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <span style="color: white; font-size: 0.85rem; font-weight: bold;">2</span>
+          </div>
+          <div style="flex: 1; padding: 0.75rem; background: #fffbeb; border-radius: 8px;">
+            <strong style="color: #b45309;">The Hard Way (Manual):</strong>
+            <span style="color: #555; font-size: 0.85rem;"> Open the PDF. Find Strike, Barrier, and Observation Type.</span>
+            <span style="display: inline-block; margin-left: 0.5rem; padding: 0.15rem 0.5rem; background: #f59e0b; color: white; border-radius: 4px; font-size: 0.7rem;">~10 mins</span>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 1rem; align-items: flex-start;">
+          <div style="width: 36px; height: 36px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <span style="color: white; font-size: 0.85rem; font-weight: bold;">3</span>
+          </div>
+          <div style="flex: 1; padding: 0.75rem; background: #ecfdf5; border-radius: 8px;">
+            <strong style="color: #047857;">The Smart Way (AI):</strong>
+            <span style="color: #555; font-size: 0.85rem;"> Upload the PDF to the AI Termsheet Extractor.</span>
+            <span style="display: inline-block; margin-left: 0.5rem; padding: 0.15rem 0.5rem; background: #10b981; color: white; border-radius: 4px; font-size: 0.7rem;">~30 seconds</span>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 1rem; align-items: flex-start;">
+          <div style="width: 36px; height: 36px; background: #8b5cf6; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <span style="color: white; font-size: 0.85rem; font-weight: bold;">4</span>
+          </div>
+          <div style="flex: 1; padding: 0.75rem; background: #f5f3ff; border-radius: 8px;">
+            <strong style="color: #6d28d9;">The "Sherlock" Moment:</strong>
+            <span style="color: #555; font-size: 0.85rem;"> Compare results. Did the AI catch the "European" (EKI) distinction?</span>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 1rem; align-items: flex-start;">
+          <div style="width: 36px; height: 36px; background: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <span style="color: white; font-size: 0.85rem; font-weight: bold;">5</span>
+          </div>
+          <div style="flex: 1; padding: 0.75rem; background: #fef2f2; border-radius: 8px;">
+            <strong style="color: #dc2626;">The Critical Question:</strong>
+            <span style="color: #555; font-size: 0.85rem;"> "The stock dipped below the barrier in Month 3 but recovered in Month 6. Did you lose money?"</span>
+            <div style="margin-top: 0.5rem; padding: 0.5rem; background: #dcfce7; border-radius: 6px; font-size: 0.85rem; color: #166534;"><strong>Answer:</strong> No. Because it's EKI, you are safe. An AKI structure would have lost principal.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Workflow -->
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #1e293b, #334155); border-radius: 12px; margin-bottom: 1rem;">
+        <h4 style="margin: 0 0 0.75rem 0; color: white;"><i class="fas fa-robot" style="color: #667eea; margin-right: 0.5rem;"></i> AI Extraction Workflow</h4>
+        <div style="display: flex; justify-content: center; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+          <span style="padding: 0.4rem 0.75rem; background: #3b82f6; border-radius: 20px; font-size: 0.8rem; color: white;">Document Upload</span>
+          <span style="color: #64748b;">→</span>
+          <span style="padding: 0.4rem 0.75rem; background: #f59e0b; border-radius: 20px; font-size: 0.8rem; color: white;">Text Extraction</span>
+          <span style="color: #64748b;">→</span>
+          <span style="padding: 0.4rem 0.75rem; background: #8b5cf6; border-radius: 20px; font-size: 0.8rem; color: white;">LLM Analysis (GPT-4o)</span>
+          <span style="color: #64748b;">→</span>
+          <span style="padding: 0.4rem 0.75rem; background: #10b981; border-radius: 20px; font-size: 0.8rem; color: white;">Structured JSON</span>
+        </div>
+        <p style="margin: 0.75rem 0 0 0; font-size: 0.8rem; color: #94a3b8; text-align: center;">YAML prompt template is provided for customization</p>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem;"></i>
+        <div><strong>Key Insight:</strong> AI doesn't replace understanding — it accelerates analysis. But you need to know what the numbers mean to catch errors.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 20: Key Takeaways -->
+  <div class="lesson-slide" data-slide="20">
+    <div class="slide-header">
+      <h3 class="slide-title">Key Takeaways</h3>
+      <p class="slide-module">What You Should Remember</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1rem;">
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 12px; color: white; text-align: center;">
+          <i class="fas fa-cogs" style="font-size: 1.75rem; margin-bottom: 0.5rem; opacity: 0.9;"></i>
+          <h4 style="margin: 0 0 0.5rem 0; font-size: 0.95rem;">Payoff Engineering</h4>
+          <p style="margin: 0; font-size: 0.8rem; opacity: 0.9;">Strategies trade magnitude for probability. Bull/Bear spreads optimize risk/reward.</p>
+        </div>
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, #3b82f6, #2563eb); border-radius: 12px; color: white; text-align: center;">
+          <i class="fas fa-route" style="font-size: 1.75rem; margin-bottom: 0.5rem; opacity: 0.9;"></i>
+          <h4 style="margin: 0 0 0.5rem 0; font-size: 0.95rem;">Path Dependence</h4>
+          <p style="margin: 0; font-size: 0.8rem; opacity: 0.9;">Asian and Barrier options require Monte Carlo because the journey matters, not just the destination.</p>
+        </div>
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, #10b981, #059669); border-radius: 12px; color: white; text-align: center;">
+          <i class="fas fa-file-invoice-dollar" style="font-size: 1.75rem; margin-bottom: 0.5rem; opacity: 0.9;"></i>
+          <h4 style="margin: 0 0 0.5rem 0; font-size: 0.95rem;">FCN Structure</h4>
+          <p style="margin: 0; font-size: 0.8rem; opacity: 0.9;">Zero-Coupon Bond + Short Put = Enhanced yield with embedded downside risk.</p>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-bottom: 1.5rem;">
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, #f59e0b, #d97706); border-radius: 12px; color: white; text-align: center;">
+          <i class="fas fa-exchange-alt" style="font-size: 1.75rem; margin-bottom: 0.5rem; opacity: 0.9;"></i>
+          <h4 style="margin: 0 0 0.5rem 0; font-size: 0.95rem;">EKI vs AKI</h4>
+          <p style="margin: 0; font-size: 0.8rem; opacity: 0.9;">European barriers only check at maturity (safer); American barriers check continuously (riskier).</p>
+        </div>
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, #8b5cf6, #7c3aed); border-radius: 12px; color: white; text-align: center;">
+          <i class="fas fa-robot" style="font-size: 1.75rem; margin-bottom: 0.5rem; opacity: 0.9;"></i>
+          <h4 style="margin: 0 0 0.5rem 0; font-size: 0.95rem;">AI in Finance</h4>
+          <p style="margin: 0; font-size: 0.8rem; opacity: 0.9;">AI can extract structured data from term sheets in seconds, but human understanding remains essential.</p>
+        </div>
+      </div>
+
+      <!-- Next Lesson Teaser -->
+      <div style="padding: 1.5rem; background: linear-gradient(135deg, #1e293b, #334155); border-radius: 12px; color: white;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <p style="margin: 0 0 0.5rem 0; font-size: 0.85rem; color: #94a3b8;">Next Lesson</p>
+            <h4 style="margin: 0; font-size: 1.25rem;">Lesson 5 — Advanced Monte Carlo for Structured Products</h4>
+            <p style="margin: 0.5rem 0 0 0; font-size: 0.9rem; color: #cbd5e1;">Pricing FCNs, multi-asset simulation, and building a full Monte Carlo engine.</p>
+          </div>
+          <i class="fas fa-arrow-right" style="font-size: 1.5rem; color: #667eea;"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
