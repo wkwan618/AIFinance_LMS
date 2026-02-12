@@ -25,6 +25,19 @@ The workflow follows a simple 4-node pipeline:
 
 **Key insight:** The flow is linear — each node feeds into the next. The DOC EXTRACTOR handles the messy work of reading the PDF, so the LLM can focus purely on understanding the financial content.
 
+### Real-World Application: FCN Portfolio Manager
+
+This Dify workflow has been integrated into an actual FCN Portfolio application. Users can upload a termsheet PDF directly, and the AI extracts all the key fields automatically — no manual data entry needed.
+
+![FCN Portfolio App — Term Sheet Upload](/static/fcn_app_screenshot.png)
+
+The app shows an **FCN Portfolio** table with all tracked notes (issuer, underlyings, prices, barriers, coupon, maturity, status). When adding a new FCN, users can choose between:
+
+- **Manual Entry** — fill in each field by hand
+- **Term Sheet Upload** — upload a PDF and let the Dify workflow extract everything automatically
+
+This is the power of connecting an AI workflow to a real application — what used to take 15–20 minutes of manual reading and data entry now happens in seconds.
+
 ---
 
 ## Core Concepts
