@@ -1250,7 +1250,48 @@
     </div>
   </div>
 
-  <!-- Slide 20: FCN Knowledge Check Quiz -->
+  <!-- Slide 20: Dify YAML Workflow Demo -->
+  <div class="lesson-slide" data-slide="20">
+    <div class="slide-header">
+      <h3 class="slide-title"><i class="fas fa-project-diagram" style="color: #667eea;"></i> AI Workflow in Action: Dify</h3>
+      <p class="slide-module">From Workflow to Real Application (If Time Permits)</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; padding: 0.75rem 1rem; background: linear-gradient(135deg, #667eea15, #764ba210); border-radius: 10px; border: 1px solid #667eea40;">
+        <i class="fas fa-magic" style="color: #667eea; font-size: 1.1rem;"></i>
+        <p style="margin: 0; font-size: 0.85rem; color: #4338ca;">Dify lets you build AI workflows visually — no coding required. Here's how we turned the Termsheet Extractor into a real application.</p>
+      </div>
+
+      <div style="margin-bottom: 1.5rem;">
+        <h4 style="margin: 0 0 0.75rem 0; color: #1f2937; font-size: 0.95rem;"><i class="fas fa-sitemap" style="color: #667eea; margin-right: 0.5rem;"></i>Step 1: Build the Dify Workflow</h4>
+        <div style="background: #f8fafc; border-radius: 12px; padding: 0.75rem; border: 1px solid #e2e8f0;">
+          <img src="/static/dify_workflow_screenshot.png" alt="Dify Workflow: START → DOC EXTRACTOR → FCN EXTRACTOR → END" style="width: 100%; border-radius: 8px; display: block;" />
+        </div>
+        <div style="display: flex; gap: 0.5rem; margin-top: 0.75rem; flex-wrap: wrap; justify-content: center;">
+          <div style="padding: 0.4rem 0.8rem; background: #dbeafe; border-radius: 6px; font-size: 0.75rem; color: #1e40af; font-weight: 600;">START<br><span style="font-weight: 400;">Upload PDF</span></div>
+          <div style="padding: 0.4rem 0.2rem; color: #94a3b8; font-size: 1.2rem;">→</div>
+          <div style="padding: 0.4rem 0.8rem; background: #d1fae5; border-radius: 6px; font-size: 0.75rem; color: #065f46; font-weight: 600;">DOC EXTRACTOR<br><span style="font-weight: 400;">Extract text from PDF</span></div>
+          <div style="padding: 0.4rem 0.2rem; color: #94a3b8; font-size: 1.2rem;">→</div>
+          <div style="padding: 0.4rem 0.8rem; background: #ede9fe; border-radius: 6px; font-size: 0.75rem; color: #5b21b6; font-weight: 600;">FCN EXTRACTOR<br><span style="font-weight: 400;">gpt-4.1-mini parses data</span></div>
+          <div style="padding: 0.4rem 0.2rem; color: #94a3b8; font-size: 1.2rem;">→</div>
+          <div style="padding: 0.4rem 0.8rem; background: #fef3c7; border-radius: 6px; font-size: 0.75rem; color: #92400e; font-weight: 600;">END<br><span style="font-weight: 400;">Structured JSON output</span></div>
+        </div>
+      </div>
+
+      <div>
+        <h4 style="margin: 0 0 0.75rem 0; color: #1f2937; font-size: 0.95rem;"><i class="fas fa-rocket" style="color: #10b981; margin-right: 0.5rem;"></i>Step 2: Integrate into a Real App</h4>
+        <div style="background: #f8fafc; border-radius: 12px; padding: 0.75rem; border: 1px solid #e2e8f0;">
+          <img src="/static/fcn_app_screenshot.png" alt="FCN Portfolio App with Term Sheet Upload" style="width: 100%; border-radius: 8px; display: block;" />
+        </div>
+        <div style="margin-top: 0.75rem; padding: 0.75rem 1rem; background: linear-gradient(135deg, #f0fdf4, #ecfdf5); border-radius: 8px; border-left: 4px solid #10b981;">
+          <p style="margin: 0; font-size: 0.82rem; color: #065f46; line-height: 1.5;"><strong>Result:</strong> Users upload a termsheet PDF → the AI extracts all fields (issuer, underlyings, barriers, coupon, dates) → data populates the FCN portfolio automatically. What took 15–20 min of manual entry now happens in seconds.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 21: FCN Knowledge Check Quiz -->
   <div class="lesson-slide" data-slide="20">
     <div class="slide-header">
       <h3 class="slide-title"><i class="fas fa-brain" style="color: #667eea;"></i> FCN Knowledge Check</h3>
@@ -1276,8 +1317,8 @@
     </div>
   </div>
 
-  <!-- Slide 21: Real FCN Analysis -->
-  <div class="lesson-slide" data-slide="21">
+  <!-- Slide 22: Real FCN Analysis -->
+  <div class="lesson-slide" data-slide="22">
     <div class="slide-header">
       <h3 class="slide-title">Real FCN Analysis: GOOGL + MRVL</h3>
       <p class="slide-module">Case Study: Nomura FCN</p>
@@ -1351,8 +1392,8 @@
     </div>
   </div>
 
-  <!-- Slide 22: Key Takeaways -->
-  <div class="lesson-slide" data-slide="22">
+  <!-- Slide 23: Key Takeaways -->
+  <div class="lesson-slide" data-slide="23">
     <div class="slide-header">
       <h3 class="slide-title">Key Takeaways</h3>
       <p class="slide-module">What You Should Remember</p>
