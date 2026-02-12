@@ -989,7 +989,10 @@ function viewModelAnswer(materialId) {
           + '<span style="font-weight:700;color:#047857;font-size:0.95rem;"><i class="fas fa-file-alt"></i> Model AI Prompt</span>'
           + '<button onclick="viewModelAnswer(' + materialId + ')" style="background:#ef4444;color:white;border:none;border-radius:4px;padding:0.25rem 0.5rem;cursor:pointer;font-size:0.75rem;"><i class="fas fa-times"></i> Close</button>'
           + '</div>'
-          + '<div class="markdown-body" style="font-size:0.82rem;line-height:1.6;max-height:50vh;overflow-y:auto;">' + html + '</div>';
+          + '<div class="markdown-body" style="font-size:0.82rem;line-height:1.6;max-height:50vh;overflow-y:auto;">' + html + '</div>'
+          + '<div style="margin-top:0.75rem;text-align:center;">'
+          + '<button onclick="viewModelAnswer(' + materialId + ')" style="display:inline-flex;align-items:center;gap:0.5rem;padding:0.5rem 1.25rem;background:#3b82f6;color:white;border:none;border-radius:6px;cursor:pointer;font-size:0.85rem;font-weight:600;"><i class="fas fa-arrow-left"></i> Back to Lesson</button>'
+          + '</div>';
         viewer.style.display = 'block';
       }
       if (viewBtn) viewBtn.innerHTML = '<i class="fas fa-eye-slash"></i> Hide Model Prompt';
