@@ -29,7 +29,8 @@ download.get('/download/:id', async (c) => {
       const filePath = path.resolve(file.local_path);
       if (fs.existsSync(filePath)) {
         const fileBuffer = fs.readFileSync(filePath);
-        const fileName = file.file_name.includes('.') ? file.file_name : `${file.file_name}.xlsx`;
+        const ext = file.local_path ? path.extname(file.local_path) : '';
+        const fileName = file.file_name.includes('.') ? file.file_name : `${file.file_name}${ext || '.txt'}`;
         
         return new Response(fileBuffer, {
           headers: {
