@@ -959,6 +959,46 @@ function handleKeyboardNav(e) {
   }
 }
 
+function viewModelAnswer(materialId) {
+  var viewer = document.getElementById('model-answer-viewer');
+  var viewBtn = document.getElementById('model-answer-view-btn');
+  if (viewer && viewer.style.display !== 'none') {
+    viewer.style.display = 'none';
+    if (viewBtn) viewBtn.innerHTML = '<i class="fas fa-eye"></i> View Model Prompt';
+    return;
+  }
+  if (viewBtn) viewBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+  fetch('/api/files/download/' + materialId)
+    .then(function(r) {
+      if (!r.ok) {
+        if (viewer) viewer.style.display = 'none';
+        var locked = document.getElementById('model-answer-locked');
+        if (locked) locked.style.display = 'flex';
+        if (viewBtn) { viewBtn.style.display = 'none'; }
+        var dlBtn = document.getElementById('model-answer-download');
+        if (dlBtn) dlBtn.style.display = 'none';
+        return;
+      }
+      return r.text();
+    })
+    .then(function(md) {
+      if (!md) return;
+      if (viewer) {
+        var html = typeof marked !== 'undefined' ? marked.parse(md) : md.replace(/\n/g, '<br>');
+        viewer.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">'
+          + '<span style="font-weight:700;color:#047857;font-size:0.95rem;"><i class="fas fa-file-alt"></i> Model AI Prompt</span>'
+          + '<button onclick="viewModelAnswer(' + materialId + ')" style="background:#ef4444;color:white;border:none;border-radius:4px;padding:0.25rem 0.5rem;cursor:pointer;font-size:0.75rem;"><i class="fas fa-times"></i> Close</button>'
+          + '</div>'
+          + '<div class="markdown-body" style="font-size:0.82rem;line-height:1.6;max-height:50vh;overflow-y:auto;">' + html + '</div>';
+        viewer.style.display = 'block';
+      }
+      if (viewBtn) viewBtn.innerHTML = '<i class="fas fa-eye-slash"></i> Hide Model Prompt';
+    })
+    .catch(function() {
+      if (viewBtn) viewBtn.innerHTML = '<i class="fas fa-eye"></i> View Model Prompt';
+    });
+}
+
 // Close lesson viewer
 function closeLessonViewer() {
   const modal = document.getElementById('lesson-viewer-modal');

@@ -1147,15 +1147,19 @@
         <div style="padding: 1rem; background: #ecfdf5; border-radius: 8px; border: 1px solid #6ee7b7;">
           <h5 style="margin: 0 0 0.5rem 0; color: #047857;"><i class="fas fa-download"></i> Model Answer</h5>
           <p style="margin: 0 0 0.5rem 0; font-size: 0.8rem; color: #065f46;">After attempting the exercise, your professor will release the model AI prompt for comparison.</p>
-          <div id="model-answer-btn-container">
+          <div id="model-answer-btn-container" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <a href="#" id="model-answer-view-btn" onclick="event.preventDefault();viewModelAnswer(5);return false;" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.75rem; background: #3b82f6; color: white; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600;">
+              <i class="fas fa-eye"></i> View Model Prompt
+            </a>
             <a href="#" id="model-answer-download" onclick="event.preventDefault();fetch('/api/files/download/5').then(function(r){if(r.ok){r.blob().then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='FCN_TermSheet_Extractor_Model_Prompt.md';a.click();URL.revokeObjectURL(a.href)})}else{document.getElementById('model-answer-download').style.display='none';document.getElementById('model-answer-locked').style.display='flex'}}).catch(function(){document.getElementById('model-answer-download').style.display='none';document.getElementById('model-answer-locked').style.display='flex'});return false;" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.75rem; background: #10b981; color: white; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600;">
-              <i class="fas fa-file-download"></i> Download Model Prompt
+              <i class="fas fa-file-download"></i> Download
             </a>
           </div>
           <div id="model-answer-locked" style="display: none; padding: 0.5rem 0.75rem; background: #fef3c7; border-radius: 6px; font-size: 0.8rem; color: #92400e; align-items: center; gap: 0.5rem;">
             <i class="fas fa-lock"></i> Not yet available — ask your professor to release it.
           </div>
         </div>
+        <div id="model-answer-viewer" style="display: none; margin-top: 0.75rem; padding: 1rem; background: white; border: 1px solid #d1d5db; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);"></div>
       </div>
     </div>
   </div>
