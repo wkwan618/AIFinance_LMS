@@ -1004,59 +1004,59 @@ function viewModelAnswer(materialId) {
 
 var quizData = [
   {
-    q: "When extracting data from an FCN termsheet, the ticker is listed as \"MRVL UQ\". What should your AI prompt output?",
+    q: "From the GOOGL + MRVL FCN termsheet: What is the Strike Level?",
     opts: [
-      "A) MRVL UQ — keep the full exchange suffix",
-      "B) MRVL — strip the exchange suffix and return only the ticker",
-      "C) UQ:MRVL — reverse the order to exchange:ticker format",
-      "D) Marvell Technology — convert to the full company name"
+      "A) 60%",
+      "B) 76.48%",
+      "C) 90%",
+      "D) 100%"
     ],
     ans: 1,
-    explain: "Termsheets often include exchange suffixes like 'UQ' (NASDAQ) or 'UN' (NYSE). Your AI prompt must instruct the model to clean these and return just the ticker symbol (e.g., 'MRVL', not 'MRVL UQ')."
+    explain: "The Strike Level is 76.48% of the initial price. This is the level that determines whether the investor receives cash or shares at maturity if knock-in has occurred."
   },
   {
-    q: "The termsheet states a coupon of 1.25% paid monthly for 6 months. What is the annual coupon rate your extractor should return?",
+    q: "From the GOOGL + MRVL FCN termsheet: What is the Knock-In (KI) Barrier Level?",
     opts: [
-      "A) 1.25% — just return what's on the termsheet",
-      "B) 7.50% — multiply 1.25% by 6 months",
-      "C) 15.00% — annualize: 1.25% x 12 months",
-      "D) 6.25% — divide 1.25% by the number of underlyings"
+      "A) 76.48%",
+      "B) 90%",
+      "C) 60%",
+      "D) 50%"
     ],
     ans: 2,
-    explain: "The coupon rate must always be returned as an annual percentage. Monthly coupon of 1.25% x 12 = 15.00% p.a. This is a common trap — the termsheet may show per-period amounts, but your JSON should standardize to annual rate."
+    explain: "The Knock-In Barrier is set at 60% of the initial price. If the worst-of stock falls to or below this level, the investor's principal protection is lost."
   },
   {
-    q: "An FCN has Nominal $1,000,000, coupon 15% p.a., and 6-month maturity. No KI or KO is triggered. What is the total return to the investor?",
+    q: "From the GOOGL + MRVL FCN termsheet: What is the Knock-Out (KO) / AutoCall Level?",
     opts: [
-      "A) $1,150,000 — principal + full year coupon",
-      "B) $1,075,000 — principal + half-year coupon ($75,000)",
-      "C) $1,000,000 — principal only, coupon is only paid if KO triggers",
-      "D) $75,000 — coupon only, principal is reinvested"
+      "A) 100%",
+      "B) 76.48%",
+      "C) 60%",
+      "D) 90%"
+    ],
+    ans: 3,
+    explain: "The Knock-Out (AutoCall) level is 90% of the initial price. If the worst-of stock is at or above 90% on an observation date, the FCN terminates early and the investor gets principal + coupon back."
+  },
+  {
+    q: "From the GOOGL + MRVL FCN termsheet: Is the Knock-In European (EKI) or American (AKI)?",
+    opts: [
+      "A) American — barrier is monitored continuously",
+      "B) European — barrier is checked only at maturity",
+      "C) Both — checked daily and at maturity",
+      "D) Neither — there is no barrier condition"
     ],
     ans: 1,
-    explain: "No KI and no KO = best case. Investor gets full principal ($1,000,000) + pro-rated coupon (15% x 6/12 x $1,000,000 = $75,000) = $1,075,000 total."
+    explain: "This FCN uses European Knock-In (EKI), meaning the barrier is only assessed at the final valuation date (maturity). Temporary dips below 60% during the term do not trigger knock-in."
   },
   {
-    q: "Your AI extractor encounters a termsheet that says \"Barrier Event determined at Valuation Date only\". What knock-in style should it output?",
+    q: "The FCN has Nominal $1,000,000, coupon 15% p.a., and 6-month maturity. No KI or KO is triggered. What does the investor receive?",
     opts: [
-      "A) American — because it references a specific date",
-      "B) European — barrier checked only at maturity (Valuation Date)",
-      "C) NONE — no barrier exists if it's only checked once",
-      "D) Cannot determine — need more information"
+      "A) $1,000,000 — principal only",
+      "B) $1,150,000 — principal + full year coupon",
+      "C) $1,075,000 — principal + half-year coupon",
+      "D) $75,000 — coupon only"
     ],
-    ans: 1,
-    explain: "\"At Valuation Date only\" means the barrier is assessed once at maturity = European Knock-In (EKI). If it said \"at any time\" or \"continuously observed\", that would be American (AKI). This is one of the hardest fields for AI to extract correctly."
-  },
-  {
-    q: "The GOOGL+MRVL FCN matured with MRVL at 61.4% of initial price (KI barrier = 60%, Strike = 76.48%). The investor received $1,075,000. Why?",
-    opts: [
-      "A) MRVL stayed above the KI barrier (61.4% > 60%), so no knock-in occurred — full principal + coupon returned",
-      "B) GOOGL performed well enough to offset MRVL losses",
-      "C) The KO was triggered early, locking in the return",
-      "D) The strike price was never breached during the term"
-    ],
-    ans: 0,
-    explain: "MRVL at 61.4% was below strike (76.48%) but above the KI barrier (60%). Since this is EKI and the barrier was never breached at maturity, no knock-in occurred. The investor survived by just $1.72/share margin and received full principal + coupon."
+    ans: 2,
+    explain: "No KI and no KO = best case scenario. The investor receives full principal ($1,000,000) plus the pro-rated coupon (15% x 6/12 x $1,000,000 = $75,000) = $1,075,000 total."
   }
 ];
 var quizCurrent = 0;
