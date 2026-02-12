@@ -1004,59 +1004,59 @@ function viewModelAnswer(materialId) {
 
 var quizData = [
   {
-    q: "An FCN investor receives a 15% p.a. coupon. In exchange, what risk do they take on?",
+    q: "When extracting data from an FCN termsheet, the ticker is listed as \"MRVL UQ\". What should your AI prompt output?",
     opts: [
-      "A) Risk of the issuer defaulting on coupon payments",
-      "B) Risk of being forced to buy the worst-performing stock at the strike price if it falls below the barrier",
-      "C) Risk of missing out on stock price gains above the knock-out level",
-      "D) Risk of the coupon rate being reduced mid-term"
+      "A) MRVL UQ — keep the full exchange suffix",
+      "B) MRVL — strip the exchange suffix and return only the ticker",
+      "C) UQ:MRVL — reverse the order to exchange:ticker format",
+      "D) Marvell Technology — convert to the full company name"
     ],
     ans: 1,
-    explain: "The core FCN trade-off: investors sell a put option (risk of buying depreciated stock) in exchange for enhanced coupon income. If the worst-of stock breaches the KI barrier and stays below strike at maturity, the investor receives shares instead of cash."
+    explain: "Termsheets often include exchange suffixes like 'UQ' (NASDAQ) or 'UN' (NYSE). Your AI prompt must instruct the model to clean these and return just the ticker symbol (e.g., 'MRVL', not 'MRVL UQ')."
   },
   {
-    q: "MRVL drops to 61.4% of its initial price at maturity. The KI barrier is 60%. What happens to the investor's principal?",
+    q: "The termsheet states a coupon of 1.25% paid monthly for 6 months. What is the annual coupon rate your extractor should return?",
     opts: [
-      "A) Principal is lost — the stock fell too far",
-      "B) Principal is safe — 61.4% is above the 60% KI barrier",
-      "C) Principal is partially returned based on the stock price",
-      "D) It depends on whether GOOGL also fell"
-    ],
-    ans: 1,
-    explain: "61.4% > 60% KI barrier = the knock-in was never triggered. The investor receives full principal + coupon, despite MRVL crashing nearly 39%. This is the power of barrier protection — survival by just $1.72 per share."
-  },
-  {
-    q: "What is the key difference between European Knock-In (EKI) and American Knock-In (AKI)?",
-    opts: [
-      "A) EKI pays higher coupons than AKI",
-      "B) EKI checks the barrier only at maturity; AKI checks continuously throughout the term",
-      "C) EKI applies to European stocks; AKI applies to American stocks",
-      "D) EKI has a lower barrier level than AKI"
-    ],
-    ans: 1,
-    explain: "EKI = checked once at maturity (like a photo finish). AKI = checked every day (like a tightrope — one touch and you're out). EKI is much safer for investors because temporary dips don't count."
-  },
-  {
-    q: "In a worst-of FCN linked to GOOGL and MRVL, which stock determines the payoff outcome?",
-    opts: [
-      "A) GOOGL, because it has the higher price",
-      "B) The stock with the best performance relative to its initial price",
-      "C) The stock with the worst performance relative to its initial price",
-      "D) Both stocks equally — the average is used"
+      "A) 1.25% — just return what's on the termsheet",
+      "B) 7.50% — multiply 1.25% by 6 months",
+      "C) 15.00% — annualize: 1.25% x 12 months",
+      "D) 6.25% — divide 1.25% by the number of underlyings"
     ],
     ans: 2,
-    explain: "Worst-of means the weakest link determines your fate. Even if GOOGL stays flat, if MRVL crashes below the barrier, you bear the loss. This is why worst-of FCNs offer higher coupons — more risk."
+    explain: "The coupon rate must always be returned as an annual percentage. Monthly coupon of 1.25% x 12 = 15.00% p.a. This is a common trap — the termsheet may show per-period amounts, but your JSON should standardize to annual rate."
   },
   {
-    q: "The FCN has a Knock-Out (KO) level at 90%. If the worst-of stock is at 95% on an observation date, what happens?",
+    q: "An FCN has Nominal $1,000,000, coupon 15% p.a., and 6-month maturity. No KI or KO is triggered. What is the total return to the investor?",
     opts: [
-      "A) Nothing — the stock needs to be above 100%",
-      "B) The FCN is terminated early — investor gets principal + coupon back",
-      "C) The coupon rate increases for the remaining term",
-      "D) The KI barrier is removed for the remaining term"
+      "A) $1,150,000 — principal + full year coupon",
+      "B) $1,075,000 — principal + half-year coupon ($75,000)",
+      "C) $1,000,000 — principal only, coupon is only paid if KO triggers",
+      "D) $75,000 — coupon only, principal is reinvested"
     ],
     ans: 1,
-    explain: "When the worst-of stock exceeds the KO level on an observation date, the FCN auto-calls (terminates early). The investor receives their full principal plus the accrued coupon. This caps the issuer's cost but limits the investor's total coupon income."
+    explain: "No KI and no KO = best case. Investor gets full principal ($1,000,000) + pro-rated coupon (15% x 6/12 x $1,000,000 = $75,000) = $1,075,000 total."
+  },
+  {
+    q: "Your AI extractor encounters a termsheet that says \"Barrier Event determined at Valuation Date only\". What knock-in style should it output?",
+    opts: [
+      "A) American — because it references a specific date",
+      "B) European — barrier checked only at maturity (Valuation Date)",
+      "C) NONE — no barrier exists if it's only checked once",
+      "D) Cannot determine — need more information"
+    ],
+    ans: 1,
+    explain: "\"At Valuation Date only\" means the barrier is assessed once at maturity = European Knock-In (EKI). If it said \"at any time\" or \"continuously observed\", that would be American (AKI). This is one of the hardest fields for AI to extract correctly."
+  },
+  {
+    q: "The GOOGL+MRVL FCN matured with MRVL at 61.4% of initial price (KI barrier = 60%, Strike = 76.48%). The investor received $1,075,000. Why?",
+    opts: [
+      "A) MRVL stayed above the KI barrier (61.4% > 60%), so no knock-in occurred — full principal + coupon returned",
+      "B) GOOGL performed well enough to offset MRVL losses",
+      "C) The KO was triggered early, locking in the return",
+      "D) The strike price was never breached during the term"
+    ],
+    ans: 0,
+    explain: "MRVL at 61.4% was below strike (76.48%) but above the KI barrier (60%). Since this is EKI and the barrier was never breached at maturity, no knock-in occurred. The investor survived by just $1.72/share margin and received full principal + coupon."
   }
 ];
 var quizCurrent = 0;
