@@ -1637,6 +1637,41 @@ async function loadStudentAssignments() {
   }
 }
 
+function formatAssignmentDescription(text, options = {}) {
+  if (!text) return '';
+  const { truncate = false, maxLines = 3 } = options;
+  
+  const lines = text.split('\n').filter(l => l.trim());
+  const formatted = lines.map(line => {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+      const content = trimmed.substring(2);
+      return `<li class="flex items-start gap-2 ${truncate ? 'text-sm' : ''}">
+        <span class="text-indigo-400 mt-0.5 flex-shrink-0"><i class="fas fa-chevron-right text-xs"></i></span>
+        <span>${content}</span>
+      </li>`;
+    }
+    if (/^\d+[\.\)]\s/.test(trimmed)) {
+      const match = trimmed.match(/^(\d+)[\.\)]\s(.*)/);
+      return `<li class="flex items-start gap-2 ${truncate ? 'text-sm' : ''}">
+        <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">${match[1]}</span>
+        <span>${match[2]}</span>
+      </li>`;
+    }
+    return `<p class="${truncate ? 'text-sm' : ''}">${trimmed}</p>`;
+  });
+  
+  if (truncate && formatted.length > maxLines) {
+    return `<div class="space-y-1.5">${formatted.slice(0, maxLines).join('')}<p class="text-xs text-gray-400 italic">...click to see full details</p></div>`;
+  }
+  
+  const hasList = formatted.some(f => f.startsWith('<li'));
+  if (hasList) {
+    return `<ul class="space-y-2">${formatted.join('')}</ul>`;
+  }
+  return `<div class="space-y-2">${formatted.join('')}</div>`;
+}
+
 function renderStudentAssignments() {
   const now = new Date();
   
@@ -1829,7 +1864,7 @@ function renderAssignmentCard(assignment, status) {
               
               <!-- Description -->
               ${assignment.description ? `
-                <p class="text-gray-500 text-sm mt-2.5 line-clamp-2 leading-relaxed">${assignment.description}</p>
+                <div class="text-gray-500 mt-2.5 leading-relaxed">${formatAssignmentDescription(assignment.description, { truncate: true, maxLines: 2 })}</div>
               ` : ''}
             </div>
             
@@ -1956,7 +1991,7 @@ async function openSubmissionModal(assignmentId) {
             </div>
           </div>
           ${assignment.description ? `
-            <p class="text-gray-600 mt-3">${assignment.description}</p>
+            <div class="text-gray-700 mt-3 leading-relaxed">${formatAssignmentDescription(assignment.description)}</div>
           ` : ''}
           ${assignment.ai_grading_enabled ? `
             <div class="mt-3 flex items-center text-sm text-purple-700">
