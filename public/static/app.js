@@ -1864,38 +1864,75 @@ async function openSubmissionModal(assignmentId) {
         </div>
         
         ${hasQuestions ? `
+          <!-- Questions Progress -->
+          <div class="bg-indigo-50 rounded-xl p-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center">
+                <i class="fas fa-list-ol text-indigo-600"></i>
+              </div>
+              <div>
+                <div class="font-semibold text-indigo-900">${questions.length} Question${questions.length > 1 ? 's' : ''}</div>
+                <div class="text-sm text-indigo-600">Total: ${questions.reduce((sum, q) => sum + (q.points || 0), 0)} points</div>
+              </div>
+            </div>
+            <div class="flex gap-1">
+              ${questions.map((q, idx) => `
+                <a href="#question-${q.id}" class="w-8 h-8 rounded-full border-2 border-indigo-200 flex items-center justify-center text-xs font-bold text-indigo-600 hover:bg-indigo-100 transition-colors cursor-pointer">${idx + 1}</a>
+              `).join('')}
+            </div>
+          </div>
+          
           <!-- Questions Section -->
-          <div id="questions-section" class="space-y-6">
+          <div id="questions-section" class="space-y-5">
             ${questions.map((q, idx) => {
               const existingAnswer = existingAnswers.find(a => a.questionId === q.id)?.answer || '';
+              const typeIcon = q.type === 'multiple_choice' ? 'fa-list-ul' : q.type === 'short_answer' ? 'fa-font' : 'fa-align-left';
+              const typeLabel = q.type === 'multiple_choice' ? 'Multiple Choice' : q.type === 'short_answer' ? 'Short Answer' : 'Essay';
+              const typeBg = q.type === 'multiple_choice' ? 'bg-blue-50 text-blue-700' : q.type === 'short_answer' ? 'bg-amber-50 text-amber-700' : 'bg-violet-50 text-violet-700';
               return `
-                <div class="border rounded-lg p-4 bg-white">
-                  <div class="flex justify-between items-start mb-3">
-                    <h4 class="font-semibold text-gray-800">Question ${idx + 1}</h4>
-                    <span class="text-sm text-indigo-600 font-medium">${q.points} pts</span>
-                  </div>
-                  <p class="text-gray-700 mb-4">${q.text}</p>
-                  ${q.type === 'multiple_choice' && q.options ? `
-                    <div class="space-y-2">
-                      ${q.options.map((opt, optIdx) => `
-                        <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
-                          <input type="radio" name="q_${q.id}" value="${opt}" 
-                                 ${existingAnswer === opt ? 'checked' : ''}
-                                 class="mr-3 text-indigo-600 focus:ring-indigo-500">
-                          <span>${opt}</span>
-                        </label>
-                      `).join('')}
+                <div id="question-${q.id}" class="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow">
+                  <div class="bg-gradient-to-r from-gray-50 to-white px-5 py-3 border-b border-gray-100 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                      <span class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-sm font-bold">${idx + 1}</span>
+                      <span class="px-2.5 py-1 rounded-full text-xs font-medium ${typeBg}">
+                        <i class="fas ${typeIcon} mr-1"></i>${typeLabel}
+                      </span>
                     </div>
-                  ` : q.type === 'short_answer' ? `
-                    <input type="text" id="answer_${q.id}" 
-                           class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-indigo-500"
-                           placeholder="Enter your answer..."
-                           value="${existingAnswer}">
-                  ` : `
-                    <textarea id="answer_${q.id}" rows="6" 
-                              class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-indigo-500"
-                              placeholder="Write your answer here...">${existingAnswer}</textarea>
-                  `}
+                    <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-sm font-semibold">${q.points} pt${q.points !== 1 ? 's' : ''}</span>
+                  </div>
+                  <div class="p-5">
+                    <p class="text-gray-800 text-base leading-relaxed mb-5">${q.text}</p>
+                    ${q.type === 'multiple_choice' && q.options ? `
+                      <div class="space-y-2.5">
+                        ${q.options.map((opt, optIdx) => `
+                          <label class="group flex items-center p-3.5 border-2 rounded-xl cursor-pointer transition-all
+                            ${existingAnswer === opt ? 'border-indigo-500 bg-indigo-50 ring-1 ring-indigo-200' : 'border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/50'}">
+                            <div class="choice-circle flex items-center justify-center w-7 h-7 rounded-full border-2 mr-3.5 flex-shrink-0 transition-colors
+                              ${existingAnswer === opt ? 'border-indigo-600 bg-indigo-600' : 'border-gray-300 group-hover:border-indigo-400'}">
+                              ${existingAnswer === opt ? '<i class="fas fa-check text-white text-xs"></i>' : ''}
+                            </div>
+                            <input type="radio" name="q_${q.id}" value="${opt}" 
+                                   ${existingAnswer === opt ? 'checked' : ''}
+                                   class="sr-only">
+                            <span class="text-gray-700 text-sm leading-relaxed">${opt}</span>
+                          </label>
+                        `).join('')}
+                      </div>
+                    ` : q.type === 'short_answer' ? `
+                      <input type="text" id="answer_${q.id}" 
+                             class="w-full border-2 border-gray-200 rounded-xl p-3.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors text-gray-800 placeholder-gray-400"
+                             placeholder="Type your answer here..."
+                             value="${existingAnswer}">
+                    ` : `
+                      <textarea id="answer_${q.id}" rows="6" 
+                                class="w-full border-2 border-gray-200 rounded-xl p-3.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors text-gray-800 placeholder-gray-400"
+                                placeholder="Write your detailed answer here...">${existingAnswer}</textarea>
+                      <div class="mt-2 text-xs text-gray-400 flex items-center gap-1.5">
+                        <i class="fas fa-info-circle"></i>
+                        Provide a thorough explanation to maximize your score
+                      </div>
+                    `}
+                  </div>
                 </div>
               `;
             }).join('')}
@@ -1948,6 +1985,37 @@ async function openSubmissionModal(assignmentId) {
   `;
   
   document.body.appendChild(modal);
+  
+  if (hasQuestions) {
+    modal.querySelectorAll('label').forEach(label => {
+      const radio = label.querySelector('input[type="radio"]');
+      if (!radio) return;
+      label.addEventListener('click', function() {
+        const name = radio.name;
+        modal.querySelectorAll(`input[name="${name}"]`).forEach(r => {
+          const lbl = r.closest('label');
+          if (lbl) {
+            lbl.classList.remove('border-indigo-500', 'bg-indigo-50', 'ring-1', 'ring-indigo-200');
+            lbl.classList.add('border-gray-200');
+            const circle = lbl.querySelector('.choice-circle');
+            if (circle) {
+              circle.classList.remove('border-indigo-600', 'bg-indigo-600');
+              circle.classList.add('border-gray-300');
+              circle.innerHTML = '';
+            }
+          }
+        });
+        this.classList.remove('border-gray-200');
+        this.classList.add('border-indigo-500', 'bg-indigo-50', 'ring-1', 'ring-indigo-200');
+        const circle = this.querySelector('.choice-circle');
+        if (circle) {
+          circle.classList.remove('border-gray-300');
+          circle.classList.add('border-indigo-600', 'bg-indigo-600');
+          circle.innerHTML = '<i class="fas fa-check text-white text-xs"></i>';
+        }
+      });
+    });
+  }
 }
 
 function closeSubmissionModal() {
@@ -2181,6 +2249,53 @@ async function viewSubmission(assignmentId) {
             </div>
           ` : ''}
           
+          <!-- Your Answers -->
+          ${submission.questions && submission.questions.length > 0 && submission.answers && submission.answers.length > 0 ? `
+            <div>
+              <h4 class="font-semibold text-gray-800 mb-3 flex items-center gap-2">
+                <i class="fas fa-pencil-alt text-indigo-600"></i>
+                Your Answers
+              </h4>
+              <div class="space-y-3">
+                ${submission.questions.map((q, idx) => {
+                  const answer = submission.answers.find(a => a.questionId === q.id);
+                  const aiResult = submission.ai_feedback?.results?.find(r => r.questionId === q.id || r.questionId === idx + 1);
+                  const typeIcon = q.type === 'multiple_choice' ? 'fa-list-ul' : q.type === 'short_answer' ? 'fa-font' : 'fa-align-left';
+                  const typeBg = q.type === 'multiple_choice' ? 'bg-blue-50 text-blue-700' : q.type === 'short_answer' ? 'bg-amber-50 text-amber-700' : 'bg-violet-50 text-violet-700';
+                  return `
+                    <div class="border border-gray-200 rounded-xl overflow-hidden">
+                      <div class="bg-gradient-to-r from-gray-50 to-white px-4 py-2.5 border-b border-gray-100 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                          <span class="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs font-bold">${idx + 1}</span>
+                          <span class="px-2 py-0.5 rounded-full text-xs font-medium ${typeBg}">
+                            <i class="fas ${typeIcon} mr-1"></i>${q.type === 'multiple_choice' ? 'MC' : q.type === 'short_answer' ? 'Short' : 'Essay'}
+                          </span>
+                        </div>
+                        <span class="text-xs font-semibold text-indigo-600">${q.points} pts</span>
+                      </div>
+                      <div class="p-4">
+                        <p class="text-sm text-gray-800 font-medium mb-3">${q.text}</p>
+                        <div class="bg-indigo-50 border border-indigo-100 rounded-lg p-3">
+                          <div class="text-xs text-indigo-500 font-medium mb-1">Your Answer</div>
+                          <p class="text-sm text-gray-700">${answer?.answer || '<span class="italic text-gray-400">No answer provided</span>'}</p>
+                        </div>
+                        ${aiResult ? `
+                          <div class="mt-2 bg-purple-50 border border-purple-100 rounded-lg p-3">
+                            <div class="flex items-center justify-between mb-1">
+                              <div class="text-xs text-purple-500 font-medium"><i class="fas fa-robot mr-1"></i>AI Feedback</div>
+                              <span class="text-xs font-bold ${aiResult.score === aiResult.maxScore ? 'text-green-600' : 'text-orange-600'}">${aiResult.score}/${aiResult.maxScore}</span>
+                            </div>
+                            <p class="text-xs text-gray-600">${aiResult.feedback}</p>
+                          </div>
+                        ` : ''}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+          
           <!-- Notes -->
           ${submission.submission_text ? `
             <div>
@@ -2204,26 +2319,43 @@ async function viewSubmission(assignmentId) {
                 <i class="fas fa-robot text-purple-600"></i>
                 AI Grading Results
               </h4>
-              <div class="bg-purple-50 border border-purple-200 rounded-lg p-4 space-y-4">
-                <div class="flex items-center gap-4">
-                  <div class="text-2xl font-bold text-purple-700">
-                    ${submission.ai_feedback.totalScore || 0}/${submission.ai_feedback.maxScore || 100}
+              <div class="bg-gradient-to-br from-purple-50 to-indigo-50 border border-purple-200 rounded-xl p-5 space-y-5">
+                <!-- Score Summary -->
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-4">
+                    <div class="w-16 h-16 rounded-full bg-white border-4 ${(submission.ai_feedback.percentage || 0) >= 80 ? 'border-green-400' : (submission.ai_feedback.percentage || 0) >= 60 ? 'border-yellow-400' : 'border-red-400'} flex items-center justify-center">
+                      <span class="text-xl font-bold ${(submission.ai_feedback.percentage || 0) >= 80 ? 'text-green-600' : (submission.ai_feedback.percentage || 0) >= 60 ? 'text-yellow-600' : 'text-red-600'}">${submission.ai_feedback.percentage || 0}%</span>
+                    </div>
+                    <div>
+                      <div class="text-2xl font-bold text-purple-800">${submission.ai_feedback.totalScore || 0}/${submission.ai_feedback.maxScore || 100}</div>
+                      <div class="text-sm text-purple-600">Total Score</div>
+                    </div>
                   </div>
-                  <div class="text-purple-600">(${submission.ai_feedback.percentage || 0}%)</div>
                 </div>
+                
                 ${submission.ai_feedback.results ? `
                   <div class="space-y-3">
-                    ${submission.ai_feedback.results.map((r, idx) => `
-                      <div class="bg-white rounded-lg p-3 border border-purple-100">
-                        <div class="flex justify-between items-center mb-2">
-                          <span class="font-medium text-gray-700">Question ${r.questionId}</span>
-                          <span class="text-sm font-semibold ${r.score === r.maxScore ? 'text-green-600' : 'text-orange-600'}">
-                            ${r.score}/${r.maxScore} pts
+                    ${submission.ai_feedback.results.map((r, idx) => {
+                      const pct = r.maxScore > 0 ? Math.round((r.score / r.maxScore) * 100) : 0;
+                      const scoreColor = pct >= 80 ? 'text-green-600 bg-green-50 border-green-200' : pct >= 60 ? 'text-yellow-600 bg-yellow-50 border-yellow-200' : 'text-red-600 bg-red-50 border-red-200';
+                      const barColor = pct >= 80 ? 'bg-green-500' : pct >= 60 ? 'bg-yellow-500' : 'bg-red-500';
+                      return `
+                      <div class="bg-white rounded-xl p-4 border border-purple-100 shadow-sm">
+                        <div class="flex justify-between items-start mb-2">
+                          <div class="flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-full bg-purple-600 text-white flex items-center justify-center text-xs font-bold">${idx + 1}</span>
+                            <span class="font-medium text-gray-800">Question ${r.questionId || idx + 1}</span>
+                          </div>
+                          <span class="px-2.5 py-1 rounded-full text-sm font-bold border ${scoreColor}">
+                            ${r.score}/${r.maxScore}
                           </span>
                         </div>
-                        <p class="text-sm text-gray-600">${r.feedback}</p>
+                        <div class="w-full bg-gray-100 rounded-full h-1.5 mb-3">
+                          <div class="${barColor} h-1.5 rounded-full transition-all" style="width: ${pct}%"></div>
+                        </div>
+                        <p class="text-sm text-gray-600 leading-relaxed">${r.feedback}</p>
                       </div>
-                    `).join('')}
+                    `;}).join('')}
                   </div>
                 ` : ''}
                 ${submission.ai_feedback.overallFeedback ? `

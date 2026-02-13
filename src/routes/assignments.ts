@@ -554,7 +554,7 @@ app.get('/:id/my-submission', requireAuth, async (c) => {
     }
 
     const submission = await queryOne(`
-      SELECT s.*, a.title as assignment_title, a.total_points
+      SELECT s.*, a.title as assignment_title, a.total_points, a.questions_json
       FROM submissions s
       JOIN assignments a ON s.assignment_id = a.id
       WHERE s.assignment_id = $1 AND s.student_id = $2
@@ -574,6 +574,22 @@ app.get('/:id/my-submission', requireAuth, async (c) => {
       try {
         submission.ai_feedback = JSON.parse(submission.ai_feedback);
       } catch (e) {
+      }
+    }
+
+    if (submission.answers_json) {
+      try {
+        submission.answers = JSON.parse(submission.answers_json);
+      } catch (e) {
+        submission.answers = [];
+      }
+    }
+
+    if (submission.questions_json) {
+      try {
+        submission.questions = JSON.parse(submission.questions_json);
+      } catch (e) {
+        submission.questions = [];
       }
     }
 
