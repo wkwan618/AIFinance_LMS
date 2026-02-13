@@ -1643,40 +1643,69 @@ function renderStudentAssignments() {
   const upcoming = studentAssignments.filter(a => !a.submission_id && new Date(a.due_date) >= now);
   const overdue = studentAssignments.filter(a => !a.submission_id && new Date(a.due_date) < now);
   const submitted = studentAssignments.filter(a => a.submission_id);
+  const totalPoints = studentAssignments.reduce((s, a) => s + (a.total_points || 100), 0);
+  const earnedPoints = submitted.reduce((s, a) => s + (a.final_grade || 0), 0);
   
   const contentArea = document.getElementById('dashboard-content');
   contentArea.innerHTML = `
-    <div class="max-w-6xl mx-auto">
-      <div class="flex justify-between items-center mb-6">
-        <h2 class="text-2xl font-bold text-gray-800">My Assignments</h2>
-        <button onclick="loadStudentDashboard()" class="text-indigo-600 hover:text-indigo-800">
-          <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+    <div class="max-w-5xl mx-auto">
+      <!-- Header -->
+      <div class="flex justify-between items-center mb-8">
+        <div>
+          <h2 class="text-3xl font-bold text-gray-900">My Assignments</h2>
+          <p class="text-gray-500 mt-1">${studentAssignments.length} assignment${studentAssignments.length !== 1 ? 's' : ''} total</p>
+        </div>
+        <button onclick="loadStudentDashboard()" class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-gray-600 hover:bg-gray-50 hover:border-gray-300 transition-all shadow-sm">
+          <i class="fas fa-arrow-left text-sm"></i>
+          <span>Dashboard</span>
         </button>
       </div>
       
-      <!-- Stats -->
-      <div class="grid grid-cols-3 gap-4 mb-8">
-        <div class="bg-orange-50 border-l-4 border-orange-500 p-4 rounded-lg">
-          <div class="text-3xl font-bold text-orange-600">${upcoming.length}</div>
-          <div class="text-orange-700">To Do</div>
+      <!-- Stats Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+        <div class="relative overflow-hidden bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl p-5 border border-amber-100">
+          <div class="absolute top-3 right-3 w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center">
+            <i class="fas fa-clock text-amber-600"></i>
+          </div>
+          <div class="text-4xl font-extrabold text-amber-600">${upcoming.length}</div>
+          <div class="text-amber-800 font-medium mt-1">To Do</div>
+          <div class="mt-3 h-1.5 bg-amber-100 rounded-full overflow-hidden">
+            <div class="h-full bg-amber-400 rounded-full" style="width: ${studentAssignments.length > 0 ? Math.round(upcoming.length / studentAssignments.length * 100) : 0}%"></div>
+          </div>
         </div>
-        <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg">
-          <div class="text-3xl font-bold text-red-600">${overdue.length}</div>
-          <div class="text-red-700">Overdue</div>
+        <div class="relative overflow-hidden bg-gradient-to-br from-red-50 to-rose-50 rounded-2xl p-5 border border-red-100">
+          <div class="absolute top-3 right-3 w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
+            <i class="fas fa-exclamation-triangle text-red-500"></i>
+          </div>
+          <div class="text-4xl font-extrabold text-red-600">${overdue.length}</div>
+          <div class="text-red-800 font-medium mt-1">Overdue</div>
+          <div class="mt-3 h-1.5 bg-red-100 rounded-full overflow-hidden">
+            <div class="h-full bg-red-400 rounded-full" style="width: ${studentAssignments.length > 0 ? Math.round(overdue.length / studentAssignments.length * 100) : 0}%"></div>
+          </div>
         </div>
-        <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded-lg">
-          <div class="text-3xl font-bold text-green-600">${submitted.length}</div>
-          <div class="text-green-700">Submitted</div>
+        <div class="relative overflow-hidden bg-gradient-to-br from-emerald-50 to-green-50 rounded-2xl p-5 border border-emerald-100">
+          <div class="absolute top-3 right-3 w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
+            <i class="fas fa-check-circle text-emerald-500"></i>
+          </div>
+          <div class="text-4xl font-extrabold text-emerald-600">${submitted.length}</div>
+          <div class="text-emerald-800 font-medium mt-1">Submitted</div>
+          <div class="mt-3 h-1.5 bg-emerald-100 rounded-full overflow-hidden">
+            <div class="h-full bg-emerald-400 rounded-full" style="width: ${studentAssignments.length > 0 ? Math.round(submitted.length / studentAssignments.length * 100) : 0}%"></div>
+          </div>
         </div>
       </div>
       
       <!-- Upcoming -->
       ${upcoming.length > 0 ? `
         <div class="mb-8">
-          <h3 class="text-lg font-semibold text-orange-700 mb-4">
-            <i class="fas fa-clock mr-2"></i>Upcoming (${upcoming.length})
-          </h3>
-          <div class="grid gap-4">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center">
+              <i class="fas fa-clock text-amber-600 text-sm"></i>
+            </div>
+            <h3 class="text-lg font-bold text-gray-800">Upcoming</h3>
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-xs font-bold">${upcoming.length}</span>
+          </div>
+          <div class="space-y-4">
             ${upcoming.map(a => renderAssignmentCard(a, 'upcoming')).join('')}
           </div>
         </div>
@@ -1685,10 +1714,14 @@ function renderStudentAssignments() {
       <!-- Overdue -->
       ${overdue.length > 0 ? `
         <div class="mb-8">
-          <h3 class="text-lg font-semibold text-red-700 mb-4">
-            <i class="fas fa-exclamation-triangle mr-2"></i>Overdue (${overdue.length})
-          </h3>
-          <div class="grid gap-4">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-8 h-8 rounded-lg bg-red-100 flex items-center justify-center">
+              <i class="fas fa-exclamation-triangle text-red-500 text-sm"></i>
+            </div>
+            <h3 class="text-lg font-bold text-gray-800">Overdue</h3>
+            <span class="px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 text-xs font-bold">${overdue.length}</span>
+          </div>
+          <div class="space-y-4">
             ${overdue.map(a => renderAssignmentCard(a, 'overdue')).join('')}
           </div>
         </div>
@@ -1697,19 +1730,26 @@ function renderStudentAssignments() {
       <!-- Submitted -->
       ${submitted.length > 0 ? `
         <div class="mb-8">
-          <h3 class="text-lg font-semibold text-green-700 mb-4">
-            <i class="fas fa-check-circle mr-2"></i>Submitted (${submitted.length})
-          </h3>
-          <div class="grid gap-4">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center">
+              <i class="fas fa-check-circle text-emerald-500 text-sm"></i>
+            </div>
+            <h3 class="text-lg font-bold text-gray-800">Submitted</h3>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">${submitted.length}</span>
+          </div>
+          <div class="space-y-4">
             ${submitted.map(a => renderAssignmentCard(a, 'submitted')).join('')}
           </div>
         </div>
       ` : ''}
       
       ${studentAssignments.length === 0 ? `
-        <div class="text-center text-gray-500 py-12">
-          <i class="fas fa-clipboard-list text-4xl mb-4"></i>
-          <p>No assignments available yet.</p>
+        <div class="text-center py-16">
+          <div class="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-4">
+            <i class="fas fa-clipboard-list text-3xl text-gray-400"></i>
+          </div>
+          <p class="text-gray-500 text-lg">No assignments available yet.</p>
+          <p class="text-gray-400 text-sm mt-1">Check back later for new assignments from your professor.</p>
         </div>
       ` : ''}
     </div>
@@ -1720,78 +1760,141 @@ function renderAssignmentCard(assignment, status) {
   const dueDate = new Date(assignment.due_date);
   const now = new Date();
   const daysUntil = Math.ceil((dueDate - now) / (1000 * 60 * 60 * 24));
+  const hoursUntil = Math.ceil((dueDate - now) / (1000 * 60 * 60));
   
-  const borderColor = status === 'upcoming' ? 'border-orange-400' : 
-                      status === 'overdue' ? 'border-red-400' : 'border-green-400';
-  
-  const typeColors = {
-    'lab': 'bg-purple-100 text-purple-800',
-    'homework': 'bg-blue-100 text-blue-800',
-    'exercise': 'bg-yellow-100 text-yellow-800',
-    'project': 'bg-pink-100 text-pink-800'
+  const statusConfig = {
+    upcoming: { border: 'border-amber-400', bg: 'from-amber-50', icon: 'fa-clock', iconColor: 'text-amber-500' },
+    overdue: { border: 'border-red-400', bg: 'from-red-50', icon: 'fa-exclamation-circle', iconColor: 'text-red-500' },
+    submitted: { border: 'border-emerald-400', bg: 'from-emerald-50', icon: 'fa-check-circle', iconColor: 'text-emerald-500' }
   };
+  const cfg = statusConfig[status] || statusConfig.upcoming;
   
-  const typeColor = typeColors[assignment.type?.toLowerCase()] || 'bg-gray-100 text-gray-800';
+  const typeConfig = {
+    'lab': { bg: 'bg-purple-100 text-purple-700', icon: 'fa-flask' },
+    'homework': { bg: 'bg-blue-100 text-blue-700', icon: 'fa-pencil-alt' },
+    'exercise': { bg: 'bg-amber-100 text-amber-700', icon: 'fa-dumbbell' },
+    'project': { bg: 'bg-pink-100 text-pink-700', icon: 'fa-project-diagram' },
+    'quiz': { bg: 'bg-teal-100 text-teal-700', icon: 'fa-question-circle' }
+  };
+  const tc = typeConfig[assignment.type?.toLowerCase()] || { bg: 'bg-gray-100 text-gray-700', icon: 'fa-file-alt' };
+  
+  let urgencyBadge = '';
+  if (status === 'upcoming') {
+    if (hoursUntil <= 24 && hoursUntil > 0) {
+      urgencyBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-xs font-semibold animate-pulse"><i class="fas fa-fire text-xs"></i>${hoursUntil}h left</span>`;
+    } else if (daysUntil <= 3 && daysUntil > 0) {
+      urgencyBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 text-xs font-semibold"><i class="fas fa-hourglass-half text-xs"></i>${daysUntil}d left</span>`;
+    } else if (daysUntil <= 7) {
+      urgencyBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-700 text-xs font-semibold">${daysUntil}d left</span>`;
+    }
+  }
+
+  const gradePct = assignment.final_grade !== null && assignment.final_grade !== undefined 
+    ? Math.round((assignment.final_grade / (assignment.total_points || 100)) * 100) : null;
   
   return `
-    <div class="bg-white rounded-lg shadow-md border-l-4 ${borderColor} p-4 hover:shadow-lg transition-shadow">
-      <div class="flex justify-between items-start">
-        <div class="flex-1">
-          <div class="flex items-center gap-2 mb-2">
-            <span class="px-2 py-1 rounded text-xs font-semibold ${typeColor}">
-              ${(assignment.type || 'ASSIGNMENT').toUpperCase()}
-            </span>
-            ${assignment.ai_grading_enabled ? `
-              <span class="px-2 py-1 rounded text-xs font-semibold bg-indigo-100 text-indigo-800">
-                <i class="fas fa-robot mr-1"></i>AI Graded
-              </span>
-            ` : ''}
-          </div>
-          <h4 class="font-semibold text-gray-800 text-lg">${assignment.title}</h4>
-          ${assignment.lesson_title ? `
-            <p class="text-sm text-gray-500 mt-1">
-              <i class="fas fa-book mr-1"></i>${assignment.lesson_title}
-            </p>
-          ` : ''}
-          ${assignment.description ? `
-            <p class="text-gray-600 text-sm mt-2 line-clamp-2">${assignment.description}</p>
-          ` : ''}
-        </div>
-        <div class="text-right ml-4">
-          <div class="text-lg font-bold text-indigo-600">${assignment.total_points || 100} pts</div>
-          <div class="text-sm text-gray-500">
-            ${dueDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-          </div>
-          ${status === 'upcoming' && daysUntil <= 3 && daysUntil > 0 ? `
-            <div class="text-xs text-orange-600 font-semibold mt-1">
-              ${daysUntil} day${daysUntil === 1 ? '' : 's'} left
+    <div class="group bg-white rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg hover:border-gray-300 transition-all duration-200">
+      <div class="flex items-stretch">
+        <!-- Left Accent -->
+        <div class="w-1.5 bg-gradient-to-b ${cfg.bg} to-transparent flex-shrink-0" style="background: linear-gradient(to bottom, ${status === 'upcoming' ? '#f59e0b' : status === 'overdue' ? '#ef4444' : '#10b981'}, transparent)"></div>
+        
+        <!-- Main Content -->
+        <div class="flex-1 p-5">
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex-1 min-w-0">
+              <!-- Tags Row -->
+              <div class="flex items-center flex-wrap gap-2 mb-2.5">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold ${tc.bg}">
+                  <i class="fas ${tc.icon} text-xs"></i>
+                  ${(assignment.type || 'ASSIGNMENT').toUpperCase()}
+                </span>
+                ${assignment.ai_grading_enabled ? `
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700">
+                    <i class="fas fa-robot text-xs"></i>AI Graded
+                  </span>
+                ` : ''}
+                ${urgencyBadge}
+              </div>
+              
+              <!-- Title -->
+              <h4 class="font-bold text-gray-900 text-lg leading-tight group-hover:text-indigo-700 transition-colors">${assignment.title}</h4>
+              
+              <!-- Lesson Link -->
+              ${assignment.lesson_title ? `
+                <div class="flex items-center gap-1.5 mt-1.5">
+                  <i class="fas fa-book-open text-indigo-400 text-xs"></i>
+                  <span class="text-sm text-indigo-500 font-medium">${assignment.lesson_title}</span>
+                </div>
+              ` : ''}
+              
+              <!-- Description -->
+              ${assignment.description ? `
+                <p class="text-gray-500 text-sm mt-2.5 line-clamp-2 leading-relaxed">${assignment.description}</p>
+              ` : ''}
             </div>
-          ` : ''}
-          ${status === 'submitted' && assignment.final_grade !== null ? `
-            <div class="mt-2 text-lg font-bold text-green-600">
-              ${assignment.final_grade}/${assignment.total_points || 100}
+            
+            <!-- Right Side: Points & Date -->
+            <div class="flex flex-col items-end gap-2 flex-shrink-0">
+              <div class="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 rounded-xl">
+                <i class="fas fa-star text-indigo-400 text-xs"></i>
+                <span class="text-lg font-bold text-indigo-600">${assignment.total_points || 100}</span>
+                <span class="text-xs text-indigo-400 font-medium">pts</span>
+              </div>
+              <div class="flex items-center gap-1.5 text-gray-400 text-sm">
+                <i class="far fa-calendar-alt text-xs"></i>
+                <span>${dueDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+              </div>
+              ${gradePct !== null ? `
+                <div class="mt-1 flex items-center gap-2">
+                  <div class="w-12 h-12 rounded-full flex items-center justify-center border-3 ${gradePct >= 80 ? 'border-emerald-400 bg-emerald-50' : gradePct >= 60 ? 'border-yellow-400 bg-yellow-50' : 'border-red-400 bg-red-50'}" style="border-width: 3px">
+                    <span class="text-sm font-bold ${gradePct >= 80 ? 'text-emerald-600' : gradePct >= 60 ? 'text-yellow-600' : 'text-red-600'}">${gradePct}%</span>
+                  </div>
+                </div>
+              ` : ''}
             </div>
-          ` : ''}
+          </div>
+          
+          <!-- Footer: Actions -->
+          <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between">
+            <div class="text-xs text-gray-400">
+              ${status === 'submitted' ? `
+                <span class="inline-flex items-center gap-1">
+                  <i class="fas fa-check text-emerald-400"></i>
+                  ${assignment.submission_status === 'graded' ? 'Graded' : 'Awaiting grade'}
+                </span>
+              ` : status === 'overdue' ? `
+                <span class="inline-flex items-center gap-1 text-red-400">
+                  <i class="fas fa-exclamation-circle"></i>
+                  Past due date
+                </span>
+              ` : `
+                <span class="inline-flex items-center gap-1">
+                  <i class="far fa-clock"></i>
+                  Due ${dueDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+                </span>
+              `}
+            </div>
+            <div class="flex gap-2">
+              ${status === 'submitted' ? `
+                <button onclick="viewSubmission(${assignment.id})" 
+                        class="inline-flex items-center gap-1.5 px-4 py-2 bg-gray-50 text-gray-700 rounded-xl hover:bg-gray-100 border border-gray-200 transition-all text-sm font-medium">
+                  <i class="fas fa-eye text-xs"></i>View
+                </button>
+                ${assignment.submission_status !== 'graded' ? `
+                  <button onclick="openSubmissionModal(${assignment.id})" 
+                          class="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-500 text-white rounded-xl hover:bg-amber-600 transition-all text-sm font-medium shadow-sm">
+                    <i class="fas fa-redo text-xs"></i>Resubmit
+                  </button>
+                ` : ''}
+              ` : `
+                <button onclick="openSubmissionModal(${assignment.id})" 
+                        class="inline-flex items-center gap-1.5 px-5 py-2.5 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-all text-sm font-medium shadow-sm shadow-indigo-200 hover:shadow-indigo-300">
+                  <i class="fas fa-paper-plane text-xs"></i>Start Assignment
+                </button>
+              `}
+            </div>
+          </div>
         </div>
-      </div>
-      <div class="mt-4 flex justify-end gap-2">
-        ${status === 'submitted' ? `
-          <button onclick="viewSubmission(${assignment.id})" 
-                  class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
-            <i class="fas fa-eye mr-2"></i>View
-          </button>
-          ${assignment.submission_status !== 'graded' ? `
-            <button onclick="openSubmissionModal(${assignment.id})" 
-                    class="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors">
-              <i class="fas fa-redo mr-2"></i>Resubmit
-            </button>
-          ` : ''}
-        ` : `
-          <button onclick="openSubmissionModal(${assignment.id})" 
-                  class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
-            <i class="fas fa-upload mr-2"></i>Submit
-          </button>
-        `}
       </div>
     </div>
   `;
