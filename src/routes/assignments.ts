@@ -73,6 +73,77 @@ app.get('/cohort/:cohortId', requireAuth, requireProfessor, async (c) => {
   }
 });
 
+// Rubric Templates Routes (must be before /:id routes to avoid conflict)
+app.get('/rubric-templates', requireAuth, requireProfessor, async (c) => {
+  try {
+    const templates = await query(`
+      SELECT rt.*, u.full_name as created_by_name
+      FROM rubric_templates rt
+      LEFT JOIN users u ON rt.created_by = u.id
+      ORDER BY rt.is_default DESC, rt.name ASC
+    `);
+    return c.json({ success: true, data: templates });
+  } catch (error) {
+    console.error('Get rubric templates error:', error);
+    return c.json({ success: false, error: 'Failed to fetch rubric templates' }, 500);
+  }
+});
+
+app.post('/rubric-templates', requireAuth, requireProfessor, async (c) => {
+  try {
+    const user = c.get('user');
+    const data = await c.req.json();
+    
+    if (data.is_default) {
+      await execute(`UPDATE rubric_templates SET is_default = false WHERE is_default = true`);
+    }
+    
+    const result = await queryOne<{ id: number }>(`
+      INSERT INTO rubric_templates (name, description, prompt_text, is_default, created_by)
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING id
+    `, [data.name, data.description || null, data.prompt_text, data.is_default || false, user.userId]);
+    
+    return c.json({ success: true, data: { id: result?.id } });
+  } catch (error) {
+    console.error('Create rubric template error:', error);
+    return c.json({ success: false, error: 'Failed to create rubric template' }, 500);
+  }
+});
+
+app.put('/rubric-templates/:id', requireAuth, requireProfessor, async (c) => {
+  try {
+    const { id } = c.req.param();
+    const data = await c.req.json();
+    
+    if (data.is_default) {
+      await execute(`UPDATE rubric_templates SET is_default = false WHERE is_default = true`);
+    }
+    
+    await execute(`
+      UPDATE rubric_templates 
+      SET name = $1, description = $2, prompt_text = $3, is_default = $4, updated_at = NOW()
+      WHERE id = $5
+    `, [data.name, data.description || null, data.prompt_text, data.is_default || false, id]);
+    
+    return c.json({ success: true });
+  } catch (error) {
+    console.error('Update rubric template error:', error);
+    return c.json({ success: false, error: 'Failed to update rubric template' }, 500);
+  }
+});
+
+app.delete('/rubric-templates/:id', requireAuth, requireProfessor, async (c) => {
+  try {
+    const { id } = c.req.param();
+    await execute(`DELETE FROM rubric_templates WHERE id = $1`, [id]);
+    return c.json({ success: true });
+  } catch (error) {
+    console.error('Delete rubric template error:', error);
+    return c.json({ success: false, error: 'Failed to delete rubric template' }, 500);
+  }
+});
+
 app.post('/', requireAuth, requireProfessor, async (c) => {
   try {
     const user = c.get('user');
@@ -693,77 +764,6 @@ app.post('/submissions/:submissionId/finalize-grade', requireAuth, requireProfes
   } catch (error) {
     console.error('Finalize grade error:', error);
     return c.json({ success: false, error: 'Failed to finalize grade' }, 500);
-  }
-});
-
-// Rubric Templates Routes
-app.get('/rubric-templates', requireAuth, requireProfessor, async (c) => {
-  try {
-    const templates = await query(`
-      SELECT rt.*, u.full_name as created_by_name
-      FROM rubric_templates rt
-      LEFT JOIN users u ON rt.created_by = u.id
-      ORDER BY rt.is_default DESC, rt.name ASC
-    `);
-    return c.json({ success: true, data: templates });
-  } catch (error) {
-    console.error('Get rubric templates error:', error);
-    return c.json({ success: false, error: 'Failed to fetch rubric templates' }, 500);
-  }
-});
-
-app.post('/rubric-templates', requireAuth, requireProfessor, async (c) => {
-  try {
-    const user = c.get('user');
-    const data = await c.req.json();
-    
-    if (data.is_default) {
-      await execute(`UPDATE rubric_templates SET is_default = false WHERE is_default = true`);
-    }
-    
-    const result = await queryOne<{ id: number }>(`
-      INSERT INTO rubric_templates (name, description, prompt_text, is_default, created_by)
-      VALUES ($1, $2, $3, $4, $5)
-      RETURNING id
-    `, [data.name, data.description || null, data.prompt_text, data.is_default || false, user.userId]);
-    
-    return c.json({ success: true, data: { id: result?.id } });
-  } catch (error) {
-    console.error('Create rubric template error:', error);
-    return c.json({ success: false, error: 'Failed to create rubric template' }, 500);
-  }
-});
-
-app.put('/rubric-templates/:id', requireAuth, requireProfessor, async (c) => {
-  try {
-    const { id } = c.req.param();
-    const data = await c.req.json();
-    
-    if (data.is_default) {
-      await execute(`UPDATE rubric_templates SET is_default = false WHERE is_default = true`);
-    }
-    
-    await execute(`
-      UPDATE rubric_templates 
-      SET name = $1, description = $2, prompt_text = $3, is_default = $4, updated_at = NOW()
-      WHERE id = $5
-    `, [data.name, data.description || null, data.prompt_text, data.is_default || false, id]);
-    
-    return c.json({ success: true });
-  } catch (error) {
-    console.error('Update rubric template error:', error);
-    return c.json({ success: false, error: 'Failed to update rubric template' }, 500);
-  }
-});
-
-app.delete('/rubric-templates/:id', requireAuth, requireProfessor, async (c) => {
-  try {
-    const { id } = c.req.param();
-    await execute(`DELETE FROM rubric_templates WHERE id = $1`, [id]);
-    return c.json({ success: true });
-  } catch (error) {
-    console.error('Delete rubric template error:', error);
-    return c.json({ success: false, error: 'Failed to delete rubric template' }, 500);
   }
 });
 
