@@ -1,0 +1,632 @@
+<!-- Lesson 5: Market Maker Hedging - Understanding Gamma Risk and Delta Hedging -->
+
+<div class="lesson-container" data-lesson-id="5" data-total-slides="9">
+
+  <!-- Slide 1: Cover -->
+  <div class="lesson-slide" data-slide="1">
+    <div class="slide-content cover-slide">
+      <h1 class="cover-title">Lesson 05</h1>
+      <h2 class="cover-subtitle">Market Maker Hedging</h2>
+      <p class="cover-tagline">Understanding Gamma Risk and Delta Hedging</p>
+      <div class="cover-institution">
+        <p class="institution-name">CityU MBA</p>
+        <p class="department">Supplementary Material</p>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; max-width: 600px; margin-left: auto; margin-right: auto;">
+        <div style="padding: 1rem; background: rgba(239, 68, 68, 0.1); border-radius: 8px; border-left: 4px solid #ef4444; text-align: center;">
+          <i class="fas fa-exclamation-triangle" style="color: #ef4444; font-size: 1.25rem; margin-bottom: 0.5rem; display: block;"></i>
+          <p style="margin: 0; font-size: 0.9rem; color: #dc2626; font-weight: 600;">Short Gamma = Unlimited Loss Potential</p>
+        </div>
+        <div style="padding: 1rem; background: rgba(102, 126, 234, 0.1); border-radius: 8px; border-left: 4px solid #667eea; text-align: center;">
+          <i class="fas fa-balance-scale" style="color: #667eea; font-size: 1.25rem; margin-bottom: 0.5rem; display: block;"></i>
+          <p style="margin: 0; font-size: 0.9rem; color: #4338ca; font-weight: 600;">Premium Received = Expected Rehedging Losses</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 2: Learning Objectives -->
+  <div class="lesson-slide" data-slide="2">
+    <div class="slide-header">
+      <h3 class="slide-title">Learning Objectives</h3>
+      <p class="slide-module">Lesson 05: Market Maker Hedging</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: flex; flex-direction: column; gap: 1rem;">
+        <div style="padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #667eea; display: flex; align-items: flex-start; gap: 1rem;">
+          <div style="width: 36px; height: 36px; background: #667eea; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <span style="color: white; font-weight: 700; font-size: 0.9rem;">1</span>
+          </div>
+          <div>
+            <h4 style="margin: 0 0 0.25rem 0; color: #4338ca; font-size: 0.95rem;">Understand Gamma</h4>
+            <p style="margin: 0; font-size: 0.85rem; color: #555;">What gamma is from a market maker perspective and why it creates unlimited loss potential.</p>
+          </div>
+        </div>
+        <div style="padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #ef4444; display: flex; align-items: flex-start; gap: 1rem;">
+          <div style="width: 36px; height: 36px; background: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <span style="color: white; font-weight: 700; font-size: 0.9rem;">2</span>
+          </div>
+          <div>
+            <h4 style="margin: 0 0 0.25rem 0; color: #dc2626; font-size: 0.95rem;">Short Gamma Mechanics</h4>
+            <p style="margin: 0; font-size: 0.85rem; color: #555;">How selling options creates short gamma exposure and forces continuous rehedging.</p>
+          </div>
+        </div>
+        <div style="padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #3b82f6; display: flex; align-items: flex-start; gap: 1rem;">
+          <div style="width: 36px; height: 36px; background: #3b82f6; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <span style="color: white; font-weight: 700; font-size: 0.9rem;">3</span>
+          </div>
+          <div>
+            <h4 style="margin: 0 0 0.25rem 0; color: #2563eb; font-size: 0.95rem;">Delta Hedging Strategy</h4>
+            <p style="margin: 0; font-size: 0.85rem; color: #555;">How market makers continuously buy and sell stock to manage delta risk.</p>
+          </div>
+        </div>
+        <div style="padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #10b981; display: flex; align-items: flex-start; gap: 1rem;">
+          <div style="width: 36px; height: 36px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <span style="color: white; font-weight: 700; font-size: 0.9rem;">4</span>
+          </div>
+          <div>
+            <h4 style="margin: 0 0 0.25rem 0; color: #047857; font-size: 0.95rem;">Premium = Rehedging Loss</h4>
+            <p style="margin: 0; font-size: 0.85rem; color: #555;">Why option premiums must equal expected rehedging losses (buy high, sell low).</p>
+          </div>
+        </div>
+        <div style="padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #f59e0b; display: flex; align-items: flex-start; gap: 1rem;">
+          <div style="width: 36px; height: 36px; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <span style="color: white; font-weight: 700; font-size: 0.9rem;">5</span>
+          </div>
+          <div>
+            <h4 style="margin: 0 0 0.25rem 0; color: #b45309; font-size: 0.95rem;">Volatility Risk</h4>
+            <p style="margin: 0; font-size: 0.85rem; color: #555;">How realized vs implied volatility determines market maker profitability.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 3: What is Gamma? -->
+  <div class="lesson-slide" data-slide="3">
+    <div class="slide-header">
+      <h3 class="slide-title">What is Gamma?</h3>
+      <p class="slide-module">The Second-Order Greek</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #667eea15, #667eea05); border-radius: 12px; border: 2px solid #667eea; margin-bottom: 1.5rem; text-align: center;">
+        <p style="margin: 0 0 0.75rem 0; font-size: 1rem; color: #4338ca; font-weight: 600;"><i class="fas fa-square-root-alt" style="margin-right: 0.5rem;"></i> Definition</p>
+        <p style="margin: 0 0 0.75rem 0; font-size: 0.95rem; color: #333;">"Gamma is the rate of change of Delta with respect to changes in the stock price"</p>
+        <div style="display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap;">
+          <div style="padding: 0.5rem 1.25rem; background: white; border-radius: 8px; border: 1px solid #667eea;">
+            <span style="font-size: 1.1rem; color: #4338ca; font-weight: 700; font-family: 'Georgia', serif;">&Gamma; = d&Delta; / dS</span>
+          </div>
+          <div style="padding: 0.5rem 1.25rem; background: white; border-radius: 8px; border: 1px solid #667eea;">
+            <span style="font-size: 1.1rem; color: #4338ca; font-weight: 700; font-family: 'Georgia', serif;">&Gamma; = d&sup2;C / dS&sup2;</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.5rem;">
+        <div style="padding: 1rem; background: #ecfdf5; border-radius: 8px; border-left: 4px solid #10b981;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #047857; font-size: 0.9rem;"><i class="fas fa-arrow-up"></i> Long Gamma</h4>
+          <p style="margin: 0; font-size: 0.82rem; color: #555;">Delta increases as stock rises, decreases as stock falls. <strong style="color: #047857;">Profitable when stock moves.</strong></p>
+        </div>
+        <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; border-left: 4px solid #ef4444;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #dc2626; font-size: 0.9rem;"><i class="fas fa-arrow-down"></i> Short Gamma</h4>
+          <p style="margin: 0; font-size: 0.82rem; color: #555;">Delta decreases as stock rises, increases as stock falls. <strong style="color: #dc2626;">Loses money when stock moves.</strong></p>
+        </div>
+        <div style="padding: 1rem; background: #eff6ff; border-radius: 8px; border-left: 4px solid #3b82f6;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #2563eb; font-size: 0.9rem;"><i class="fas fa-bullseye"></i> Highest at ATM</h4>
+          <p style="margin: 0; font-size: 0.82rem; color: #555;">Gamma is largest when the option is at-the-money <strong style="color: #2563eb;">(most uncertainty).</strong></p>
+        </div>
+      </div>
+
+      <div class="diagram-container" style="margin-bottom: 1.5rem;">
+        <svg viewBox="0 0 800 250" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <rect x="60" y="10" width="700" height="200" fill="#f8fafc" rx="6"/>
+          <line x1="80" y1="10" x2="80" y2="210" stroke="#cbd5e1" stroke-width="2"/>
+          <line x1="80" y1="200" x2="740" y2="200" stroke="#cbd5e1" stroke-width="2"/>
+          <text x="40" y="115" text-anchor="middle" font-size="12" fill="#64748b" transform="rotate(-90, 40, 115)">Gamma Value</text>
+          <text x="410" y="240" text-anchor="middle" font-size="12" fill="#64748b">Stock Price</text>
+
+          <rect x="80" y="15" width="200" height="185" fill="#fef2f2" fill-opacity="0.3"/>
+          <text x="180" y="195" text-anchor="middle" font-size="11" font-weight="600" fill="#dc2626">OTM</text>
+          <rect x="280" y="15" width="200" height="185" fill="#eff6ff" fill-opacity="0.4"/>
+          <text x="380" y="195" text-anchor="middle" font-size="11" font-weight="600" fill="#2563eb">ATM</text>
+          <rect x="480" y="15" width="200" height="185" fill="#ecfdf5" fill-opacity="0.3"/>
+          <text x="580" y="195" text-anchor="middle" font-size="11" font-weight="600" fill="#047857">ITM</text>
+
+          <line x1="380" y1="15" x2="380" y2="200" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="4"/>
+          <text x="380" y="225" text-anchor="middle" font-size="11" fill="#3b82f6">Strike Price (K)</text>
+
+          <path d="M100 185 Q180 180 240 160 Q300 120 340 60 Q360 30 380 25 Q400 30 420 60 Q460 120 520 160 Q580 180 660 185 Q700 188 740 190" stroke="#667eea" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <circle cx="380" cy="25" r="5" fill="#667eea"/>
+          <text x="395" y="22" font-size="10" fill="#667eea" font-weight="600">Peak</text>
+        </svg>
+      </div>
+
+      <div style="padding: 1rem; background: #f0f4ff; border-radius: 8px; border-left: 4px solid #667eea; margin-bottom: 1rem;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #4338ca; font-size: 0.9rem;"><i class="fas fa-calculator" style="margin-right: 0.5rem;"></i> How Delta Changes (Short Call)</h4>
+        <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; font-size: 0.85rem; color: #555;">
+          <span style="padding: 0.25rem 0.75rem; background: white; border-radius: 6px; border: 1px solid #e2e8f0;">Stock at $100, &Delta;=0.50</span>
+          <i class="fas fa-arrow-right" style="color: #667eea;"></i>
+          <span style="padding: 0.25rem 0.75rem; background: white; border-radius: 6px; border: 1px solid #e2e8f0;">Stock rises to $101, &Delta;=0.52 (&Gamma;=0.02)</span>
+          <i class="fas fa-arrow-right" style="color: #667eea;"></i>
+          <span style="padding: 0.25rem 0.75rem; background: white; border-radius: 6px; border: 1px solid #e2e8f0;">Stock falls to $99, &Delta;=0.48</span>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-exclamation-triangle" style="color: #ef4444; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #dc2626;">Warning:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> When you're short gamma, delta changes work against you. You must continuously rehedge to stay delta-neutral.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 4: Short Gamma Mechanics -->
+  <div class="lesson-slide" data-slide="4">
+    <div class="slide-header">
+      <h3 class="slide-title">Short Gamma Mechanics</h3>
+      <p class="slide-module">Why Unlimited Loss Potential?</p>
+    </div>
+
+    <div class="slide-content">
+      <div class="diagram-container" style="margin-bottom: 1.5rem;">
+        <svg viewBox="0 0 800 180" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <defs>
+            <marker id="arrowFlow5" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#667eea"/>
+            </marker>
+          </defs>
+
+          <rect x="10" y="20" width="220" height="140" rx="10" fill="#f0f4ff" stroke="#667eea" stroke-width="2"/>
+          <text x="120" y="50" text-anchor="middle" font-size="12" font-weight="bold" fill="#4338ca">1. Initial Position</text>
+          <text x="120" y="72" text-anchor="middle" font-size="10" fill="#555">Sell call, receive premium</text>
+          <text x="120" y="90" text-anchor="middle" font-size="10" fill="#555">&Delta;=0.50, Stock at $100</text>
+          <text x="120" y="108" text-anchor="middle" font-size="10" fill="#555">Buy 50 shares to hedge</text>
+          <circle cx="120" cy="135" r="12" fill="#667eea"/>
+          <text x="120" y="139" text-anchor="middle" font-size="10" font-weight="bold" fill="white">1</text>
+
+          <line x1="235" y1="90" x2="285" y2="90" stroke="#667eea" stroke-width="2" marker-end="url(#arrowFlow5)"/>
+
+          <rect x="290" y="20" width="220" height="140" rx="10" fill="#fef2f2" stroke="#ef4444" stroke-width="2"/>
+          <text x="400" y="50" text-anchor="middle" font-size="12" font-weight="bold" fill="#dc2626">2. Stock Moves to $105</text>
+          <text x="400" y="72" text-anchor="middle" font-size="10" fill="#555">&Delta; &rarr; 0.70</text>
+          <text x="400" y="90" text-anchor="middle" font-size="10" fill="#dc2626; font-weight: bold;">Must BUY 20 more shares</text>
+          <text x="400" y="108" text-anchor="middle" font-size="10" fill="#dc2626;">at HIGHER price ($105)</text>
+          <circle cx="400" cy="135" r="12" fill="#ef4444"/>
+          <text x="400" y="139" text-anchor="middle" font-size="10" font-weight="bold" fill="white">2</text>
+
+          <line x1="515" y1="90" x2="565" y2="90" stroke="#667eea" stroke-width="2" marker-end="url(#arrowFlow5)"/>
+
+          <rect x="570" y="20" width="220" height="140" rx="10" fill="#fef2f2" stroke="#ef4444" stroke-width="2"/>
+          <text x="680" y="50" text-anchor="middle" font-size="12" font-weight="bold" fill="#dc2626">3. Stock Falls to $100</text>
+          <text x="680" y="72" text-anchor="middle" font-size="10" fill="#555">&Delta; &rarr; 0.50</text>
+          <text x="680" y="90" text-anchor="middle" font-size="10" fill="#dc2626; font-weight: bold;">Must SELL 20 shares</text>
+          <text x="680" y="108" text-anchor="middle" font-size="10" fill="#dc2626;">at LOWER price ($100)</text>
+          <text x="680" y="128" text-anchor="middle" font-size="11" font-weight="bold" fill="#dc2626;">&rarr; LOSS!</text>
+          <circle cx="680" cy="152" r="12" fill="#ef4444"/>
+          <text x="680" y="156" text-anchor="middle" font-size="10" font-weight="bold" fill="white">3</text>
+        </svg>
+      </div>
+
+      <h4 style="margin: 0 0 1rem 0; color: #333;"><i class="fas fa-sync-alt" style="color: #ef4444; margin-right: 0.5rem;"></i> The Rehedging Cycle</h4>
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin-bottom: 1.5rem;">
+        <div style="padding: 0.75rem 1rem; background: #fef2f2; border-radius: 8px; display: flex; align-items: center; gap: 0.75rem;">
+          <div style="width: 28px; height: 28px; background: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <span style="color: white; font-weight: 700; font-size: 0.8rem;">1</span>
+          </div>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Stock rises &rarr; delta increases &rarr; must <strong style="color: #dc2626;">BUY stock at higher price</strong></p>
+        </div>
+        <div style="padding: 0.75rem 1rem; background: #fef2f2; border-radius: 8px; display: flex; align-items: center; gap: 0.75rem;">
+          <div style="width: 28px; height: 28px; background: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <span style="color: white; font-weight: 700; font-size: 0.8rem;">2</span>
+          </div>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Stock falls &rarr; delta decreases &rarr; must <strong style="color: #dc2626;">SELL stock at lower price</strong></p>
+        </div>
+        <div style="padding: 0.75rem 1rem; background: #fef2f2; border-radius: 8px; display: flex; align-items: center; gap: 0.75rem;">
+          <div style="width: 28px; height: 28px; background: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <span style="color: white; font-weight: 700; font-size: 0.8rem;">3</span>
+          </div>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Stock rises again &rarr; must <strong style="color: #dc2626;">BUY again at higher price</strong></p>
+        </div>
+        <div style="padding: 0.75rem 1rem; background: #fef2f2; border-radius: 8px; display: flex; align-items: center; gap: 0.75rem;">
+          <div style="width: 28px; height: 28px; background: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <span style="color: white; font-weight: 700; font-size: 0.8rem;">4</span>
+          </div>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Repeat &rarr; forced to <strong style="color: #dc2626;">buy high and sell low</strong>, losses accumulate</p>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; border: 2px solid #ef4444; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-exclamation-circle" style="color: #ef4444; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #dc2626;">Critical Warning:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> The stock can keep moving. The bigger the move, the more rehedging losses accumulate. <strong style="color: #dc2626;">No limit!</strong></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 5: Delta Hedging Explained -->
+  <div class="lesson-slide" data-slide="5">
+    <div class="slide-header">
+      <h3 class="slide-title">Delta Hedging Explained</h3>
+      <p class="slide-module">How Market Makers Stay Delta-Neutral</p>
+    </div>
+
+    <div class="slide-content">
+      <div class="diagram-container" style="margin-bottom: 1.5rem;">
+        <svg viewBox="0 0 800 300" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <rect x="50" y="20" width="720" height="240" fill="#f8fafc" rx="6"/>
+          <line x1="80" y1="20" x2="80" y2="260" stroke="#cbd5e1" stroke-width="2"/>
+          <line x1="80" y1="250" x2="750" y2="250" stroke="#cbd5e1" stroke-width="2"/>
+          <text x="40" y="145" text-anchor="middle" font-size="12" fill="#64748b" transform="rotate(-90, 40, 145)">Stock Price ($)</text>
+          <text x="415" y="280" text-anchor="middle" font-size="12" fill="#64748b">Time</text>
+
+          <text x="72" y="78" text-anchor="end" font-size="10" fill="#64748b">$108</text>
+          <text x="72" y="118" text-anchor="end" font-size="10" fill="#64748b">$105</text>
+          <text x="72" y="158" text-anchor="end" font-size="10" fill="#64748b">$102</text>
+          <text x="72" y="188" text-anchor="end" font-size="10" fill="#64748b">$100</text>
+          <text x="72" y="218" text-anchor="end" font-size="10" fill="#64748b">$98</text>
+
+          <line x1="80" y1="185" x2="750" y2="185" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4"/>
+
+          <path d="M120 185 L230 115 L340 155 L450 80 L560 145 L670 105" stroke="#3b82f6" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="120" cy="185" r="5" fill="#3b82f6"/>
+          <circle cx="230" cy="115" r="5" fill="#ef4444"/>
+          <circle cx="340" cy="155" r="5" fill="#ef4444"/>
+          <circle cx="450" cy="80" r="5" fill="#ef4444"/>
+          <circle cx="560" cy="145" r="5" fill="#ef4444"/>
+          <circle cx="670" cy="105" r="5" fill="#ef4444"/>
+
+          <text x="120" y="175" text-anchor="middle" font-size="9" fill="#3b82f6">Start</text>
+
+          <rect x="185" y="88" width="90" height="18" rx="4" fill="#ef4444" fill-opacity="0.15"/>
+          <text x="230" y="101" text-anchor="middle" font-size="9" font-weight="600" fill="#dc2626">BUY High &uarr;</text>
+
+          <rect x="295" y="160" width="90" height="18" rx="4" fill="#ef4444" fill-opacity="0.15"/>
+          <text x="340" y="173" text-anchor="middle" font-size="9" font-weight="600" fill="#dc2626">SELL Low &darr;</text>
+
+          <rect x="405" y="53" width="90" height="18" rx="4" fill="#ef4444" fill-opacity="0.15"/>
+          <text x="450" y="66" text-anchor="middle" font-size="9" font-weight="600" fill="#dc2626">BUY High &uarr;</text>
+
+          <rect x="515" y="150" width="90" height="18" rx="4" fill="#ef4444" fill-opacity="0.15"/>
+          <text x="560" y="163" text-anchor="middle" font-size="9" font-weight="600" fill="#dc2626">SELL Low &darr;</text>
+
+          <rect x="625" y="78" width="90" height="18" rx="4" fill="#ef4444" fill-opacity="0.15"/>
+          <text x="670" y="91" text-anchor="middle" font-size="9" font-weight="600" fill="#dc2626">BUY High &uarr;</text>
+        </svg>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+        <div style="padding: 1rem; background: #eff6ff; border-radius: 8px; border-left: 4px solid #3b82f6;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #2563eb; font-size: 0.9rem;"><i class="fas fa-crosshairs"></i> Delta Neutral</h4>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Portfolio delta = 0, no directional exposure. The goal of every market maker.</p>
+        </div>
+        <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; border-left: 4px solid #f59e0b;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #b45309; font-size: 0.9rem;"><i class="fas fa-sync-alt"></i> Continuous Rebalancing</h4>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Must adjust position as delta changes with every stock price movement.</p>
+        </div>
+        <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; border-left: 4px solid #ef4444;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #dc2626; font-size: 0.9rem;"><i class="fas fa-dollar-sign"></i> Transaction Costs</h4>
+          <p style="margin: 0; font-size: 0.85rem; color: #555;">Real-world friction makes perfect hedging impossible. Slippage and commissions add up.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 6: The Buy-High-Sell-Low Trap -->
+  <div class="lesson-slide" data-slide="6">
+    <div class="slide-header">
+      <h3 class="slide-title">The Buy-High-Sell-Low Trap</h3>
+      <p class="slide-module">Why Short Gamma Always Loses on Rehedging</p>
+    </div>
+
+    <div class="slide-content">
+      <div class="diagram-container" style="margin-bottom: 1.5rem;">
+        <svg viewBox="0 0 800 340" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <rect x="50" y="10" width="720" height="300" fill="#f8fafc" rx="6"/>
+          <line x1="80" y1="10" x2="80" y2="310" stroke="#cbd5e1" stroke-width="2"/>
+          <line x1="80" y1="250" x2="750" y2="250" stroke="#cbd5e1" stroke-width="2"/>
+          <text x="40" y="140" text-anchor="middle" font-size="12" fill="#64748b" transform="rotate(-90, 40, 140)">Stock Price ($)</text>
+
+          <text x="72" y="58" text-anchor="end" font-size="10" fill="#64748b">$105</text>
+          <text x="72" y="168" text-anchor="end" font-size="10" fill="#64748b">$100</text>
+
+          <line x1="80" y1="55" x2="750" y2="55" stroke="#ef4444" stroke-width="1" stroke-dasharray="3" stroke-opacity="0.3"/>
+          <line x1="80" y1="165" x2="750" y2="165" stroke="#3b82f6" stroke-width="1" stroke-dasharray="3" stroke-opacity="0.3"/>
+
+          <path d="M120 165 L240 55 L380 165 L500 55 L640 165" stroke="#3b82f6" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <circle cx="120" cy="165" r="6" fill="#3b82f6"/>
+          <circle cx="240" cy="55" r="6" fill="#ef4444"/>
+          <circle cx="380" cy="165" r="6" fill="#ef4444"/>
+          <circle cx="500" cy="55" r="6" fill="#ef4444"/>
+          <circle cx="640" cy="165" r="6" fill="#ef4444"/>
+
+          <text x="120" y="185" text-anchor="middle" font-size="9" fill="#3b82f6" font-weight="600">$100</text>
+          <text x="120" y="196" text-anchor="middle" font-size="8" fill="#64748b">Start</text>
+
+          <rect x="175" y="26" width="130" height="22" rx="4" fill="#ef4444" fill-opacity="0.15" stroke="#ef4444" stroke-width="1"/>
+          <text x="240" y="41" text-anchor="middle" font-size="9" font-weight="600" fill="#dc2626">MM must BUY &uarr; $105</text>
+
+          <rect x="315" y="198" width="130" height="22" rx="4" fill="#ef4444" fill-opacity="0.15" stroke="#ef4444" stroke-width="1"/>
+          <text x="380" y="213" text-anchor="middle" font-size="9" font-weight="600" fill="#dc2626">MM must SELL &darr; $100</text>
+
+          <rect x="435" y="26" width="130" height="22" rx="4" fill="#ef4444" fill-opacity="0.15" stroke="#ef4444" stroke-width="1"/>
+          <text x="500" y="41" text-anchor="middle" font-size="9" font-weight="600" fill="#dc2626">MM must BUY &uarr; $105</text>
+
+          <rect x="575" y="198" width="130" height="22" rx="4" fill="#ef4444" fill-opacity="0.15" stroke="#ef4444" stroke-width="1"/>
+          <text x="640" y="213" text-anchor="middle" font-size="9" font-weight="600" fill="#dc2626">MM must SELL &darr; $100</text>
+
+          <text x="180" y="270" text-anchor="middle" font-size="10" fill="#64748b">P&L: $0</text>
+          <text x="310" y="270" text-anchor="middle" font-size="10" fill="#dc2626" font-weight="600">P&L: -Loss</text>
+          <text x="440" y="270" text-anchor="middle" font-size="10" fill="#dc2626" font-weight="600">P&L: -More</text>
+          <text x="590" y="270" text-anchor="middle" font-size="10" fill="#dc2626" font-weight="600">P&L: -Even More</text>
+
+          <rect x="140" y="282" width="500" height="4" rx="2" fill="#fee2e2"/>
+          <rect x="140" y="282" width="120" height="4" rx="2" fill="#fca5a5"/>
+          <rect x="140" y="282" width="250" height="4" rx="2" fill="#f87171"/>
+          <rect x="140" y="282" width="380" height="4" rx="2" fill="#ef4444"/>
+          <rect x="140" y="282" width="500" height="4" rx="2" fill="#dc2626"/>
+          <text x="390" y="300" text-anchor="middle" font-size="9" fill="#dc2626">Losses Accumulate &rarr;</text>
+        </svg>
+      </div>
+
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #1e293b, #334155); border-radius: 12px; text-align: center;">
+        <div style="display: flex; align-items: flex-start; gap: 1rem; justify-content: center;">
+          <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.5rem; margin-top: 0.15rem;"></i>
+          <div>
+            <p style="margin: 0; font-size: 1.05rem; color: white; font-weight: 600; line-height: 1.6;">Short gamma forces you into the worst possible trading pattern: buying at peaks and selling at valleys.</p>
+            <p style="margin: 0.5rem 0 0 0; font-size: 0.85rem; color: #94a3b8;">Every round trip generates a loss. The more volatile the stock, the greater the losses.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 7: Realized vs Implied Volatility -->
+  <div class="lesson-slide" data-slide="7">
+    <div class="slide-header">
+      <h3 class="slide-title">Realized vs Implied Volatility</h3>
+      <p class="slide-module">What Determines Market Maker Profitability?</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.5rem;">
+        <div style="padding: 1.25rem; background: #ecfdf5; border-radius: 12px; border: 2px solid #10b981;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #047857; text-align: center;"><i class="fas fa-smile"></i> Profit Scenario</h4>
+          <div style="text-align: center; margin-bottom: 0.75rem;">
+            <div style="padding: 0.5rem; background: white; border-radius: 6px; display: inline-block;">
+              <span style="font-size: 0.85rem; color: #555;">IV = <strong>25%</strong> | RV = <strong>15%</strong></span>
+            </div>
+          </div>
+          <div style="text-align: center; padding: 0.5rem; background: #047857; border-radius: 6px; margin-bottom: 0.5rem;">
+            <span style="color: white; font-weight: 700; font-size: 1.1rem;">P&L: +$500</span>
+          </div>
+          <p style="margin: 0; font-size: 0.82rem; color: #065f46; text-align: center;">Stock moved <strong>less</strong> than expected</p>
+        </div>
+
+        <div style="padding: 1.25rem; background: #fef3c7; border-radius: 12px; border: 2px solid #f59e0b;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #b45309; text-align: center;"><i class="fas fa-meh"></i> Breakeven</h4>
+          <div style="text-align: center; margin-bottom: 0.75rem;">
+            <div style="padding: 0.5rem; background: white; border-radius: 6px; display: inline-block;">
+              <span style="font-size: 0.85rem; color: #555;">IV = <strong>20%</strong> | RV = <strong>20%</strong></span>
+            </div>
+          </div>
+          <div style="text-align: center; padding: 0.5rem; background: #b45309; border-radius: 6px; margin-bottom: 0.5rem;">
+            <span style="color: white; font-weight: 700; font-size: 1.1rem;">P&L: $0</span>
+          </div>
+          <p style="margin: 0; font-size: 0.82rem; color: #92400e; text-align: center;">Stock moved <strong>as</strong> expected</p>
+        </div>
+
+        <div style="padding: 1.25rem; background: #fef2f2; border-radius: 12px; border: 2px solid #ef4444;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #dc2626; text-align: center;"><i class="fas fa-frown"></i> Loss Scenario</h4>
+          <div style="text-align: center; margin-bottom: 0.75rem;">
+            <div style="padding: 0.5rem; background: white; border-radius: 6px; display: inline-block;">
+              <span style="font-size: 0.85rem; color: #555;">IV = <strong>20%</strong> | RV = <strong>35%</strong></span>
+            </div>
+          </div>
+          <div style="text-align: center; padding: 0.5rem; background: #dc2626; border-radius: 6px; margin-bottom: 0.5rem;">
+            <span style="color: white; font-weight: 700; font-size: 1.1rem;">P&L: -$800</span>
+          </div>
+          <p style="margin: 0; font-size: 0.82rem; color: #991b1b; text-align: center;">Stock moved <strong>more</strong> than expected</p>
+        </div>
+      </div>
+
+      <div class="diagram-container" style="margin-bottom: 1.5rem;">
+        <svg viewBox="0 0 800 220" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <rect x="30" y="10" width="740" height="180" fill="#f8fafc" rx="6"/>
+          <text x="415" y="205" text-anchor="middle" font-size="12" fill="#64748b">IV vs RV Comparison</text>
+
+          <rect x="90" y="60" width="40" height="100" rx="4" fill="#667eea"/>
+          <text x="110" y="55" text-anchor="middle" font-size="10" fill="#667eea" font-weight="600">IV 25%</text>
+          <rect x="140" y="100" width="40" height="60" rx="4" fill="#10b981"/>
+          <text x="160" y="55" text-anchor="middle" font-size="10" fill="#10b981" font-weight="600">RV 15%</text>
+          <text x="135" y="180" text-anchor="middle" font-size="11" font-weight="600" fill="#047857">Profit</text>
+
+          <rect x="320" y="80" width="40" height="80" rx="4" fill="#667eea"/>
+          <text x="340" y="55" text-anchor="middle" font-size="10" fill="#667eea" font-weight="600">IV 20%</text>
+          <rect x="370" y="80" width="40" height="80" rx="4" fill="#f59e0b"/>
+          <text x="390" y="55" text-anchor="middle" font-size="10" fill="#f59e0b" font-weight="600">RV 20%</text>
+          <text x="365" y="180" text-anchor="middle" font-size="11" font-weight="600" fill="#b45309">Breakeven</text>
+
+          <rect x="550" y="80" width="40" height="80" rx="4" fill="#667eea"/>
+          <text x="570" y="55" text-anchor="middle" font-size="10" fill="#667eea" font-weight="600">IV 20%</text>
+          <rect x="600" y="30" width="40" height="130" rx="4" fill="#ef4444"/>
+          <text x="620" y="25" text-anchor="middle" font-size="10" fill="#ef4444" font-weight="600">RV 35%</text>
+          <text x="595" y="180" text-anchor="middle" font-size="11" font-weight="600" fill="#dc2626">Loss</text>
+        </svg>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #b45309;">Key Insight:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> MM P&L is determined by the difference between implied and realized volatility (Vega P&L). <strong>Premium = bet that realized vol &lt; implied vol.</strong></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 8: Case Study - Rehedging P&L -->
+  <div class="lesson-slide" data-slide="8">
+    <div class="slide-header">
+      <h3 class="slide-title">Case Study: Rehedging P&L</h3>
+      <p class="slide-module">Numerical Example of Buy-High-Sell-Low Losses</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 1rem; background: #f0f4ff; border-radius: 8px; border-left: 4px solid #667eea; margin-bottom: 1.25rem;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #4338ca; font-size: 0.9rem;"><i class="fas fa-cog" style="margin-right: 0.5rem;"></i> Setup</h4>
+        <p style="margin: 0; font-size: 0.85rem; color: #555;">MM sells 1-month call (strike $100) for <strong>$3.00 premium</strong>. Stock at $100. Delta = 0.50. Buys 50 shares at $100.</p>
+      </div>
+
+      <div style="overflow-x: auto; margin-bottom: 1.25rem;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 700px;">
+          <thead>
+            <tr style="background: #1e293b;">
+              <th style="padding: 0.6rem 0.75rem; color: white; text-align: left; font-weight: 600; border-bottom: 2px solid #334155;">Time</th>
+              <th style="padding: 0.6rem 0.75rem; color: white; text-align: center; font-weight: 600; border-bottom: 2px solid #334155;">Stock Price</th>
+              <th style="padding: 0.6rem 0.75rem; color: white; text-align: center; font-weight: 600; border-bottom: 2px solid #334155;">Delta</th>
+              <th style="padding: 0.6rem 0.75rem; color: white; text-align: center; font-weight: 600; border-bottom: 2px solid #334155;">Shares to Hold</th>
+              <th style="padding: 0.6rem 0.75rem; color: white; text-align: left; font-weight: 600; border-bottom: 2px solid #334155;">Rehedge Action</th>
+              <th style="padding: 0.6rem 0.75rem; color: white; text-align: right; font-weight: 600; border-bottom: 2px solid #334155;">Rehedge Cost</th>
+              <th style="padding: 0.6rem 0.75rem; color: white; text-align: right; font-weight: 600; border-bottom: 2px solid #334155;">Cumulative P&L</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="background: #f8fafc;">
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; font-weight: 600;">T=0</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: center;">$100</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: center;">0.50</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: center;">50</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0;">Buy 50 @ $100</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: right; color: #dc2626;">-$5,000</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: right; color: #047857; font-weight: 600;">+$3,000</td>
+            </tr>
+            <tr style="background: white;">
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; font-weight: 600;">T=1</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: center;">$105</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: center;">0.65</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: center;">65</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0;">Buy 15 @ $105</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: right; color: #dc2626;">-$1,575</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: right; color: #047857; font-weight: 600;">+$1,425</td>
+            </tr>
+            <tr style="background: #f8fafc;">
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; font-weight: 600;">T=2</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: center;">$102</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: center;">0.58</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: center;">58</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0;">Sell 7 @ $102</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: right; color: #047857;">+$714</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: right; color: #047857; font-weight: 600;">+$711</td>
+            </tr>
+            <tr style="background: white;">
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; font-weight: 600;">T=3</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: center;">$107</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: center;">0.72</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: center;">72</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0;">Buy 14 @ $107</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: right; color: #dc2626;">-$1,498</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: right; color: #dc2626; font-weight: 600;">-$787</td>
+            </tr>
+            <tr style="background: #f8fafc;">
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; font-weight: 600;">T=4</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: center;">$103</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: center;">0.62</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: center;">62</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0;">Sell 10 @ $103</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: right; color: #047857;">+$1,030</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: right; color: #dc2626; font-weight: 600;">-$1,817</td>
+            </tr>
+            <tr style="background: #fef2f2;">
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 2px solid #ef4444; font-weight: 700; color: #dc2626;">Expiry</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 2px solid #ef4444; text-align: center; font-weight: 600;">$106</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 2px solid #ef4444; text-align: center;">1.00</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 2px solid #ef4444; text-align: center;">100</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 2px solid #ef4444;">Buy 38 @ $106</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 2px solid #ef4444; text-align: right; color: #dc2626; font-weight: 600;">-$4,028</td>
+              <td style="padding: 0.6rem 0.75rem; border-bottom: 2px solid #ef4444; text-align: right; color: #dc2626; font-weight: 700; font-size: 0.9rem;">-$5,845</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; border: 2px solid #ef4444; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-chart-line" style="color: #ef4444; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #dc2626;">Key Insight:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> Received <strong style="color: #047857;">$3,000 premium</strong> but lost <strong style="color: #dc2626;">$5,845</strong> through rehedging. Realized volatility exceeded implied volatility.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 9: Key Takeaways & Discussion -->
+  <div class="lesson-slide" data-slide="9">
+    <div class="slide-header">
+      <h3 class="slide-title">Key Takeaways & Discussion</h3>
+      <p class="slide-module">Market Maker Hedging Summary</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.5rem;">
+        <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; border-left: 4px solid #ef4444; display: flex; align-items: flex-start; gap: 1rem;">
+          <div style="width: 32px; height: 32px; background: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <span style="color: white; font-weight: 700; font-size: 0.85rem;">1</span>
+          </div>
+          <div>
+            <h4 style="margin: 0 0 0.25rem 0; color: #dc2626; font-size: 0.9rem;">Gamma Creates Losses</h4>
+            <p style="margin: 0; font-size: 0.82rem; color: #555;">Short gamma forces buy high / sell low &mdash; every rehedge generates a loss.</p>
+          </div>
+        </div>
+        <div style="padding: 1rem; background: #ecfdf5; border-radius: 8px; border-left: 4px solid #10b981; display: flex; align-items: flex-start; gap: 1rem;">
+          <div style="width: 32px; height: 32px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <span style="color: white; font-weight: 700; font-size: 0.85rem;">2</span>
+          </div>
+          <div>
+            <h4 style="margin: 0 0 0.25rem 0; color: #047857; font-size: 0.9rem;">Premium = Expected Loss</h4>
+            <p style="margin: 0; font-size: 0.82rem; color: #555;">Option premium is compensation for expected rehedging losses under implied volatility assumptions.</p>
+          </div>
+        </div>
+        <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; border-left: 4px solid #f59e0b; display: flex; align-items: flex-start; gap: 1rem;">
+          <div style="width: 32px; height: 32px; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <span style="color: white; font-weight: 700; font-size: 0.85rem;">3</span>
+          </div>
+          <div>
+            <h4 style="margin: 0 0 0.25rem 0; color: #b45309; font-size: 0.9rem;">Vol Determines Profit</h4>
+            <p style="margin: 0; font-size: 0.82rem; color: #555;">Profit when realized vol &lt; implied vol. Loss when realized vol &gt; implied vol.</p>
+          </div>
+        </div>
+        <div style="padding: 1rem; background: #eff6ff; border-radius: 8px; border-left: 4px solid #3b82f6; display: flex; align-items: flex-start; gap: 1rem;">
+          <div style="width: 32px; height: 32px; background: #3b82f6; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <span style="color: white; font-weight: 700; font-size: 0.85rem;">4</span>
+          </div>
+          <div>
+            <h4 style="margin: 0 0 0.25rem 0; color: #2563eb; font-size: 0.9rem;">Delta Hedging is Continuous</h4>
+            <p style="margin: 0; font-size: 0.82rem; color: #555;">Not a one-time action. Must constantly rebalance as stock price and delta change.</p>
+          </div>
+        </div>
+        <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; border-left: 4px solid #dc2626; display: flex; align-items: flex-start; gap: 1rem;">
+          <div style="width: 32px; height: 32px; background: #dc2626; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <span style="color: white; font-weight: 700; font-size: 0.85rem;">5</span>
+          </div>
+          <div>
+            <h4 style="margin: 0 0 0.25rem 0; color: #dc2626; font-size: 0.9rem;">Unlimited Loss Risk</h4>
+            <p style="margin: 0; font-size: 0.82rem; color: #555;">Stock can move arbitrarily far. The bigger the move, the more you lose through rehedging.</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1.5rem 2rem; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 12px; text-align: center;">
+        <p style="margin: 0 0 0.5rem 0; color: rgba(255,255,255,0.8); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;">The Fundamental Relationship</p>
+        <p style="margin: 0; color: white; font-size: 1.15rem; font-weight: 700; font-family: 'Georgia', serif;">MM P&L = Premium &minus; Rehedging Loss = f(Implied Vol &minus; Realized Vol)</p>
+      </div>
+    </div>
+  </div>
+
+</div>
