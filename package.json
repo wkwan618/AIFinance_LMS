@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@types/pg": "^8.16.0",
+    "adm-zip": "^0.5.16",
     "drizzle-zod": "^0.8.3",
     "hono": "^4.11.5",
     "jszip": "^3.10.1",
