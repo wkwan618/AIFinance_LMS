@@ -1,0 +1,160 @@
+2026-02-15 17:14:03.64
+1798e464
+System
+command finished with error [node dist/index.js]: signal: terminated
+2026-02-15 17:14:03.72
+1798e464
+System
+main done, exiting
+2026-02-15 17:22:01.25
+c4716b6a
+User
+(node:24) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-02-15 17:22:01.25
+c4716b6a
+User
+- If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-02-15 17:22:01.25
+c4716b6a
+User
+To prepare for this change:
+2026-02-15 17:22:01.25
+c4716b6a
+User
+In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-02-15 17:22:01.25
+c4716b6a
+User
+See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-02-15 17:22:01.25
+c4716b6a
+User
+(Use `node --trace-warnings ...` to show where the warning was created)
+2026-02-15 17:22:01.25
+c4716b6a
+User
+- If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-02-15 17:28:01.65
+c4716b6a
+System
+system: received signal terminated
+2026-02-15 17:28:01.66
+c4716b6a
+System
+command finished with error [node dist/index.js]: signal: terminated
+2026-02-15 17:28:01.74
+c4716b6a
+System
+main done, exiting
+2026-02-15 17:44:37.43
+c4716b6a
+System
+system: received signal terminated
+2026-02-15 17:44:37.44
+c4716b6a
+System
+command finished with error [node dist/index.js]: signal: terminated
+2026-02-15 17:44:37.51
+c4716b6a
+System
+main done, exiting
+2026-02-15 17:50:11.39
+c4716b6a
+System
+starting up user application
+2026-02-15 17:50:11.39
+c4716b6a
+System
+metasidecar: loaded enterprise status from environment is_enterprise=false
+2026-02-15 17:50:11.39
+c4716b6a
+System
+forwarding local port 5000 to external port 80 (mapped as 1104)
+2026-02-15 17:50:12.18
+c4716b6a
+User
+Server running on http://0.0.0.0:5000
+2026-02-15 18:04:13.86
+c4716b6a
+User
+- If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-02-15 18:04:13.86
+c4716b6a
+User
+See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-02-15 18:04:13.86
+c4716b6a
+User
+(node:26) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-02-15 18:04:13.86
+c4716b6a
+User
+To prepare for this change:
+2026-02-15 18:04:13.86
+c4716b6a
+User
+- If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-02-15 18:04:13.86
+c4716b6a
+User
+(Use `node --trace-warnings ...` to show where the warning was created)
+2026-02-15 18:04:13.86
+c4716b6a
+User
+In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-02-15 18:30:18.29
+a290f2e4
+System
+starting up user application
+2026-02-15 18:30:18.29
+a290f2e4
+System
+forwarding local port 5000 to external port 80 (mapped as 1104)
+2026-02-15 18:30:18.29
+a290f2e4
+System
+metasidecar: loaded enterprise status from environment is_enterprise=false
+2026-02-15 18:30:18.96
+a290f2e4
+User
+Server running on http://0.0.0.0:5000
+2026-02-15 18:31:40.54
+c4716b6a
+System
+system: received signal terminated
+2026-02-15 18:31:40.54
+c4716b6a
+System
+command finished with error [node dist/index.js]: signal: terminated
+2026-02-15 18:31:40.58
+c4716b6a
+System
+main done, exiting
+2026-02-15 18:31:42.47
+a290f2e4
+User
+- If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-02-15 18:31:42.47
+a290f2e4
+User
+See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-02-15 18:31:42.47
+a290f2e4
+User
+(node:25) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-02-15 18:31:42.47
+a290f2e4
+User
+To prepare for this change:
+2026-02-15 18:31:42.47
+a290f2e4
+User
+In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-02-15 18:31:42.47
+a290f2e4
+User
+- If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-02-15 18:31:42.47
+a290f2e4
+User
+(Use `node --trace-warnings ...` to show where the warning was created)
