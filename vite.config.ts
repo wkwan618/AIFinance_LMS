@@ -1,19 +1,18 @@
 import devServer from '@hono/vite-dev-server'
-import build from '@hono/vite-build/node'
 import { defineConfig } from 'vite'
 
 export default defineConfig(({ mode }) => {
   if (mode === 'production') {
     return {
-      plugins: [
-        build({
-          entry: 'src/index.tsx',
-          port: 5000,
-        })
-      ],
       publicDir: 'public',
       build: {
         outDir: 'dist',
+        ssr: 'src/serve.ts',
+        rollupOptions: {
+          output: {
+            entryFileNames: 'index.js',
+          }
+        }
       }
     }
   }

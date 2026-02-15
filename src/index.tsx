@@ -1,6 +1,5 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { serveStatic } from 'hono/serve-static';
 
 import auth from './routes/auth';
 import lessons from './routes/lessons';
