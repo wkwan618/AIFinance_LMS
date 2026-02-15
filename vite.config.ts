@@ -8,6 +8,7 @@ export default defineConfig(({ mode }) => {
       plugins: [
         build({
           entry: 'src/index.tsx',
+          port: 5000,
         })
       ],
       publicDir: 'public',

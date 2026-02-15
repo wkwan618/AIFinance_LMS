@@ -20,6 +20,7 @@
     "clean-port": "fuser -k 3000/tcp 2>/dev/null || true"
   },
   "dependencies": {
+    "@hono/node-server": "^1.19.9",
     "@types/pg": "^8.16.0",
     "adm-zip": "^0.5.16",
     "drizzle-zod": "^0.8.3",
