@@ -54,6 +54,9 @@ function switchTab(tab) {
     case 'students': loadStudents(); break;
     case 'cohorts': loadCohorts(); break;
     case 'attendance': loadAttendance(); break;
+    case 'qa': loadQA(); break;
+    case 'announcements': loadAnnouncements(); break;
+    case 'materials': loadMaterials(); break;
   }
 }
 
@@ -75,6 +78,7 @@ async function loadLessons() {
 }
 
 function renderLessons(lessons) {
+  window._lessonsCache = lessons;
   const grouped = lessons.reduce((acc, lesson) => {
     const module = lesson.module || 'Other';
     if (!acc[module]) acc[module] = [];
@@ -113,7 +117,10 @@ function renderLessons(lessons) {
             <p class="text-sm text-gray-600">${lesson.description || 'No description'}</p>
           </div>
           <div class="flex gap-2 ml-4">
-            <button onclick='editLesson(${JSON.stringify(lesson)})' class="text-blue-600 hover:text-blue-800" title="Edit">
+            <button onclick="exportLessonHTML(${lesson.id})" class="text-green-600 hover:text-green-800" title="Export HTML">
+              <i class="fas fa-file-export"></i>
+            </button>
+            <button onclick="editLesson(${lesson.id})" class="text-blue-600 hover:text-blue-800" title="Edit">
               <i class="fas fa-edit"></i>
             </button>
             <button onclick="deleteLesson(${lesson.id})" class="text-red-600 hover:text-red-800" title="Delete">
@@ -166,6 +173,7 @@ function openLessonModal(lesson = null) {
         <label class="block text-sm font-medium mb-1">Module</label>
         <select id="lesson-module" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
           <option value="">Select Module</option>
+          <option value="Module 1: Fundamentals" ${lesson?.module === 'Module 1: Fundamentals' ? 'selected' : ''}>Module 1: Fundamentals</option>
           <option value="Derivatives Fundamentals" ${lesson?.module === 'Derivatives Fundamentals' ? 'selected' : ''}>Derivatives Fundamentals</option>
           <option value="Exotic Derivatives" ${lesson?.module === 'Exotic Derivatives' ? 'selected' : ''}>Exotic Derivatives</option>
           <option value="Market Microstructure" ${lesson?.module === 'Market Microstructure' ? 'selected' : ''}>Market Microstructure</option>
@@ -257,8 +265,89 @@ async function saveLesson(id = null) {
   }
 }
 
-function editLesson(lesson) {
-  openLessonModal(lesson);
+function editLesson(lessonId) {
+  const lesson = window._lessonsCache?.find(l => l.id === lessonId);
+  if (lesson) openLessonModal(lesson);
+}
+
+async function exportLessonHTML(lessonId) {
+  const lesson = window._lessonsCache?.find(l => l.id === lessonId);
+  if (!lesson || !lesson.content_html) {
+    alert('No HTML content to export for this lesson.');
+    return;
+  }
+
+  let cssText = '';
+  try {
+    const cssResponse = await fetch('/static/lesson-viewer.css');
+    cssText = await cssResponse.text();
+  } catch (e) {
+    console.warn('Could not fetch lesson-viewer.css, exporting without styles');
+  }
+
+  const contentHtml = lesson.content_html
+    .replace(/display:\s*none/g, 'display: block')
+    .replace(/\.lesson-slide\s*\{[^}]*display:\s*none[^}]*\}/g, '');
+
+  const fullHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson ${lesson.lesson_number}: ${lesson.title}</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: #f9fafb;
+      color: #1f2937;
+      line-height: 1.6;
+    }
+    .export-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 30px 40px;
+      text-align: center;
+    }
+    .export-header h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 5px; }
+    .export-header p { font-size: 1rem; opacity: 0.9; }
+    .export-body { padding: 40px; max-width: 1000px; margin: 0 auto; }
+
+    ${cssText}
+
+    .lesson-slide { display: block !important; margin-bottom: 60px; page-break-inside: avoid; }
+    .lesson-slide:last-child { margin-bottom: 0; }
+    .lesson-container { max-width: 900px; margin: 0 auto; }
+
+    @media print {
+      .lesson-slide { page-break-after: always; margin-bottom: 0; }
+      .export-header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { background: white; }
+    }
+  </style>
+</head>
+<body>
+  <div class="export-header">
+    <h1>Lesson ${lesson.lesson_number}: ${lesson.title}</h1>
+    <p>${lesson.module || ''} — Applications of Advanced Derivatives & AI in Finance</p>
+  </div>
+  <div class="export-body">
+    ${contentHtml}
+  </div>
+</body>
+</html>`;
+
+  const blob = new Blob([fullHtml], { type: 'text/html' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const slug = lesson.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  a.download = `lesson-${lesson.lesson_number}-${slug}.html`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 async function deleteLesson(id) {
@@ -1049,7 +1138,7 @@ async function loadAttendance() {
     const lessonsRes = await axios.get(`${API_BASE}/admin/lessons`, {
       headers: { Authorization: `Bearer ${authToken}` }
     });
-    const lessons = lessonsRes.data.success ? lessonsRes.data.data : [];
+    const lessons = lessonsRes.data.success ? (lessonsRes.data.data.lessons || lessonsRes.data.data) : [];
     
     // Load active sessions
     const sessionsRes = await axios.get(`${API_BASE}/attendance/sessions`, {
@@ -1219,7 +1308,7 @@ async function createAttendanceSession() {
     
     if (!lessonsRes.data.success) throw new Error('Failed to load lessons');
     
-    const lessons = lessonsRes.data.data;
+    const lessons = lessonsRes.data.data.lessons || lessonsRes.data.data;
     
     const modal = document.createElement('div');
     modal.className = 'modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
@@ -1333,7 +1422,7 @@ async function takeAttendanceManual() {
     ]);
     
     const cohorts = cohortsRes.data.success ? cohortsRes.data.data : [];
-    const lessons = lessonsRes.data.success ? lessonsRes.data.data : [];
+    const lessons = lessonsRes.data.success ? (lessonsRes.data.data.lessons || lessonsRes.data.data) : [];
     const activeCohort = cohorts.find(c => c.is_active) || cohorts[0];
     
     if (!activeCohort) {
@@ -1483,7 +1572,7 @@ async function viewAttendanceByLesson() {
       headers: { Authorization: `Bearer ${authToken}` }
     });
     
-    const lessons = lessonsRes.data.success ? lessonsRes.data.data : [];
+    const lessons = lessonsRes.data.success ? (lessonsRes.data.data.lessons || lessonsRes.data.data) : [];
     
     const modal = document.createElement('div');
     modal.className = 'modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
@@ -1882,7 +1971,7 @@ async function loadAssignments() {
       headers: { Authorization: `Bearer ${token}` }
     });
     
-    const lessons = lessonsRes.data.data || [];
+    const lessons = (lessonsRes.data.data?.lessons || lessonsRes.data.data) || [];
     
     // Render assignments
     renderAssignments(assignments, lessons);
@@ -1973,7 +2062,7 @@ function renderAssignments(assignments, lessons) {
     </div>
     
     <!-- Assignment Modal -->
-    <div id="assignment-modal" class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div id="assignment-modal" class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
       <div class="bg-white rounded-lg shadow-xl p-8 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
         <div class="flex justify-between items-center mb-6">
           <h3 class="text-2xl font-bold text-gray-800" id="assignment-modal-title">Create Assignment</h3>
@@ -2059,6 +2148,22 @@ function renderAssignments(assignments, lessons) {
                     AI will grade submissions based on your rubric. You can review and override AI grades.
                   </p>
                   
+                  <!-- Rubric Template Selector -->
+                  <div class="mb-4">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Load from Template</label>
+                    <div class="flex gap-2">
+                      <select id="rubric-template-select" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <option value="">-- Select a template --</option>
+                      </select>
+                      <button type="button" onclick="loadRubricTemplate()" class="px-4 py-2 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200">
+                        <i class="fas fa-download mr-1"></i> Load
+                      </button>
+                      <button type="button" onclick="openTemplateManager()" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                        <i class="fas fa-cog"></i>
+                      </button>
+                    </div>
+                  </div>
+                  
                   <!-- AI Rubric -->
                   <div class="mb-4">
                     <label class="block text-sm font-semibold text-gray-700 mb-2">Grading Rubric (Prompt)*</label>
@@ -2077,6 +2182,11 @@ Deduct points for:
 - Unclear explanations
 
 Provide a score out of 100 and brief feedback."></textarea>
+                    <div class="mt-2 flex justify-end">
+                      <button type="button" onclick="saveAsTemplate()" class="text-sm px-3 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200">
+                        <i class="fas fa-save mr-1"></i> Save as Template
+                      </button>
+                    </div>
                   </div>
                   
                   <!-- Auto-grade Toggle -->
@@ -2093,6 +2203,26 @@ Provide a score out of 100 and brief feedback."></textarea>
                 </div>
               </div>
             </div>
+          </div>
+          
+          <!-- Questions Section -->
+          <div class="border-t pt-4 mt-4">
+            <div class="flex items-center justify-between mb-4">
+              <label class="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                <i class="fas fa-question-circle text-blue-600"></i>
+                Questions
+              </label>
+              <button type="button" onclick="addQuestion()" class="px-3 py-1 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition">
+                <i class="fas fa-plus mr-1"></i>Add Question
+              </button>
+            </div>
+            <div id="questions-container" class="space-y-4">
+              <!-- Questions will be added here dynamically -->
+            </div>
+            <p class="text-xs text-gray-500 mt-2">
+              <i class="fas fa-info-circle mr-1"></i>
+              Add questions for students to answer. Points per question will be used for AI grading.
+            </p>
           </div>
           
           <div class="flex gap-3 mt-6">
@@ -2124,6 +2254,8 @@ function openAssignmentModal(assignment = null) {
   const modal = document.getElementById('assignment-modal');
   const title = document.getElementById('assignment-modal-title');
   
+  clearQuestions();
+  
   if (assignment) {
     title.textContent = 'Edit Assignment';
     document.getElementById('assignment-id').value = assignment.id;
@@ -2134,11 +2266,20 @@ function openAssignmentModal(assignment = null) {
     document.getElementById('assignment-due-date').value = formatDateTimeLocal(assignment.due_date);
     document.getElementById('assignment-points').value = assignment.total_points;
     
-    if (assignment.use_ai_grading) {
+    if (assignment.ai_grading_enabled) {
       document.getElementById('use-ai-grading').checked = true;
-      document.getElementById('ai-rubric').value = assignment.ai_rubric || '';
-      document.getElementById('auto-grade').checked = assignment.auto_grade || false;
+      document.getElementById('ai-rubric').value = assignment.ai_grading_prompt || '';
+      document.getElementById('auto-grade').checked = assignment.ai_grading_mode === 'auto';
       toggleAIGradingFields();
+    }
+    
+    if (assignment.questions_json) {
+      try {
+        const questions = JSON.parse(assignment.questions_json);
+        loadQuestions(questions);
+      } catch (e) {
+        console.error('Error parsing questions:', e);
+      }
     }
   } else {
     title.textContent = 'Create Assignment';
@@ -2147,13 +2288,14 @@ function openAssignmentModal(assignment = null) {
     toggleAIGradingFields();
   }
   
-  modal.classList.add('active');
+  modal.classList.remove('hidden');
 }
 
 function closeAssignmentModal() {
   const modal = document.getElementById('assignment-modal');
-  modal.classList.remove('active');
+  modal.classList.add('hidden');
   document.getElementById('assignment-form').reset();
+  clearQuestions();
 }
 
 function toggleAIGradingFields() {
@@ -2163,9 +2305,120 @@ function toggleAIGradingFields() {
   if (checked) {
     fields.classList.remove('hidden');
     document.getElementById('ai-rubric').required = true;
+    loadRubricTemplates();
   } else {
     fields.classList.add('hidden');
     document.getElementById('ai-rubric').required = false;
+  }
+}
+
+let questionCounter = 0;
+
+function addQuestion(question = null) {
+  questionCounter++;
+  const container = document.getElementById('questions-container');
+  const qId = question?.id || questionCounter;
+  
+  const questionHtml = `
+    <div class="question-item bg-gray-50 border rounded-lg p-4" data-question-id="${qId}">
+      <div class="flex justify-between items-start mb-3">
+        <span class="text-sm font-semibold text-gray-600">Question ${container.children.length + 1}</span>
+        <button type="button" onclick="removeQuestion(this)" class="text-red-500 hover:text-red-700">
+          <i class="fas fa-trash"></i>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div class="grid grid-cols-4 gap-3">
+          <div class="col-span-3">
+            <input type="text" class="question-text w-full px-3 py-2 border rounded-lg" 
+                   placeholder="Question text..." value="${question?.text || ''}">
+          </div>
+          <div>
+            <input type="number" class="question-points w-full px-3 py-2 border rounded-lg" 
+                   placeholder="Points" value="${question?.points || 10}" min="1">
+          </div>
+        </div>
+        <div>
+          <select class="question-type w-full px-3 py-2 border rounded-lg" onchange="toggleQuestionOptions(this)">
+            <option value="essay" ${question?.type === 'essay' ? 'selected' : ''}>Essay (Long Answer)</option>
+            <option value="short_answer" ${question?.type === 'short_answer' ? 'selected' : ''}>Short Answer</option>
+            <option value="multiple_choice" ${question?.type === 'multiple_choice' ? 'selected' : ''}>Multiple Choice</option>
+          </select>
+        </div>
+        <div class="mc-options ${question?.type === 'multiple_choice' ? '' : 'hidden'}">
+          <label class="text-xs text-gray-600 mb-1 block">Options (comma-separated)</label>
+          <input type="text" class="question-options w-full px-3 py-2 border rounded-lg" 
+                 placeholder="Option A, Option B, Option C, Option D" value="${question?.options?.join(', ') || ''}">
+          <label class="text-xs text-gray-600 mt-2 mb-1 block">Correct Answer</label>
+          <input type="text" class="question-correct w-full px-3 py-2 border rounded-lg" 
+                 placeholder="e.g., Option A" value="${question?.correctAnswer || ''}">
+        </div>
+      </div>
+    </div>
+  `;
+  
+  container.insertAdjacentHTML('beforeend', questionHtml);
+}
+
+function removeQuestion(btn) {
+  btn.closest('.question-item').remove();
+  renumberQuestions();
+}
+
+function renumberQuestions() {
+  const container = document.getElementById('questions-container');
+  const items = container.querySelectorAll('.question-item');
+  items.forEach((item, idx) => {
+    item.querySelector('.text-gray-600').textContent = `Question ${idx + 1}`;
+  });
+}
+
+function toggleQuestionOptions(select) {
+  const mcOptions = select.closest('.space-y-3').querySelector('.mc-options');
+  if (select.value === 'multiple_choice') {
+    mcOptions.classList.remove('hidden');
+  } else {
+    mcOptions.classList.add('hidden');
+  }
+}
+
+function getQuestionsData() {
+  const container = document.getElementById('questions-container');
+  const items = container.querySelectorAll('.question-item');
+  const questions = [];
+  
+  items.forEach((item, idx) => {
+    const type = item.querySelector('.question-type').value;
+    const q = {
+      id: idx + 1,
+      text: item.querySelector('.question-text').value,
+      points: parseInt(item.querySelector('.question-points').value) || 10,
+      type: type
+    };
+    
+    if (type === 'multiple_choice') {
+      const optionsStr = item.querySelector('.question-options').value;
+      q.options = optionsStr.split(',').map(o => o.trim()).filter(o => o);
+      q.correctAnswer = item.querySelector('.question-correct').value;
+    }
+    
+    if (q.text.trim()) {
+      questions.push(q);
+    }
+  });
+  
+  return questions;
+}
+
+function clearQuestions() {
+  document.getElementById('questions-container').innerHTML = '';
+  questionCounter = 0;
+}
+
+function loadQuestions(questions) {
+  clearQuestions();
+  if (questions && Array.isArray(questions)) {
+    questions.forEach(q => addQuestion(q));
   }
 }
 
@@ -2176,6 +2429,8 @@ async function saveAssignment(event) {
   const id = document.getElementById('assignment-id').value;
   const useAI = document.getElementById('use-ai-grading').checked;
   
+  const questions = getQuestionsData();
+  
   const data = {
     title: document.getElementById('assignment-title').value,
     description: document.getElementById('assignment-description').value,
@@ -2183,7 +2438,8 @@ async function saveAssignment(event) {
     type: document.getElementById('assignment-type').value,
     due_date: document.getElementById('assignment-due-date').value,
     total_points: parseInt(document.getElementById('assignment-points').value),
-    use_ai_grading: useAI
+    use_ai_grading: useAI,
+    questions: questions.length > 0 ? questions : null
   };
   
   if (useAI) {
@@ -2236,10 +2492,244 @@ async function deleteAssignment(id) {
   }
 }
 
-// View submissions (placeholder - will implement full grading UI next)
 async function viewSubmissions(assignment) {
-  alert(`Viewing submissions for: ${assignment.title}\n\nSubmissions UI coming next!`);
-  // TODO: Implement full submissions review UI with AI grading interface
+  const token = localStorage.getItem('authToken');
+  
+  try {
+    const response = await axios.get(`${API_BASE}/assignments/${assignment.id}/submissions`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    
+    if (!response.data.success) {
+      alert('Failed to load submissions');
+      return;
+    }
+    
+    const submissions = response.data.data || [];
+    let questions = [];
+    try {
+      questions = JSON.parse(assignment.questions_json || '[]');
+    } catch (e) {}
+    
+    const modal = document.createElement('div');
+    modal.id = 'submissions-modal';
+    modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
+    modal.innerHTML = `
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col">
+        <div class="p-6 border-b flex justify-between items-start">
+          <div>
+            <h2 class="text-2xl font-bold text-gray-800">Submissions: ${assignment.title}</h2>
+            <p class="text-gray-500 mt-1">${submissions.length} submission(s)</p>
+          </div>
+          <button onclick="closeSubmissionsModal()" class="text-gray-400 hover:text-gray-600 text-2xl">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        
+        <div class="flex-1 overflow-auto p-6">
+          ${submissions.length === 0 ? `
+            <div class="text-center text-gray-500 py-12">
+              <i class="fas fa-inbox text-4xl mb-4"></i>
+              <p>No submissions yet</p>
+            </div>
+          ` : `
+            <div class="space-y-4">
+              ${submissions.map(sub => {
+                let answers = [];
+                try { answers = JSON.parse(sub.answers_json || '[]'); } catch (e) {}
+                let aiResults = null;
+                try { aiResults = sub.ai_feedback ? JSON.parse(sub.ai_feedback) : null; } catch (e) {}
+                
+                return `
+                  <div class="border rounded-lg p-4 hover:shadow-md transition-shadow" id="submission-${sub.id}">
+                    <div class="flex justify-between items-start mb-3">
+                      <div>
+                        <h4 class="font-semibold text-gray-800">${sub.student_name || 'Unknown Student'}</h4>
+                        <p class="text-sm text-gray-500">Submitted: ${new Date(sub.submitted_at).toLocaleString()}</p>
+                      </div>
+                      <div class="flex items-center gap-3">
+                        <span class="px-3 py-1 rounded-full text-sm font-semibold ${
+                          sub.status === 'graded' ? 'bg-green-100 text-green-800' :
+                          sub.status === 'submitted' ? 'bg-blue-100 text-blue-800' :
+                          'bg-gray-100 text-gray-800'
+                        }">
+                          ${(sub.status || 'submitted').toUpperCase()}
+                        </span>
+                        ${sub.score !== null ? `
+                          <span class="text-lg font-bold text-indigo-600">
+                            ${sub.score}/${assignment.total_points}
+                          </span>
+                        ` : ''}
+                      </div>
+                    </div>
+                    
+                    ${answers.length > 0 ? `
+                      <div class="mb-4 space-y-3">
+                        ${answers.map((a, idx) => {
+                          const q = questions.find(qu => qu.id === a.questionId) || {};
+                          const aiResult = aiResults?.results?.find(r => r.questionId === a.questionId);
+                          return `
+                            <div class="bg-gray-50 rounded-lg p-3">
+                              <div class="flex justify-between items-start">
+                                <div class="flex-1">
+                                  <span class="text-sm font-semibold text-gray-600">Q${idx + 1}: ${q.text || ''}</span>
+                                  <p class="text-gray-800 mt-1">${a.answer || '(No answer)'}</p>
+                                </div>
+                                ${aiResult ? `
+                                  <div class="ml-4 text-right">
+                                    <span class="text-sm font-bold ${aiResult.score === aiResult.maxScore ? 'text-green-600' : 'text-orange-600'}">
+                                      ${aiResult.score}/${aiResult.maxScore}
+                                    </span>
+                                  </div>
+                                ` : ''}
+                              </div>
+                              ${aiResult?.feedback ? `
+                                <p class="text-sm text-purple-700 mt-2 bg-purple-50 p-2 rounded">
+                                  <i class="fas fa-robot mr-1"></i>${aiResult.feedback}
+                                </p>
+                              ` : ''}
+                            </div>
+                          `;
+                        }).join('')}
+                      </div>
+                    ` : ''}
+                    
+                    ${aiResults ? `
+                      <div class="bg-purple-50 border border-purple-200 rounded-lg p-3 mb-4">
+                        <div class="flex items-center gap-2 text-purple-700 mb-2">
+                          <i class="fas fa-robot"></i>
+                          <span class="font-semibold">AI Score: ${aiResults.totalScore}/${aiResults.maxScore} (${aiResults.percentage}%)</span>
+                        </div>
+                        ${aiResults.overallFeedback ? `
+                          <p class="text-sm text-purple-600">${aiResults.overallFeedback}</p>
+                        ` : ''}
+                      </div>
+                    ` : ''}
+                    
+                    <div class="flex gap-2 mt-3">
+                      ${!aiResults && assignment.ai_grading_enabled ? `
+                        <button onclick="runAIGrade(${sub.id})" 
+                                class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                          <i class="fas fa-robot mr-2"></i>Run AI Grading
+                        </button>
+                      ` : ''}
+                      <button onclick="openGradeModal(${sub.id}, ${assignment.total_points}, ${sub.ai_score || 'null'}, '${(aiResults?.overallFeedback || '').replace(/'/g, "\\'")}')" 
+                              class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
+                        <i class="fas fa-check-circle mr-2"></i>${sub.status === 'graded' ? 'Update Grade' : 'Finalize Grade'}
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(modal);
+  } catch (error) {
+    console.error('Error loading submissions:', error);
+    alert('Failed to load submissions');
+  }
+}
+
+function closeSubmissionsModal() {
+  const modal = document.getElementById('submissions-modal');
+  if (modal) modal.remove();
+}
+
+async function runAIGrade(submissionId) {
+  const token = localStorage.getItem('authToken');
+  const btn = event.target.closest('button');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Grading...';
+  
+  try {
+    const response = await axios.post(`${API_BASE}/assignments/submissions/${submissionId}/ai-grade`, {}, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    
+    if (response.data.success) {
+      alert(`AI Grading Complete!\n\nScore: ${response.data.data.totalScore}/${response.data.data.maxScore}`);
+      closeSubmissionsModal();
+    }
+  } catch (error) {
+    console.error('AI grading error:', error);
+    alert('AI grading failed: ' + (error.response?.data?.error || error.message));
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-robot mr-2"></i>Run AI Grading';
+  }
+}
+
+function openGradeModal(submissionId, maxPoints, suggestedScore, suggestedFeedback) {
+  const modal = document.createElement('div');
+  modal.id = 'grade-modal';
+  modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4';
+  modal.innerHTML = `
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
+      <h3 class="text-xl font-bold text-gray-800 mb-4">Finalize Grade</h3>
+      
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Score (out of ${maxPoints})</label>
+          <input type="number" id="final-score" min="0" max="${maxPoints}" 
+                 value="${suggestedScore !== null ? suggestedScore : ''}"
+                 class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500"
+                 placeholder="Enter score...">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Feedback</label>
+          <textarea id="final-feedback" rows="4" 
+                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500"
+                    placeholder="Add feedback for the student...">${suggestedFeedback || ''}</textarea>
+        </div>
+      </div>
+      
+      <div class="flex gap-3 mt-6">
+        <button onclick="finalizeGrade(${submissionId})" 
+                class="flex-1 bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition-colors">
+          <i class="fas fa-check mr-2"></i>Save Grade
+        </button>
+        <button onclick="document.getElementById('grade-modal').remove()" 
+                class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors">
+          Cancel
+        </button>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+}
+
+async function finalizeGrade(submissionId) {
+  const token = localStorage.getItem('authToken');
+  const score = document.getElementById('final-score').value;
+  const feedback = document.getElementById('final-feedback').value;
+  
+  if (score === '') {
+    alert('Please enter a score');
+    return;
+  }
+  
+  try {
+    const response = await axios.post(`${API_BASE}/assignments/submissions/${submissionId}/finalize-grade`, {
+      score: parseInt(score),
+      feedback: feedback
+    }, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    
+    if (response.data.success) {
+      alert('Grade saved successfully!');
+      document.getElementById('grade-modal').remove();
+      closeSubmissionsModal();
+    }
+  } catch (error) {
+    console.error('Finalize grade error:', error);
+    alert('Failed to save grade: ' + (error.response?.data?.error || error.message));
+  }
 }
 
 function formatDateTimeLocal(dateString) {
@@ -2278,4 +2768,758 @@ window.switchTab = function(tab) {
     originalSwitchTab(tab);
   }
 };
+
+// Rubric Templates Management
+let rubricTemplates = [];
+
+async function loadRubricTemplates() {
+  try {
+    const response = await axios.get(`${API_BASE}/assignments/rubric-templates`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    rubricTemplates = response.data.data || [];
+    
+    const select = document.getElementById('rubric-template-select');
+    if (select) {
+      select.innerHTML = '<option value="">-- Select a template --</option>';
+      rubricTemplates.forEach(t => {
+        const defaultBadge = t.is_default ? ' (Default)' : '';
+        select.innerHTML += `<option value="${t.id}">${t.name}${defaultBadge}</option>`;
+      });
+      
+      // Auto-load default template if rubric is empty
+      const rubricField = document.getElementById('ai-rubric');
+      if (rubricField && !rubricField.value) {
+        const defaultTemplate = rubricTemplates.find(t => t.is_default);
+        if (defaultTemplate) {
+          rubricField.value = defaultTemplate.prompt_text;
+          select.value = defaultTemplate.id;
+        }
+      }
+    }
+  } catch (error) {
+    console.error('Load templates error:', error);
+  }
+}
+
+function loadRubricTemplate() {
+  const select = document.getElementById('rubric-template-select');
+  const templateId = select.value;
+  if (!templateId) {
+    alert('Please select a template first');
+    return;
+  }
+  
+  const template = rubricTemplates.find(t => t.id == templateId);
+  if (template) {
+    document.getElementById('ai-rubric').value = template.prompt_text;
+  }
+}
+
+async function saveAsTemplate() {
+  const rubricText = document.getElementById('ai-rubric').value;
+  if (!rubricText.trim()) {
+    alert('Please enter a rubric first');
+    return;
+  }
+  
+  const name = prompt('Enter a name for this template:');
+  if (!name) return;
+  
+  const isDefault = confirm('Set this as the default template for new assignments?');
+  
+  try {
+    await axios.post(`${API_BASE}/assignments/rubric-templates`, {
+      name: name,
+      prompt_text: rubricText,
+      is_default: isDefault
+    }, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    alert('Template saved successfully!');
+    loadRubricTemplates();
+  } catch (error) {
+    console.error('Save template error:', error);
+    alert('Failed to save template: ' + (error.response?.data?.error || error.message));
+  }
+}
+
+function openTemplateManager() {
+  const modal = document.createElement('div');
+  modal.id = 'template-manager-modal';
+  modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+  modal.innerHTML = `
+    <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-hidden">
+      <div class="p-6 border-b bg-gray-50 flex justify-between items-center">
+        <h3 class="text-xl font-bold text-gray-800"><i class="fas fa-file-alt mr-2"></i>Manage Rubric Templates</h3>
+        <button onclick="closeTemplateManager()" class="text-gray-500 hover:text-gray-700">
+          <i class="fas fa-times text-xl"></i>
+        </button>
+      </div>
+      <div class="p-6 overflow-y-auto max-h-[60vh]" id="templates-list">
+        <p class="text-gray-500">Loading templates...</p>
+      </div>
+      <div class="p-4 border-t bg-gray-50">
+        <button onclick="closeTemplateManager()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
+          Close
+        </button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  renderTemplatesList();
+}
+
+function closeTemplateManager() {
+  const modal = document.getElementById('template-manager-modal');
+  if (modal) modal.remove();
+}
+
+function renderTemplatesList() {
+  const container = document.getElementById('templates-list');
+  if (!container) return;
+  
+  if (rubricTemplates.length === 0) {
+    container.innerHTML = `
+      <div class="text-center py-8 text-gray-500">
+        <i class="fas fa-file-alt text-4xl mb-3"></i>
+        <p>No templates saved yet.</p>
+        <p class="text-sm mt-2">Create a template by writing a rubric and clicking "Save as Template".</p>
+      </div>
+    `;
+    return;
+  }
+  
+  container.innerHTML = rubricTemplates.map(t => `
+    <div class="border rounded-lg p-4 mb-3 ${t.is_default ? 'border-purple-300 bg-purple-50' : 'border-gray-200'}">
+      <div class="flex justify-between items-start mb-2">
+        <div>
+          <h4 class="font-semibold text-gray-800">${t.name}</h4>
+          ${t.is_default ? '<span class="text-xs bg-purple-200 text-purple-800 px-2 py-0.5 rounded">Default</span>' : ''}
+        </div>
+        <div class="flex gap-2">
+          ${!t.is_default ? `<button onclick="setDefaultTemplate(${t.id})" class="text-xs px-2 py-1 bg-purple-100 text-purple-700 rounded hover:bg-purple-200">Set Default</button>` : ''}
+          <button onclick="deleteTemplate(${t.id})" class="text-xs px-2 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200">
+            <i class="fas fa-trash"></i>
+          </button>
+        </div>
+      </div>
+      <pre class="text-sm text-gray-600 bg-gray-100 p-2 rounded overflow-x-auto whitespace-pre-wrap">${t.prompt_text.substring(0, 200)}${t.prompt_text.length > 200 ? '...' : ''}</pre>
+    </div>
+  `).join('');
+}
+
+async function setDefaultTemplate(id) {
+  try {
+    const template = rubricTemplates.find(t => t.id == id);
+    if (!template) return;
+    
+    await axios.put(`${API_BASE}/assignments/rubric-templates/${id}`, {
+      name: template.name,
+      prompt_text: template.prompt_text,
+      is_default: true
+    }, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    await loadRubricTemplates();
+    renderTemplatesList();
+  } catch (error) {
+    console.error('Set default error:', error);
+    alert('Failed to set default template');
+  }
+}
+
+async function deleteTemplate(id) {
+  if (!confirm('Are you sure you want to delete this template?')) return;
+  
+  try {
+    await axios.delete(`${API_BASE}/assignments/rubric-templates/${id}`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    await loadRubricTemplates();
+    renderTemplatesList();
+  } catch (error) {
+    console.error('Delete template error:', error);
+    alert('Failed to delete template');
+  }
+}
+
+// ==================== Q&A ====================
+
+let qaQuestions = [];
+let qaFilters = { cohort_id: '', status: '' };
+
+async function loadQA() {
+  try {
+    let url = `${API_BASE}/qa/admin/questions`;
+    const params = new URLSearchParams();
+    if (qaFilters.cohort_id) params.append('cohort_id', qaFilters.cohort_id);
+    if (qaFilters.status) params.append('status', qaFilters.status);
+    if (params.toString()) url += `?${params.toString()}`;
+    
+    const response = await axios.get(url, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      qaQuestions = response.data.data.questions;
+      renderQA(qaQuestions);
+    }
+  } catch (error) {
+    console.error('Load Q&A error:', error);
+    alert('Failed to load questions');
+  }
+}
+
+async function renderQA(questions) {
+  const cohortsResponse = await axios.get(`${API_BASE}/admin/cohorts`, {
+    headers: { Authorization: `Bearer ${authToken}` }
+  });
+  const cohorts = cohortsResponse.data.data.cohorts || [];
+  
+  let html = `
+    <div class="bg-white rounded-lg shadow p-6">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold">Student Questions</h2>
+        <div class="flex gap-3">
+          <select id="qa-cohort-filter" onchange="filterQA()" class="px-3 py-2 border rounded-lg">
+            <option value="">All Cohorts</option>
+            ${cohorts.map(c => `<option value="${c.id}" ${qaFilters.cohort_id == c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
+          </select>
+          <select id="qa-status-filter" onchange="filterQA()" class="px-3 py-2 border rounded-lg">
+            <option value="">All Status</option>
+            <option value="open" ${qaFilters.status === 'open' ? 'selected' : ''}>Open</option>
+            <option value="resolved" ${qaFilters.status === 'resolved' ? 'selected' : ''}>Resolved</option>
+          </select>
+        </div>
+      </div>
+      
+      ${questions.length === 0 ? `
+        <div class="text-center py-8 text-gray-500">
+          <i class="fas fa-inbox text-4xl mb-3"></i>
+          <p>No questions found</p>
+        </div>
+      ` : `
+        <div class="space-y-3">
+          ${questions.map(q => `
+            <div class="border rounded-lg p-4 hover:bg-gray-50 cursor-pointer" onclick="showQuestionDetails(${q.id})">
+              <div class="flex justify-between items-start">
+                <div class="flex-1">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="font-semibold text-gray-800">${escapeHtml(q.title)}</span>
+                    <span class="text-xs px-2 py-1 rounded ${q.status === 'open' ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'}">
+                      ${q.status.toUpperCase()}
+                    </span>
+                    ${q.reply_count > 0 ? `<span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">${q.reply_count} replies</span>` : ''}
+                  </div>
+                  <p class="text-sm text-gray-600">${escapeHtml(q.content.substring(0, 150))}${q.content.length > 150 ? '...' : ''}</p>
+                  <div class="mt-2 text-xs text-gray-500">
+                    <span><i class="fas fa-user mr-1"></i>${escapeHtml(q.student_name || 'Unknown')}</span>
+                    ${q.cohort_name ? `<span class="ml-3"><i class="fas fa-users mr-1"></i>${escapeHtml(q.cohort_name)}</span>` : ''}
+                    ${q.lesson_title ? `<span class="ml-3"><i class="fas fa-book mr-1"></i>${escapeHtml(q.lesson_title)}</span>` : ''}
+                    <span class="ml-3"><i class="fas fa-clock mr-1"></i>${new Date(q.created_at).toLocaleDateString()}</span>
+                  </div>
+                </div>
+                <div class="ml-4">
+                  <i class="fas fa-chevron-right text-gray-400"></i>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `}
+    </div>
+  `;
+  
+  document.getElementById('qa-panel').innerHTML = html;
+}
+
+function filterQA() {
+  qaFilters.cohort_id = document.getElementById('qa-cohort-filter').value;
+  qaFilters.status = document.getElementById('qa-status-filter').value;
+  loadQA();
+}
+
+async function showQuestionDetails(id) {
+  const question = qaQuestions.find(q => q.id === id);
+  if (!question) return;
+  
+  const modal = document.getElementById('question-modal');
+  const title = document.getElementById('question-modal-title');
+  const details = document.getElementById('question-details');
+  
+  title.textContent = question.title;
+  
+  details.innerHTML = `
+    <div class="space-y-4">
+      <div class="flex items-center gap-2 mb-4">
+        <span class="text-xs px-2 py-1 rounded ${question.status === 'open' ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'}">
+          ${question.status.toUpperCase()}
+        </span>
+        <span class="text-sm text-gray-500">
+          Posted by ${escapeHtml(question.student_name || 'Unknown')} on ${new Date(question.created_at).toLocaleString()}
+        </span>
+      </div>
+      
+      <div class="bg-gray-50 rounded-lg p-4">
+        <p class="text-gray-800 whitespace-pre-wrap">${escapeHtml(question.content)}</p>
+      </div>
+      
+      ${question.lesson_title ? `<p class="text-sm text-gray-500"><i class="fas fa-book mr-1"></i>Related to: ${escapeHtml(question.lesson_title)}</p>` : ''}
+      
+      <div class="border-t pt-4">
+        <h3 class="font-semibold mb-3">Replies (${question.replies?.length || 0})</h3>
+        <div class="space-y-3" id="question-replies">
+          ${(question.replies || []).map(r => `
+            <div class="bg-${r.author_role === 'professor' ? 'indigo' : 'gray'}-50 rounded-lg p-3">
+              <div class="flex justify-between items-start mb-2">
+                <span class="font-medium text-sm ${r.author_role === 'professor' ? 'text-indigo-700' : 'text-gray-700'}">
+                  ${escapeHtml(r.author_name)}
+                  ${r.author_role === 'professor' ? '<i class="fas fa-chalkboard-teacher ml-1"></i>' : ''}
+                </span>
+                <span class="text-xs text-gray-500">${new Date(r.created_at).toLocaleString()}</span>
+              </div>
+              <p class="text-sm text-gray-800 whitespace-pre-wrap">${escapeHtml(r.content)}</p>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      
+      <div class="border-t pt-4">
+        <h3 class="font-semibold mb-3">Add Reply</h3>
+        <textarea id="reply-content" rows="3" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="Type your reply..."></textarea>
+        <div class="flex gap-3 mt-3">
+          <button onclick="replyToQuestion(${id})" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">
+            <i class="fas fa-reply mr-2"></i>Send Reply
+          </button>
+          ${question.status === 'open' ? `
+            <button onclick="resolveQuestion(${id})" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+              <i class="fas fa-check mr-2"></i>Mark as Resolved
+            </button>
+          ` : ''}
+          <button onclick="closeModal('question-modal')" class="px-4 py-2 border rounded-lg hover:bg-gray-50">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  modal.classList.add('active');
+}
+
+async function replyToQuestion(id) {
+  const content = document.getElementById('reply-content').value.trim();
+  if (!content) {
+    alert('Please enter a reply');
+    return;
+  }
+  
+  try {
+    const response = await axios.post(`${API_BASE}/qa/admin/questions/${id}/replies`, 
+      { content },
+      { headers: { Authorization: `Bearer ${authToken}` }}
+    );
+    
+    if (response.data.success) {
+      closeModal('question-modal');
+      loadQA();
+      alert('Reply sent successfully!');
+    }
+  } catch (error) {
+    console.error('Reply error:', error);
+    alert('Failed to send reply');
+  }
+}
+
+async function resolveQuestion(id) {
+  if (!confirm('Mark this question as resolved?')) return;
+  
+  try {
+    const response = await axios.put(`${API_BASE}/qa/admin/questions/${id}/resolve`, {}, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      closeModal('question-modal');
+      loadQA();
+      alert('Question marked as resolved!');
+    }
+  } catch (error) {
+    console.error('Resolve error:', error);
+    alert('Failed to resolve question');
+  }
+}
+
+function escapeHtml(text) {
+  if (!text) return '';
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// ==================== ANNOUNCEMENTS ====================
+
+let announcementsList = [];
+
+async function loadAnnouncements() {
+  try {
+    const response = await axios.get(`${API_BASE}/qa/admin/announcements`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      announcementsList = response.data.data.announcements;
+      renderAnnouncements(announcementsList);
+    }
+  } catch (error) {
+    console.error('Load announcements error:', error);
+    alert('Failed to load announcements');
+  }
+}
+
+function renderAnnouncements(announcements) {
+  let html = `
+    <div class="bg-white rounded-lg shadow p-6">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold">Announcements</h2>
+        <button onclick="openAnnouncementModal()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">
+          <i class="fas fa-plus mr-2"></i>New Announcement
+        </button>
+      </div>
+      
+      ${announcements.length === 0 ? `
+        <div class="text-center py-8 text-gray-500">
+          <i class="fas fa-bullhorn text-4xl mb-3"></i>
+          <p>No announcements yet</p>
+        </div>
+      ` : `
+        <div class="space-y-3">
+          ${announcements.map(a => `
+            <div class="border rounded-lg p-4 hover:bg-gray-50">
+              <div class="flex justify-between items-start">
+                <div class="flex-1">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="font-semibold text-gray-800">${escapeHtml(a.title)}</span>
+                    ${a.is_global ? '<span class="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded">Global</span>' : ''}
+                    ${a.cohort_name ? `<span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">${escapeHtml(a.cohort_name)}</span>` : ''}
+                  </div>
+                  <p class="text-sm text-gray-600">${escapeHtml(a.content.substring(0, 200))}${a.content.length > 200 ? '...' : ''}</p>
+                  <div class="mt-2 text-xs text-gray-500">
+                    <span><i class="fas fa-user mr-1"></i>${escapeHtml(a.author_name || 'Unknown')}</span>
+                    <span class="ml-3"><i class="fas fa-clock mr-1"></i>${new Date(a.created_at).toLocaleDateString()}</span>
+                    <span class="ml-3"><i class="fas fa-eye mr-1"></i>${a.read_count || 0} reads</span>
+                  </div>
+                </div>
+                <div class="flex gap-2 ml-4">
+                  <button onclick='openAnnouncementModal(${JSON.stringify(a).replace(/'/g, "&#39;")})' class="text-blue-600 hover:text-blue-800" title="Edit">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button onclick="deleteAnnouncement(${a.id})" class="text-red-600 hover:text-red-800" title="Delete">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `}
+    </div>
+  `;
+  
+  document.getElementById('announcements-panel').innerHTML = html;
+}
+
+async function openAnnouncementModal(announcement = null) {
+  const cohortsResponse = await axios.get(`${API_BASE}/admin/cohorts`, {
+    headers: { Authorization: `Bearer ${authToken}` }
+  });
+  const cohorts = cohortsResponse.data.data.cohorts || [];
+  
+  const modal = document.getElementById('announcement-modal');
+  const title = document.getElementById('announcement-modal-title');
+  const form = document.getElementById('announcement-form');
+  
+  title.textContent = announcement ? 'Edit Announcement' : 'New Announcement';
+  
+  form.innerHTML = `
+    <div class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium mb-1">Title *</label>
+        <input type="text" id="announcement-title" value="${announcement?.title || ''}" required
+               class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
+      </div>
+      
+      <div>
+        <label class="block text-sm font-medium mb-1">Content *</label>
+        <textarea id="announcement-content" rows="5" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">${announcement?.content || ''}</textarea>
+      </div>
+      
+      <div class="flex items-center mb-4">
+        <input type="checkbox" id="announcement-global" ${announcement?.is_global ? 'checked' : ''} 
+               onchange="toggleCohortSelect()" class="mr-2">
+        <label for="announcement-global" class="text-sm font-medium">Global Announcement (visible to all students)</label>
+      </div>
+      
+      <div id="cohort-select-container" class="${announcement?.is_global ? 'hidden' : ''}">
+        <label class="block text-sm font-medium mb-1">Target Cohort</label>
+        <select id="announcement-cohort" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
+          <option value="">Select Cohort</option>
+          ${cohorts.map(c => `<option value="${c.id}" ${announcement?.cohort_id === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
+        </select>
+      </div>
+      
+      <div class="flex gap-3 pt-4">
+        <button type="submit" class="flex-1 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">
+          <i class="fas fa-save mr-2"></i>Save Announcement
+        </button>
+        <button type="button" onclick="closeModal('announcement-modal')" class="px-4 py-2 border rounded-lg hover:bg-gray-50">
+          Cancel
+        </button>
+      </div>
+    </div>
+  `;
+  
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    saveAnnouncement(announcement?.id);
+  };
+  
+  modal.classList.add('active');
+}
+
+function toggleCohortSelect() {
+  const isGlobal = document.getElementById('announcement-global').checked;
+  const container = document.getElementById('cohort-select-container');
+  if (isGlobal) {
+    container.classList.add('hidden');
+  } else {
+    container.classList.remove('hidden');
+  }
+}
+
+async function saveAnnouncement(id = null) {
+  const title = document.getElementById('announcement-title').value.trim();
+  const content = document.getElementById('announcement-content').value.trim();
+  const isGlobal = document.getElementById('announcement-global').checked;
+  const cohortId = document.getElementById('announcement-cohort').value;
+  
+  if (!title || !content) {
+    alert('Title and content are required');
+    return;
+  }
+  
+  if (!isGlobal && !cohortId) {
+    alert('Please select a cohort or make the announcement global');
+    return;
+  }
+  
+  const data = {
+    title,
+    content,
+    is_global: isGlobal,
+    cohort_id: isGlobal ? null : parseInt(cohortId)
+  };
+  
+  try {
+    const method = id ? 'put' : 'post';
+    const url = id ? `${API_BASE}/qa/admin/announcements/${id}` : `${API_BASE}/qa/admin/announcements`;
+    
+    const response = await axios[method](url, data, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      closeModal('announcement-modal');
+      loadAnnouncements();
+      alert('Announcement saved successfully!');
+    }
+  } catch (error) {
+    console.error('Save announcement error:', error);
+    alert('Failed to save announcement');
+  }
+}
+
+async function deleteAnnouncement(id) {
+  if (!confirm('Are you sure you want to delete this announcement?')) return;
+  
+  try {
+    const response = await axios.delete(`${API_BASE}/qa/admin/announcements/${id}`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      loadAnnouncements();
+      alert('Announcement deleted successfully!');
+    }
+  } catch (error) {
+    console.error('Delete announcement error:', error);
+    alert('Failed to delete announcement');
+  }
+}
+
+// ==================== MATERIALS ====================
+
+async function loadMaterials() {
+  try {
+    const response = await axios.get(`${API_BASE}/admin/files/all`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      renderMaterials(response.data.data.files);
+    }
+  } catch (error) {
+    console.error('Load materials error:', error);
+    alert('Failed to load materials');
+  }
+}
+
+function renderMaterials(materials) {
+  const grouped = materials.reduce((acc, mat) => {
+    const lessonKey = mat.lesson_title ? `Lesson ${mat.lesson_number}: ${mat.lesson_title}` : 'General Materials';
+    if (!acc[lessonKey]) acc[lessonKey] = [];
+    acc[lessonKey].push(mat);
+    return acc;
+  }, {});
+  
+  let html = `
+    <div class="bg-white rounded-lg shadow p-6">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold">Lesson Materials & Downloads</h2>
+      </div>
+      
+      <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+        <div class="flex items-start">
+          <i class="fas fa-info-circle text-blue-500 mt-1 mr-3"></i>
+          <div>
+            <p class="text-blue-800 font-medium">Download Control</p>
+            <p class="text-blue-700 text-sm">Toggle the "Enable Download" switch to control when students can access each file. 
+            Use this to release sample answers after students have had enough time to work on exercises.</p>
+          </div>
+        </div>
+      </div>
+  `;
+  
+  if (Object.keys(grouped).length === 0) {
+    html += `
+      <div class="text-center py-8 text-gray-500">
+        <i class="fas fa-folder-open text-4xl mb-4"></i>
+        <p>No materials uploaded yet.</p>
+      </div>
+    `;
+  } else {
+    Object.keys(grouped).sort().forEach(lessonKey => {
+      html += `
+        <div class="mb-6">
+          <h3 class="text-lg font-bold text-gray-700 mb-3 flex items-center">
+            <i class="fas fa-book text-indigo-500 mr-2"></i>${lessonKey}
+          </h3>
+          <div class="space-y-3">
+      `;
+      
+      grouped[lessonKey].forEach(mat => {
+        const fileIcon = getFileIcon(mat.file_type);
+        const fileSize = formatFileSize(mat.file_size);
+        const uploadDate = new Date(mat.uploaded_at).toLocaleDateString();
+        
+        html += `
+          <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg border">
+            <div class="flex items-center">
+              <i class="${fileIcon} text-2xl text-gray-500 mr-4"></i>
+              <div>
+                <p class="font-medium text-gray-800">${mat.file_name}</p>
+                <p class="text-sm text-gray-500">${fileSize} • Uploaded ${uploadDate}</p>
+              </div>
+            </div>
+            <div class="flex items-center space-x-4">
+              <label class="flex items-center cursor-pointer">
+                <span class="mr-3 text-sm font-medium ${mat.is_downloadable ? 'text-green-600' : 'text-gray-500'}">
+                  ${mat.is_downloadable ? 'Download Enabled' : 'Download Disabled'}
+                </span>
+                <div class="relative">
+                  <input type="checkbox" class="sr-only" ${mat.is_downloadable ? 'checked' : ''} 
+                         onchange="toggleMaterialDownload(${mat.id}, this.checked)">
+                  <div class="w-11 h-6 bg-gray-200 rounded-full peer-focus:ring-4 peer-focus:ring-indigo-300 
+                              ${mat.is_downloadable ? 'bg-green-500' : 'bg-gray-300'}"></div>
+                  <div class="absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition 
+                              ${mat.is_downloadable ? 'translate-x-5' : ''}"></div>
+                </div>
+              </label>
+              <button onclick="deleteMaterial(${mat.id})" class="text-red-500 hover:text-red-700 p-2" title="Delete">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      });
+      
+      html += `
+          </div>
+        </div>
+      `;
+    });
+  }
+  
+  html += `</div>`;
+  
+  document.getElementById('materials-panel').innerHTML = html;
+}
+
+function getFileIcon(fileType) {
+  if (!fileType) return 'fas fa-file';
+  if (fileType.includes('spreadsheet') || fileType.includes('excel')) return 'fas fa-file-excel text-green-600';
+  if (fileType.includes('pdf')) return 'fas fa-file-pdf text-red-500';
+  if (fileType.includes('word') || fileType.includes('document')) return 'fas fa-file-word text-blue-600';
+  if (fileType.includes('powerpoint') || fileType.includes('presentation')) return 'fas fa-file-powerpoint text-orange-500';
+  if (fileType.includes('image')) return 'fas fa-file-image text-purple-500';
+  return 'fas fa-file';
+}
+
+function formatFileSize(bytes) {
+  if (!bytes) return '0 B';
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+}
+
+async function toggleMaterialDownload(id, enabled) {
+  try {
+    const response = await axios.put(`${API_BASE}/admin/files/${id}`, {
+      is_downloadable: enabled
+    }, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      loadMaterials();
+    }
+  } catch (error) {
+    console.error('Toggle download error:', error);
+    alert('Failed to update download status');
+    loadMaterials();
+  }
+}
+
+async function deleteMaterial(id) {
+  if (!confirm('Are you sure you want to delete this material?')) return;
+  
+  try {
+    const response = await axios.delete(`${API_BASE}/admin/files/${id}`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    
+    if (response.data.success) {
+      loadMaterials();
+      alert('Material deleted successfully!');
+    }
+  } catch (error) {
+    console.error('Delete material error:', error);
+    alert('Failed to delete material');
+  }
+}
 
