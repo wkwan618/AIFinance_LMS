@@ -918,30 +918,26 @@ files.post("/upload", async (c) => {
     if (!file) {
       return c.json({ success: false, error: "No file provided" }, 400);
     }
-    const timestamp = Date.now();
-    const randomStr = Math.random().toString(36).substring(7);
-    const ext = file.name.split(".").pop();
-    const r2Key = `lessons/${lessonId || "general"}/${timestamp}-${randomStr}.${ext}`;
+    const fileBuffer = Buffer.from(await file.arrayBuffer());
     const result = await execute(`
-      INSERT INTO lesson_materials (lesson_id, file_name, file_type, file_size, r2_key, is_downloadable)
+      INSERT INTO lesson_materials (lesson_id, file_name, file_type, file_size, is_downloadable, file_data)
       VALUES ($1, $2, $3, $4, $5, $6)
     `, [
       lessonId ? parseInt(lessonId) : null,
       file.name,
       file.type,
-      file.size,
-      r2Key,
-      isDownloadable ? true : false
+      fileBuffer.length,
+      isDownloadable ? true : false,
+      fileBuffer
     ]);
     return c.json({
       success: true,
       data: {
         id: result.insertedId,
         file_name: file.name,
-        r2_key: r2Key,
-        file_size: file.size
+        file_size: fileBuffer.length
       },
-      message: "File metadata saved (R2 storage not available in this environment)"
+      message: "File uploaded successfully"
     });
   } catch (error) {
     console.error("Upload error:", error);
@@ -952,7 +948,7 @@ files.get("/lesson/:lessonId", async (c) => {
   try {
     const lessonId = parseInt(c.req.param("lessonId"));
     const result = await query(
-      "SELECT * FROM lesson_materials WHERE lesson_id = $1 ORDER BY uploaded_at DESC",
+      "SELECT id, lesson_id, file_name, file_type, file_size, r2_key, local_path, is_downloadable, uploaded_at FROM lesson_materials WHERE lesson_id = $1 ORDER BY uploaded_at DESC",
       [lessonId]
     );
     return c.json({
@@ -967,7 +963,7 @@ files.get("/lesson/:lessonId", async (c) => {
 files.get("/all", async (c) => {
   try {
     const result = await query(`
-      SELECT lm.*, l.title as lesson_title, l.lesson_number
+      SELECT lm.id, lm.lesson_id, lm.file_name, lm.file_type, lm.file_size, lm.r2_key, lm.local_path, lm.is_downloadable, lm.uploaded_at, l.title as lesson_title, l.lesson_number
       FROM lesson_materials lm
       LEFT JOIN lessons l ON lm.lesson_id = l.id
       ORDER BY lm.uploaded_at DESC
@@ -1033,7 +1029,7 @@ download.get("/download/:id", async (c) => {
   try {
     const id = parseInt(c.req.param("id"));
     const file = await queryOne(
-      "SELECT * FROM lesson_materials WHERE id = $1",
+      "SELECT id, file_name, file_type, file_size, is_downloadable, file_data FROM lesson_materials WHERE id = $1",
       [id]
     );
     if (!file) {
@@ -1042,25 +1038,17 @@ download.get("/download/:id", async (c) => {
     if (!file.is_downloadable) {
       return c.json({ success: false, error: "This file is not available for download yet" }, 403);
     }
-    if (file.local_path) {
-      const filePath = path.resolve(file.local_path);
-      if (fs.existsSync(filePath)) {
-        const fileBuffer = fs.readFileSync(filePath);
-        const ext = file.local_path ? path.extname(file.local_path) : "";
-        const fileName = file.file_name.includes(".") ? file.file_name : `${file.file_name}${ext || ".txt"}`;
-        return new Response(fileBuffer, {
-          headers: {
-            "Content-Type": file.file_type || "application/octet-stream",
-            "Content-Disposition": `attachment; filename="${fileName}"`,
-            "Content-Length": String(fileBuffer.length)
-          }
-        });
-      }
+    if (!file.file_data) {
+      return c.json({ success: false, error: "File data not available" }, 404);
     }
-    return c.json({
-      success: false,
-      error: "File not found on server"
-    }, 404);
+    const fileName = file.file_name || "download";
+    return new Response(file.file_data, {
+      headers: {
+        "Content-Type": file.file_type || "application/octet-stream",
+        "Content-Disposition": `attachment; filename="${fileName}"`,
+        "Content-Length": String(file.file_data.length)
+      }
+    });
   } catch (error) {
     console.error("Download error:", error);
     return c.json({ success: false, error: "Failed to download file" }, 500);
@@ -1070,16 +1058,22 @@ download.get("/view/:id", async (c) => {
   try {
     const id = parseInt(c.req.param("id"));
     const file = await queryOne(
-      "SELECT * FROM lesson_materials WHERE id = $1",
+      "SELECT id, file_name, file_type, file_data FROM lesson_materials WHERE id = $1",
       [id]
     );
     if (!file) {
       return c.json({ success: false, error: "File not found" }, 404);
     }
-    return c.json({
-      success: false,
-      error: "R2 storage not available in this environment"
-    }, 501);
+    if (!file.file_data) {
+      return c.json({ success: false, error: "File data not available" }, 404);
+    }
+    return new Response(file.file_data, {
+      headers: {
+        "Content-Type": file.file_type || "application/octet-stream",
+        "Content-Disposition": `inline; filename="${file.file_name || "file"}"`,
+        "Content-Length": String(file.file_data.length)
+      }
+    });
   } catch (error) {
     console.error("View error:", error);
     return c.json({ success: false, error: "Failed to view file" }, 500);

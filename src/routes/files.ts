@@ -20,21 +20,18 @@ files.post('/upload', async (c: AuthContext) => {
       return c.json<ApiResponse>({ success: false, error: 'No file provided' }, 400);
     }
     
-    const timestamp = Date.now();
-    const randomStr = Math.random().toString(36).substring(7);
-    const ext = file.name.split('.').pop();
-    const r2Key = `lessons/${lessonId || 'general'}/${timestamp}-${randomStr}.${ext}`;
+    const fileBuffer = Buffer.from(await file.arrayBuffer());
     
     const result = await execute(`
-      INSERT INTO lesson_materials (lesson_id, file_name, file_type, file_size, r2_key, is_downloadable)
+      INSERT INTO lesson_materials (lesson_id, file_name, file_type, file_size, is_downloadable, file_data)
       VALUES ($1, $2, $3, $4, $5, $6)
     `, [
       lessonId ? parseInt(lessonId) : null,
       file.name,
       file.type,
-      file.size,
-      r2Key,
-      isDownloadable ? true : false
+      fileBuffer.length,
+      isDownloadable ? true : false,
+      fileBuffer
     ]);
     
     return c.json<ApiResponse>({
@@ -42,10 +39,9 @@ files.post('/upload', async (c: AuthContext) => {
       data: {
         id: result.insertedId,
         file_name: file.name,
-        r2_key: r2Key,
-        file_size: file.size
+        file_size: fileBuffer.length
       },
-      message: 'File metadata saved (R2 storage not available in this environment)'
+      message: 'File uploaded successfully'
     });
   } catch (error) {
     console.error('Upload error:', error);
@@ -58,7 +54,7 @@ files.get('/lesson/:lessonId', async (c: AuthContext) => {
     const lessonId = parseInt(c.req.param('lessonId'));
     
     const result = await query(
-      'SELECT * FROM lesson_materials WHERE lesson_id = $1 ORDER BY uploaded_at DESC',
+      'SELECT id, lesson_id, file_name, file_type, file_size, r2_key, local_path, is_downloadable, uploaded_at FROM lesson_materials WHERE lesson_id = $1 ORDER BY uploaded_at DESC',
       [lessonId]
     );
     
@@ -75,7 +71,7 @@ files.get('/lesson/:lessonId', async (c: AuthContext) => {
 files.get('/all', async (c: AuthContext) => {
   try {
     const result = await query(`
-      SELECT lm.*, l.title as lesson_title, l.lesson_number
+      SELECT lm.id, lm.lesson_id, lm.file_name, lm.file_type, lm.file_size, lm.r2_key, lm.local_path, lm.is_downloadable, lm.uploaded_at, l.title as lesson_title, l.lesson_number
       FROM lesson_materials lm
       LEFT JOIN lessons l ON lm.lesson_id = l.id
       ORDER BY lm.uploaded_at DESC
