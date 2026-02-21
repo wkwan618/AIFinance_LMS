@@ -1,0 +1,657 @@
+<!-- Lesson 10: Convertible Bonds & Credit Stripping via Asset Swaps -->
+
+<div class="lesson-container" data-lesson-id="10" data-total-slides="9">
+
+  <!-- Slide 1: Cover -->
+  <div class="lesson-slide" data-slide="1">
+    <div class="slide-content cover-slide">
+      <h1 class="cover-title">Lesson 10</h1>
+      <h2 class="cover-subtitle">Convertible Bonds &amp; Credit Stripping via Asset Swaps</h2>
+      <p class="cover-tagline">Understanding how to decompose hybrid securities into their credit and equity components using asset swap mechanics.</p>
+      <div class="cover-institution">
+        <p class="institution-name">CityU MBA</p>
+        <p class="department">Supplementary Material</p>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; max-width: 600px; margin-left: auto; margin-right: auto;">
+        <div style="padding: 1rem; background: rgba(16, 185, 129, 0.1); border-radius: 8px; border-left: 4px solid #10b981; text-align: center;">
+          <i class="fas fa-cubes" style="color: #10b981; font-size: 1.25rem; margin-bottom: 0.5rem; display: block;"></i>
+          <p style="margin: 0; font-size: 0.9rem; color: #047857; font-weight: 600;">Structured Products</p>
+        </div>
+        <div style="padding: 1rem; background: rgba(102, 126, 234, 0.1); border-radius: 8px; border-left: 4px solid #667eea; text-align: center;">
+          <i class="fas fa-project-diagram" style="color: #667eea; font-size: 1.25rem; margin-bottom: 0.5rem; display: block;"></i>
+          <p style="margin: 0; font-size: 0.9rem; color: #4338ca; font-weight: 600;">Credit Decomposition</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 2: Module Overview: Learning Objectives -->
+  <div class="lesson-slide" data-slide="2">
+    <div class="slide-header">
+      <h3 class="slide-title">Module Overview: Learning Objectives</h3>
+      <p class="slide-module">Lesson 10: Convertible Bonds &amp; Credit Stripping via Asset Swaps</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: flex; flex-direction: column; gap: 0.85rem;">
+        <div style="display: flex; align-items: flex-start; gap: 1rem; padding: 1rem 1.25rem; background: #eff6ff; border-radius: 10px; border-left: 4px solid #3b82f6;">
+          <div style="width: 40px; height: 40px; min-width: 40px; background: #3b82f6; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+            <span style="color: white; font-weight: 800; font-size: 1rem;">1</span>
+          </div>
+          <div>
+            <h5 style="margin: 0 0 0.25rem 0; color: #1d4ed8; font-size: 0.95rem;">Understand CB Structure</h5>
+            <p style="margin: 0; font-size: 0.85rem; color: #555;">Learn how convertible bonds combine bond and equity option features into a single hybrid security.</p>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: flex-start; gap: 1rem; padding: 1rem 1.25rem; background: #ecfdf5; border-radius: 10px; border-left: 4px solid #10b981;">
+          <div style="width: 40px; height: 40px; min-width: 40px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+            <span style="color: white; font-weight: 800; font-size: 1rem;">2</span>
+          </div>
+          <div>
+            <h5 style="margin: 0 0 0.25rem 0; color: #047857; font-size: 0.95rem;">Master CB Pricing</h5>
+            <p style="margin: 0; font-size: 0.85rem; color: #555;">CB = Bond Floor + Conversion Option Value framework for valuation.</p>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: flex-start; gap: 1rem; padding: 1rem 1.25rem; background: #f5f3ff; border-radius: 10px; border-left: 4px solid #8b5cf6;">
+          <div style="width: 40px; height: 40px; min-width: 40px; background: #8b5cf6; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+            <span style="color: white; font-weight: 800; font-size: 1rem;">3</span>
+          </div>
+          <div>
+            <h5 style="margin: 0 0 0.25rem 0; color: #6d28d9; font-size: 0.95rem;">Asset Swap Mechanics</h5>
+            <p style="margin: 0; font-size: 0.85rem; color: #555;">Learn how asset swaps separate credit risk from interest rate risk in fixed-income instruments.</p>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: flex-start; gap: 1rem; padding: 1rem 1.25rem; background: #fef3c7; border-radius: 10px; border-left: 4px solid #f59e0b;">
+          <div style="width: 40px; height: 40px; min-width: 40px; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+            <span style="color: white; font-weight: 800; font-size: 1rem;">4</span>
+          </div>
+          <div>
+            <h5 style="margin: 0 0 0.25rem 0; color: #b45309; font-size: 0.95rem;">Credit Decomposition</h5>
+            <p style="margin: 0; font-size: 0.85rem; color: #555;">CB + Asset Swap = Pure Equity Option, isolating credit from equity components.</p>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: flex-start; gap: 1rem; padding: 1rem 1.25rem; background: #fef2f2; border-radius: 10px; border-left: 4px solid #ef4444;">
+          <div style="width: 40px; height: 40px; min-width: 40px; background: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+            <span style="color: white; font-weight: 800; font-size: 1rem;">5</span>
+          </div>
+          <div>
+            <h5 style="margin: 0 0 0.25rem 0; color: #dc2626; font-size: 0.95rem;">Apply Pricing Formulas</h5>
+            <p style="margin: 0; font-size: 0.85rem; color: #555;">Master detailed pricing calculations with real numerical examples and step-by-step decomposition.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 3: Convertible Bond Anatomy & Pricing Framework -->
+  <div class="lesson-slide" data-slide="3">
+    <div class="slide-header">
+      <h3 class="slide-title">Convertible Bond Anatomy &amp; Pricing Framework</h3>
+      <p class="slide-module">Lesson 10: Convertible Bonds &amp; Credit Stripping via Asset Swaps</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+        <div style="padding: 1.25rem; background: #eff6ff; border-radius: 12px; border-top: 4px solid #3b82f6;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #1d4ed8; font-size: 0.95rem;"><i class="fas fa-puzzle-piece" style="margin-right: 0.5rem;"></i>CB Structure</h4>
+          <div style="text-align: center; margin-bottom: 0.75rem;">
+            <svg viewBox="0 0 360 60" style="width: 100%; max-width: 360px;">
+              <defs>
+                <linearGradient id="bondGrad10" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#3b82f6"/>
+                  <stop offset="100%" stop-color="#2563eb"/>
+                </linearGradient>
+                <linearGradient id="optGrad10" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#10b981"/>
+                  <stop offset="100%" stop-color="#059669"/>
+                </linearGradient>
+              </defs>
+              <rect x="5" y="10" width="130" height="40" rx="8" fill="url(#bondGrad10)"/>
+              <text x="70" y="35" text-anchor="middle" font-size="12" font-weight="bold" fill="white">Bond</text>
+              <text x="155" y="36" text-anchor="middle" font-size="18" font-weight="bold" fill="#64748b">+</text>
+              <rect x="175" y="10" width="130" height="40" rx="8" fill="url(#optGrad10)"/>
+              <text x="240" y="35" text-anchor="middle" font-size="12" font-weight="bold" fill="white">Call Option</text>
+              <text x="325" y="36" text-anchor="middle" font-size="18" font-weight="bold" fill="#64748b">=</text>
+              <text x="350" y="36" text-anchor="middle" font-size="11" font-weight="bold" fill="#667eea">CB</text>
+            </svg>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.82rem; color: #555;">
+            <div style="padding: 0.4rem 0.6rem; background: white; border-radius: 6px;">
+              <i class="fas fa-money-bill-wave" style="color: #3b82f6; margin-right: 0.3rem;"></i><strong>Bond:</strong> Fixed income with coupon &amp; principal
+            </div>
+            <div style="padding: 0.4rem 0.6rem; background: white; border-radius: 6px;">
+              <i class="fas fa-chart-line" style="color: #10b981; margin-right: 0.3rem;"></i><strong>Option:</strong> Right to convert into shares
+            </div>
+          </div>
+          <div style="margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: #dbeafe; border-radius: 6px; font-size: 0.8rem; color: #1d4ed8;">
+            <strong>Conversion Ratio</strong> = shares per $1,000 par<br>
+            <strong>Conversion Price</strong> = Par Value / Conversion Ratio
+          </div>
+        </div>
+
+        <div style="padding: 1.25rem; background: #ecfdf5; border-radius: 12px; border-top: 4px solid #10b981;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #047857; font-size: 0.95rem;"><i class="fas fa-calculator" style="margin-right: 0.5rem;"></i>Pricing Framework</h4>
+          <div style="padding: 0.75rem; background: white; border-radius: 8px; border: 2px solid #10b981; text-align: center; margin-bottom: 0.75rem;">
+            <p style="margin: 0; font-size: 0.95rem; font-weight: 700; color: #047857;">CB = Bond Floor + Conversion Option Value</p>
+          </div>
+          <div style="padding: 0.6rem 0.75rem; background: #d1fae5; border-radius: 6px; margin-bottom: 0.5rem;">
+            <p style="margin: 0 0 0.3rem 0; font-size: 0.82rem; color: #047857; font-weight: 600;">Bond Floor Formula:</p>
+            <p style="margin: 0; font-family: 'Courier New', monospace; font-size: 0.8rem; color: #333;">
+              &Sigma; [C / (1+y)<sup>t</sup>] + Par / (1+y)<sup>T</sup>
+            </p>
+            <p style="margin: 0.25rem 0 0 0; font-size: 0.75rem; color: #64748b; font-style: italic;">where y = risk-free rate + credit spread</p>
+          </div>
+          <div style="padding: 0.6rem 0.75rem; background: #d1fae5; border-radius: 6px;">
+            <p style="margin: 0 0 0.3rem 0; font-size: 0.82rem; color: #047857; font-weight: 600;">Conversion Value:</p>
+            <p style="margin: 0; font-family: 'Courier New', monospace; font-size: 0.8rem; color: #333;">
+              Conversion Value = Stock Price &times; Conversion Ratio
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem;">
+        <div style="padding: 0.75rem; background: white; border-radius: 10px; border: 2px solid #8b5cf6; text-align: center;">
+          <div style="width: 32px; height: 32px; background: #8b5cf6; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.5rem auto;">
+            <i class="fas fa-arrow-up" style="color: white; font-size: 0.75rem;"></i>
+          </div>
+          <p style="margin: 0; font-size: 0.8rem; font-weight: 700; color: #6d28d9;">Conversion Premium</p>
+          <p style="margin: 0.2rem 0 0 0; font-size: 0.75rem; color: #555;">CB Price - Conversion Value</p>
+        </div>
+        <div style="padding: 0.75rem; background: white; border-radius: 10px; border: 2px solid #3b82f6; text-align: center;">
+          <div style="width: 32px; height: 32px; background: #3b82f6; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.5rem auto;">
+            <i class="fas fa-shield-alt" style="color: white; font-size: 0.75rem;"></i>
+          </div>
+          <p style="margin: 0; font-size: 0.8rem; font-weight: 700; color: #1d4ed8;">Investment Value</p>
+          <p style="margin: 0.2rem 0 0 0; font-size: 0.75rem; color: #555;">Bond Floor (downside protection)</p>
+        </div>
+        <div style="padding: 0.75rem; background: white; border-radius: 10px; border: 2px solid #10b981; text-align: center;">
+          <div style="width: 32px; height: 32px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.5rem auto;">
+            <i class="fas fa-gem" style="color: white; font-size: 0.75rem;"></i>
+          </div>
+          <p style="margin: 0; font-size: 0.8rem; font-weight: 700; color: #047857;">Option Value</p>
+          <p style="margin: 0.2rem 0 0 0; font-size: 0.75rem; color: #555;">CB Price - Bond Floor</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 4: What is an Asset Swap? & How to Price It -->
+  <div class="lesson-slide" data-slide="4">
+    <div class="slide-header">
+      <h3 class="slide-title">What is an Asset Swap? &amp; How to Price It</h3>
+      <p class="slide-module">Lesson 10: Convertible Bonds &amp; Credit Stripping via Asset Swaps</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+        <div style="padding: 1rem; background: #eff6ff; border-radius: 12px; border-left: 5px solid #3b82f6;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #1d4ed8; font-size: 0.9rem;"><i class="fas fa-exchange-alt" style="margin-right: 0.4rem;"></i>Definition</h4>
+          <p style="margin: 0 0 0.5rem 0; font-size: 0.82rem; color: #555; line-height: 1.6;">An <strong>asset swap</strong> combines a bond purchase with an interest rate swap (IRS). The investor buys a bond (fixed coupons) and enters a swap to pay fixed / receive floating (LIBOR + spread).</p>
+          <div style="padding: 0.5rem 0.75rem; background: #dbeafe; border-radius: 6px; font-size: 0.8rem; color: #1d4ed8;">
+            <i class="fas fa-bullseye" style="margin-right: 0.3rem;"></i><strong>Why?</strong> Separates credit risk from interest rate risk, isolating the credit spread.
+          </div>
+        </div>
+
+        <div style="padding: 1rem; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #333; font-size: 0.9rem;"><i class="fas fa-sitemap" style="color: #667eea; margin-right: 0.4rem;"></i>Structure</h4>
+          <svg viewBox="0 0 320 140" style="width: 100%; max-width: 320px; display: block; margin: 0 auto;">
+            <defs>
+              <linearGradient id="bondBox10" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#3b82f6"/>
+                <stop offset="100%" stop-color="#2563eb"/>
+              </linearGradient>
+              <linearGradient id="irsBox10" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#8b5cf6"/>
+                <stop offset="100%" stop-color="#7c3aed"/>
+              </linearGradient>
+              <linearGradient id="asBox10" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#10b981"/>
+                <stop offset="100%" stop-color="#059669"/>
+              </linearGradient>
+              <marker id="arr10a" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                <polygon points="0 0, 8 3, 0 6" fill="#64748b"/>
+              </marker>
+            </defs>
+            <rect x="5" y="10" width="90" height="35" rx="6" fill="url(#bondBox10)"/>
+            <text x="50" y="32" text-anchor="middle" font-size="10" font-weight="bold" fill="white">Bond</text>
+            <text x="115" y="32" text-anchor="middle" font-size="16" font-weight="bold" fill="#64748b">+</text>
+            <rect x="130" y="10" width="90" height="35" rx="6" fill="url(#irsBox10)"/>
+            <text x="175" y="32" text-anchor="middle" font-size="10" font-weight="bold" fill="white">IRS</text>
+            <text x="240" y="32" text-anchor="middle" font-size="16" font-weight="bold" fill="#64748b">=</text>
+            <rect x="255" y="10" width="60" height="35" rx="6" fill="url(#asBox10)"/>
+            <text x="285" y="27" text-anchor="middle" font-size="9" font-weight="bold" fill="white">Asset</text>
+            <text x="285" y="38" text-anchor="middle" font-size="9" font-weight="bold" fill="white">Swap</text>
+
+            <rect x="20" y="65" width="260" height="22" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1"/>
+            <text x="150" y="80" text-anchor="middle" font-size="8" fill="#047857">Receive: Bond Coupons (Fixed)</text>
+            <rect x="20" y="92" width="260" height="22" rx="4" fill="#fef2f2" stroke="#ef4444" stroke-width="1"/>
+            <text x="150" y="107" text-anchor="middle" font-size="8" fill="#dc2626">Pay: LIBOR + Spread (Floating)</text>
+            <rect x="50" y="120" width="200" height="18" rx="4" fill="#047857"/>
+            <text x="150" y="133" text-anchor="middle" font-size="8" font-weight="bold" fill="white">Net = Floating Rate + Credit Spread</text>
+          </svg>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #f5f3ff; border-radius: 12px; border-top: 4px solid #8b5cf6; margin-bottom: 0.75rem;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #6d28d9; font-size: 0.9rem;"><i class="fas fa-calculator" style="margin-right: 0.4rem;"></i>Pricing</h4>
+        <div style="text-align: center; padding: 0.5rem; background: white; border-radius: 8px; border: 2px solid #8b5cf6; margin-bottom: 0.75rem;">
+          <p style="margin: 0; font-size: 0.9rem; font-weight: 700; color: #6d28d9;">Asset Swap Value = Bond Price - IRS Value</p>
+          <p style="margin: 0.25rem 0 0 0; font-size: 0.8rem; color: #64748b;">IRS Value = PV(Fixed Leg) - PV(Floating Leg)</p>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-bottom: 0.75rem;">
+          <div style="padding: 0.5rem; background: #ede9fe; border-radius: 6px; text-align: center; font-size: 0.78rem;">
+            <strong style="color: #6d28d9;">Step 1</strong><br><span style="color: #555;">Bond Valuation</span>
+          </div>
+          <div style="padding: 0.5rem; background: #ede9fe; border-radius: 6px; text-align: center; font-size: 0.78rem;">
+            <strong style="color: #6d28d9;">Step 2</strong><br><span style="color: #555;">IRS Valuation</span>
+          </div>
+          <div style="padding: 0.5rem; background: #ede9fe; border-radius: 6px; text-align: center; font-size: 0.78rem;">
+            <strong style="color: #6d28d9;">Step 3</strong><br><span style="color: #555;">Calculate Spread</span>
+          </div>
+        </div>
+        <div style="padding: 0.6rem 0.75rem; background: white; border-radius: 6px; font-size: 0.8rem; color: #555; border-left: 3px solid #f59e0b;">
+          <strong style="color: #b45309;">Quick Example:</strong> Bond 3% coupon, 5yr, $1,000 par, trading at $980, credit spread 200bps &rarr; Asset swap spread &asymp; 200bps
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 5: Asset Swap with Embedded Call Option -->
+  <div class="lesson-slide" data-slide="5">
+    <div class="slide-header">
+      <h3 class="slide-title">Asset Swap with Embedded Call Option</h3>
+      <p class="slide-module">Lesson 10: Convertible Bonds &amp; Credit Stripping via Asset Swaps</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #92400e;">Key Concept:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> When an asset swap includes a callable bond, the <strong>credit buyer sells a call option</strong> to the bondholder, effectively lowering the cost of acquiring the credit exposure.</span>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+        <div style="padding: 1.25rem; background: #eff6ff; border-radius: 12px; border-top: 4px solid #3b82f6;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #1d4ed8; font-size: 0.9rem;"><i class="fas fa-question-circle" style="margin-right: 0.4rem;"></i>Why Embed a Call?</h4>
+          <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+            <div style="padding: 0.5rem 0.6rem; background: white; border-radius: 6px; font-size: 0.82rem; color: #555;">
+              <i class="fas fa-check" style="color: #3b82f6; margin-right: 0.3rem;"></i>Issuer retains right to call bond early
+            </div>
+            <div style="padding: 0.5rem 0.6rem; background: white; border-radius: 6px; font-size: 0.82rem; color: #555;">
+              <i class="fas fa-check" style="color: #3b82f6; margin-right: 0.3rem;"></i>Credit buyer compensated via wider spread
+            </div>
+            <div style="padding: 0.5rem 0.6rem; background: white; border-radius: 6px; font-size: 0.82rem; color: #555;">
+              <i class="fas fa-check" style="color: #3b82f6; margin-right: 0.3rem;"></i>Reduces upfront cost for credit exposure
+            </div>
+            <div style="padding: 0.5rem 0.6rem; background: white; border-radius: 6px; font-size: 0.82rem; color: #555;">
+              <i class="fas fa-check" style="color: #3b82f6; margin-right: 0.3rem;"></i>Call premium offsets credit premium
+            </div>
+          </div>
+        </div>
+
+        <div style="padding: 1.25rem; background: #ecfdf5; border-radius: 12px; border-top: 4px solid #10b981;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #047857; font-size: 0.9rem;"><i class="fas fa-stream" style="margin-right: 0.4rem;"></i>Cash Flow Structure</h4>
+          <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+            <div style="padding: 0.5rem 0.6rem; background: white; border-radius: 6px; font-size: 0.82rem; color: #555;">
+              <i class="fas fa-arrow-right" style="color: #10b981; margin-right: 0.3rem;"></i><strong>Receive:</strong> Bond coupons (fixed rate)
+            </div>
+            <div style="padding: 0.5rem 0.6rem; background: white; border-radius: 6px; font-size: 0.82rem; color: #555;">
+              <i class="fas fa-arrow-left" style="color: #ef4444; margin-right: 0.3rem;"></i><strong>Pay:</strong> LIBOR + Adjusted Spread
+            </div>
+            <div style="padding: 0.5rem 0.6rem; background: white; border-radius: 6px; font-size: 0.82rem; color: #555;">
+              <i class="fas fa-arrow-left" style="color: #ef4444; margin-right: 0.3rem;"></i><strong>Sell:</strong> Call option to bondholder
+            </div>
+            <div style="padding: 0.5rem 0.6rem; background: #d1fae5; border-radius: 6px; font-size: 0.82rem; color: #047857; font-weight: 600;">
+              <i class="fas fa-equals" style="margin-right: 0.3rem;"></i>Net: Lower cost credit exposure
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #f5f3ff; border-radius: 12px; border-left: 5px solid #8b5cf6;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #6d28d9; font-size: 0.9rem;"><i class="fas fa-coins" style="margin-right: 0.4rem;"></i>Pricing &amp; Economics</h4>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem;">
+          <div style="padding: 0.6rem; background: white; border-radius: 8px; text-align: center;">
+            <p style="margin: 0; font-size: 0.75rem; color: #64748b;">Standard AS Spread</p>
+            <p style="margin: 0.2rem 0 0 0; font-size: 1.1rem; font-weight: 700; color: #6d28d9;">+200bps</p>
+          </div>
+          <div style="padding: 0.6rem; background: white; border-radius: 8px; text-align: center;">
+            <p style="margin: 0; font-size: 0.75rem; color: #64748b;">Call Option Value</p>
+            <p style="margin: 0.2rem 0 0 0; font-size: 1.1rem; font-weight: 700; color: #ef4444;">-50bps</p>
+          </div>
+          <div style="padding: 0.6rem; background: #ede9fe; border-radius: 8px; text-align: center;">
+            <p style="margin: 0; font-size: 0.75rem; color: #64748b;">Adjusted Spread</p>
+            <p style="margin: 0.2rem 0 0 0; font-size: 1.1rem; font-weight: 700; color: #047857;">+150bps</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 6: Asset Swap Mechanics & Credit Stripping -->
+  <div class="lesson-slide" data-slide="6">
+    <div class="slide-header">
+      <h3 class="slide-title">Asset Swap Mechanics &amp; Credit Stripping</h3>
+      <p class="slide-module">Lesson 10: Convertible Bonds &amp; Credit Stripping via Asset Swaps</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1rem;">
+        <i class="fas fa-star" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #92400e;">Core Insight:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> By using an asset swap on the bond component of a CB, you can <strong>isolate the pure equity option</strong> and separate it from the credit component. This is the key decomposition technique.</span>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 1rem;">
+        <svg viewBox="0 0 760 200" style="width: 100%; max-width: 760px; margin: 0 auto; display: block;">
+          <defs>
+            <linearGradient id="cbBox10" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#667eea"/>
+              <stop offset="100%" stop-color="#4f46e5"/>
+            </linearGradient>
+            <linearGradient id="eqBox10" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#10b981"/>
+              <stop offset="100%" stop-color="#059669"/>
+            </linearGradient>
+            <linearGradient id="crBox10" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#ef4444"/>
+              <stop offset="100%" stop-color="#dc2626"/>
+            </linearGradient>
+            <marker id="arr10b" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" fill="#64748b"/>
+            </marker>
+          </defs>
+
+          <rect x="10" y="60" width="160" height="70" rx="12" fill="url(#cbBox10)"/>
+          <text x="90" y="88" text-anchor="middle" font-size="14" font-weight="bold" fill="white">Convertible</text>
+          <text x="90" y="108" text-anchor="middle" font-size="14" font-weight="bold" fill="white">Bond (CB)</text>
+
+          <line x1="175" y1="95" x2="260" y2="95" stroke="#64748b" stroke-width="2.5" marker-end="url(#arr10b)"/>
+
+          <rect x="265" y="50" width="180" height="90" rx="12" fill="#f8fafc" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6,3"/>
+          <text x="355" y="78" text-anchor="middle" font-size="11" font-weight="bold" fill="#b45309">Asset Swap</text>
+          <text x="355" y="95" text-anchor="middle" font-size="10" fill="#b45309">Strips Credit</text>
+          <text x="355" y="112" text-anchor="middle" font-size="10" fill="#b45309">Component</text>
+          <text x="355" y="130" text-anchor="middle" font-size="9" fill="#64748b" font-style="italic">Swap fixed for floating</text>
+
+          <line x1="450" y1="75" x2="530" y2="50" stroke="#64748b" stroke-width="2.5" marker-end="url(#arr10b)"/>
+          <line x1="450" y1="115" x2="530" y2="140" stroke="#64748b" stroke-width="2.5" marker-end="url(#arr10b)"/>
+
+          <rect x="535" y="20" width="210" height="55" rx="10" fill="url(#eqBox10)"/>
+          <text x="640" y="43" text-anchor="middle" font-size="12" font-weight="bold" fill="white">Pure Equity Option</text>
+          <text x="640" y="60" text-anchor="middle" font-size="10" fill="#d1fae5">Conversion feature isolated</text>
+
+          <rect x="535" y="115" width="210" height="55" rx="10" fill="url(#crBox10)"/>
+          <text x="640" y="138" text-anchor="middle" font-size="12" font-weight="bold" fill="white">Credit Component</text>
+          <text x="640" y="155" text-anchor="middle" font-size="10" fill="#fecaca">Credit spread exposure</text>
+
+          <rect x="200" y="175" width="350" height="22" rx="6" fill="#047857"/>
+          <text x="375" y="190" text-anchor="middle" font-size="10" font-weight="bold" fill="white">CB = Pure Equity Option + Credit Component</text>
+        </svg>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+        <div style="padding: 0.75rem; background: #ecfdf5; border-radius: 8px; border-left: 4px solid #10b981;">
+          <h5 style="margin: 0 0 0.3rem 0; color: #047857; font-size: 0.85rem;"><i class="fas fa-chart-line" style="margin-right: 0.3rem;"></i>Equity Option</h5>
+          <p style="margin: 0; font-size: 0.8rem; color: #555;">The right to convert into equity - pure upside exposure without credit risk. Priced using option models (Black-Scholes).</p>
+        </div>
+        <div style="padding: 0.75rem; background: #fef2f2; border-radius: 8px; border-left: 4px solid #ef4444;">
+          <h5 style="margin: 0 0 0.3rem 0; color: #dc2626; font-size: 0.85rem;"><i class="fas fa-exclamation-triangle" style="margin-right: 0.3rem;"></i>Credit Component</h5>
+          <p style="margin: 0; font-size: 0.8rem; color: #555;">The credit spread above risk-free rate - compensation for default risk. Measured via asset swap spread.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 7: Numerical Example: CB Decomposition Case Study -->
+  <div class="lesson-slide" data-slide="7">
+    <div class="slide-header">
+      <h3 class="slide-title">Numerical Example: CB Decomposition Case Study</h3>
+      <p class="slide-module">Lesson 10: Convertible Bonds &amp; Credit Stripping via Asset Swaps</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 0.75rem; background: #f0f4ff; border-radius: 8px; border-left: 4px solid #667eea; margin-bottom: 0.75rem;">
+        <p style="margin: 0; font-size: 0.85rem; color: #4338ca;"><i class="fas fa-info-circle" style="margin-right: 0.4rem;"></i><strong>Given:</strong> Par = $1,000 | Coupon = 4% | Maturity = 5yr | Risk-free = 3% | Credit Spread = 200bps | Stock = $45 | Conv. Ratio = 20 | CB Market Price = $1,050</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+        <div style="padding: 1rem; background: #eff6ff; border-radius: 12px; border-top: 4px solid #3b82f6;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #1d4ed8; font-size: 0.9rem;"><i class="fas fa-calculator" style="margin-right: 0.4rem;"></i>Step 1: Bond Floor</h4>
+          <div style="font-size: 0.8rem; color: #555; line-height: 1.7;">
+            <p style="margin: 0 0 0.3rem 0;"><strong>Discount rate (y):</strong> 3% + 2% = <span style="color: #1d4ed8; font-weight: 700;">5%</span></p>
+            <p style="margin: 0 0 0.3rem 0; font-family: 'Courier New', monospace; font-size: 0.78rem;">PV(coupons) = 40/1.05 + 40/1.05&sup2; + 40/1.05&sup3; + 40/1.05&#8308; + 40/1.05&#8309;</p>
+            <p style="margin: 0 0 0.3rem 0; font-family: 'Courier New', monospace; font-size: 0.78rem;">= 38.10 + 36.28 + 34.55 + 32.91 + 31.34 = <strong>$173.18</strong></p>
+            <p style="margin: 0 0 0.3rem 0; font-family: 'Courier New', monospace; font-size: 0.78rem;">PV(par) = 1000/1.05&#8309; = <strong>$783.53</strong></p>
+          </div>
+          <div style="padding: 0.5rem; background: #dbeafe; border-radius: 6px; text-align: center; margin-top: 0.5rem;">
+            <p style="margin: 0; font-size: 1rem; font-weight: 700; color: #1d4ed8;">Bond Floor = $956.71</p>
+          </div>
+        </div>
+
+        <div style="padding: 1rem; background: #ecfdf5; border-radius: 12px; border-top: 4px solid #10b981;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #047857; font-size: 0.9rem;"><i class="fas fa-chart-line" style="margin-right: 0.4rem;"></i>Step 2: Conversion Value</h4>
+          <div style="font-size: 0.8rem; color: #555; line-height: 1.7;">
+            <p style="margin: 0 0 0.3rem 0;"><strong>Conversion Price:</strong> $1,000 / 20 = <span style="color: #047857; font-weight: 700;">$50</span></p>
+            <p style="margin: 0 0 0.3rem 0;"><strong>Conversion Value:</strong> $45 &times; 20 = <span style="color: #047857; font-weight: 700;">$900</span></p>
+            <p style="margin: 0 0 0.3rem 0;"><strong>Conversion Premium:</strong> $1,050 - $900 = <span style="color: #047857; font-weight: 700;">$150 (16.7%)</span></p>
+          </div>
+          <div style="padding: 0.5rem; background: #d1fae5; border-radius: 6px; text-align: center; margin-top: 0.5rem;">
+            <p style="margin: 0; font-size: 1rem; font-weight: 700; color: #047857;">Option Value = $1,050 - $956.71 = $93.29</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #f5f3ff; border-radius: 12px; border-top: 4px solid #8b5cf6; margin-bottom: 0.75rem;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #6d28d9; font-size: 0.9rem;"><i class="fas fa-cut" style="margin-right: 0.4rem;"></i>Step 3: Credit Stripping via Asset Swap</h4>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <div style="font-size: 0.8rem; color: #555; line-height: 1.7;">
+            <p style="margin: 0 0 0.3rem 0;"><strong>Asset Swap Spread:</strong> <span style="color: #6d28d9; font-weight: 700;">200bps</span> (isolates credit)</p>
+            <p style="margin: 0 0 0.3rem 0;"><strong>Credit Component:</strong> Bond Floor - Risk-free Bond</p>
+            <p style="margin: 0; font-family: 'Courier New', monospace; font-size: 0.78rem;">= $956.71 - $1,000 &times; PV@3% = $956.71 - $1,000 &times; 0.8626</p>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+            <div style="padding: 0.5rem; background: #ede9fe; border-radius: 6px; text-align: center;">
+              <p style="margin: 0; font-size: 0.75rem; color: #64748b;">Credit Component</p>
+              <p style="margin: 0; font-size: 1rem; font-weight: 700; color: #ef4444;">$93.90</p>
+            </div>
+            <div style="padding: 0.5rem; background: #ede9fe; border-radius: 6px; text-align: center;">
+              <p style="margin: 0; font-size: 0.75rem; color: #64748b;">Pure Equity Option</p>
+              <p style="margin: 0; font-size: 1rem; font-weight: 700; color: #10b981;">$93.29</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 0.5rem 0.75rem; background: #047857; border-radius: 8px; text-align: center;">
+        <p style="margin: 0; color: white; font-size: 0.9rem; font-weight: 700;">CB ($1,050) = Bond Floor ($956.71) + Option Value ($93.29) | Credit Component ($93.90) stripped via Asset Swap</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 8: Hands-On Exercise: Step-by-Step CB Decomposition -->
+  <div class="lesson-slide" data-slide="8">
+    <div class="slide-header">
+      <h3 class="slide-title">Hands-On Exercise: Step-by-Step CB Decomposition</h3>
+      <p class="slide-module">Lesson 10: Convertible Bonds &amp; Credit Stripping via Asset Swaps</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 0.75rem 1rem; background: #eff6ff; border-radius: 10px; border: 2px solid #3b82f6; margin-bottom: 0.75rem;">
+        <h4 style="margin: 0 0 0.4rem 0; color: #1d4ed8; font-size: 0.9rem;"><i class="fas fa-database" style="margin-right: 0.4rem;"></i>Given Data</h4>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; font-size: 0.8rem;">
+          <div style="padding: 0.4rem; background: white; border-radius: 6px; text-align: center;">
+            <span style="color: #64748b;">Stock Price</span><br><strong style="color: #1d4ed8;">$50</strong>
+          </div>
+          <div style="padding: 0.4rem; background: white; border-radius: 6px; text-align: center;">
+            <span style="color: #64748b;">Conv. Ratio</span><br><strong style="color: #1d4ed8;">20</strong>
+          </div>
+          <div style="padding: 0.4rem; background: white; border-radius: 6px; text-align: center;">
+            <span style="color: #64748b;">Coupon</span><br><strong style="color: #1d4ed8;">3.5%</strong>
+          </div>
+          <div style="padding: 0.4rem; background: white; border-radius: 6px; text-align: center;">
+            <span style="color: #64748b;">Principal</span><br><strong style="color: #1d4ed8;">$1,000</strong>
+          </div>
+          <div style="padding: 0.4rem; background: white; border-radius: 6px; text-align: center;">
+            <span style="color: #64748b;">Maturity</span><br><strong style="color: #1d4ed8;">5 yr</strong>
+          </div>
+          <div style="padding: 0.4rem; background: white; border-radius: 6px; text-align: center;">
+            <span style="color: #64748b;">Risk-free</span><br><strong style="color: #1d4ed8;">2.5%</strong>
+          </div>
+          <div style="padding: 0.4rem; background: white; border-radius: 6px; text-align: center;">
+            <span style="color: #64748b;">Credit Spread</span><br><strong style="color: #1d4ed8;">150bps</strong>
+          </div>
+          <div style="padding: 0.4rem; background: white; border-radius: 6px; text-align: center;">
+            <span style="color: #64748b;">Volatility</span><br><strong style="color: #1d4ed8;">25%</strong>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.75rem;">
+        <div style="display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.6rem 0.75rem; background: #ecfdf5; border-radius: 8px;">
+          <div style="width: 28px; height: 28px; min-width: 28px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+            <span style="color: white; font-weight: 800; font-size: 0.8rem;">1</span>
+          </div>
+          <div style="flex: 1;">
+            <p style="margin: 0; font-size: 0.82rem; color: #047857; font-weight: 600;">Calculate Bond Floor</p>
+            <p style="margin: 0.2rem 0 0 0; font-size: 0.78rem; color: #555;">PV of coupons + principal at y = 2.5% + 1.5% = 4.0%</p>
+            <div style="margin-top: 0.3rem; padding: 0.3rem 0.6rem; background: white; border: 1px dashed #10b981; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 0.78rem; color: #999;">Bond Floor = $ ________</div>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.6rem 0.75rem; background: #eff6ff; border-radius: 8px;">
+          <div style="width: 28px; height: 28px; min-width: 28px; background: #3b82f6; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+            <span style="color: white; font-weight: 800; font-size: 0.8rem;">2</span>
+          </div>
+          <div style="flex: 1;">
+            <p style="margin: 0; font-size: 0.82rem; color: #1d4ed8; font-weight: 600;">Calculate Conversion Value</p>
+            <p style="margin: 0.2rem 0 0 0; font-size: 0.78rem; color: #555;">Stock Price &times; Conversion Ratio = $50 &times; 20</p>
+            <div style="margin-top: 0.3rem; padding: 0.3rem 0.6rem; background: white; border: 1px dashed #3b82f6; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 0.78rem; color: #999;">Conversion Value = $ ________</div>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.6rem 0.75rem; background: #f5f3ff; border-radius: 8px;">
+          <div style="width: 28px; height: 28px; min-width: 28px; background: #8b5cf6; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+            <span style="color: white; font-weight: 800; font-size: 0.8rem;">3</span>
+          </div>
+          <div style="flex: 1;">
+            <p style="margin: 0; font-size: 0.82rem; color: #6d28d9; font-weight: 600;">Estimate CB Value</p>
+            <p style="margin: 0.2rem 0 0 0; font-size: 0.78rem; color: #555;">CB = Bond Floor + Option Value (from Black-Scholes or market)</p>
+            <div style="margin-top: 0.3rem; padding: 0.3rem 0.6rem; background: white; border: 1px dashed #8b5cf6; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 0.78rem; color: #999;">CB Value = $ ________</div>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.6rem 0.75rem; background: #fef3c7; border-radius: 8px;">
+          <div style="width: 28px; height: 28px; min-width: 28px; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+            <span style="color: white; font-weight: 800; font-size: 0.8rem;">4</span>
+          </div>
+          <div style="flex: 1;">
+            <p style="margin: 0; font-size: 0.82rem; color: #b45309; font-weight: 600;">Asset Swap Pricing</p>
+            <p style="margin: 0.2rem 0 0 0; font-size: 0.78rem; color: #555;">Cost to swap credit risk = asset swap spread &asymp; credit spread</p>
+            <div style="margin-top: 0.3rem; padding: 0.3rem 0.6rem; background: white; border: 1px dashed #f59e0b; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 0.78rem; color: #999;">AS Spread = ________ bps</div>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.6rem 0.75rem; background: #fef2f2; border-radius: 8px;">
+          <div style="width: 28px; height: 28px; min-width: 28px; background: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+            <span style="color: white; font-weight: 800; font-size: 0.8rem;">5</span>
+          </div>
+          <div style="flex: 1;">
+            <p style="margin: 0; font-size: 0.82rem; color: #dc2626; font-weight: 600;">Decompose Components</p>
+            <p style="margin: 0.2rem 0 0 0; font-size: 0.78rem; color: #555;">Separate into Credit Component and Equity Component</p>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin-top: 0.3rem;">
+              <div style="padding: 0.3rem 0.6rem; background: white; border: 1px dashed #ef4444; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 0.78rem; color: #999;">Credit = $ ________</div>
+              <div style="padding: 0.3rem 0.6rem; background: white; border: 1px dashed #ef4444; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 0.78rem; color: #999;">Equity = $ ________</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 9: AI-Assisted Development: Build Your Own Calculator -->
+  <div class="lesson-slide" data-slide="9">
+    <div class="slide-header">
+      <h3 class="slide-title">AI-Assisted Development: Build Your Own Calculator</h3>
+      <p class="slide-module">Lesson 10: Convertible Bonds &amp; Credit Stripping via Asset Swaps</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 1rem; background: #1e293b; border-radius: 12px; font-family: 'Courier New', monospace; margin-bottom: 0.75rem;">
+        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid #334155;">
+          <div style="width: 10px; height: 10px; border-radius: 50%; background: #ef4444;"></div>
+          <div style="width: 10px; height: 10px; border-radius: 50%; background: #f59e0b;"></div>
+          <div style="width: 10px; height: 10px; border-radius: 50%; background: #10b981;"></div>
+          <span style="color: #94a3b8; font-size: 0.75rem; margin-left: 0.5rem;">cb_calculator_prompt.txt</span>
+        </div>
+        <p style="margin: 0 0 0.5rem 0; font-size: 0.78rem; color: #e2e8f0; line-height: 1.6;">
+          Build a <span style="color: #fbbf24; font-weight: 700;">Convertible Bond &amp; Asset Swap Calculator</span> web app with these features:
+        </p>
+        <p style="margin: 0 0 0.3rem 0; font-size: 0.78rem; color: #67e8f9; line-height: 1.6;">
+          1. <strong>CB Calculator</strong> - Simple (bond floor + conversion value) and Advanced (Black-Scholes option pricing)
+        </p>
+        <p style="margin: 0 0 0.3rem 0; font-size: 0.78rem; color: #67e8f9; line-height: 1.6;">
+          2. <strong>Asset Swap Calculator</strong> - Compute asset swap spread, decompose into credit &amp; equity
+        </p>
+        <p style="margin: 0 0 0.3rem 0; font-size: 0.78rem; color: #67e8f9; line-height: 1.6;">
+          3. <strong>UI</strong> - Tabs for each calculator, real-time calculation, styled result cards
+        </p>
+        <p style="margin: 0; font-size: 0.78rem; color: #67e8f9; line-height: 1.6;">
+          4. <strong>Educational</strong> - Show formulas, step-by-step breakdowns, and key insights
+        </p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+        <div style="padding: 0.75rem; background: #ecfdf5; border-radius: 10px; border-left: 4px solid #10b981;">
+          <h5 style="margin: 0 0 0.4rem 0; color: #047857; font-size: 0.85rem;"><i class="fas fa-play-circle" style="margin-right: 0.3rem;"></i>How to Use</h5>
+          <div style="display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.78rem; color: #555;">
+            <div style="padding: 0.3rem 0.5rem; background: white; border-radius: 4px;">
+              <strong>1.</strong> Copy the prompt above into Claude or Cursor
+            </div>
+            <div style="padding: 0.3rem 0.5rem; background: white; border-radius: 4px;">
+              <strong>2.</strong> Ask AI to generate the complete application
+            </div>
+            <div style="padding: 0.3rem 0.5rem; background: white; border-radius: 4px;">
+              <strong>3.</strong> Test with the exercise data from Slide 8
+            </div>
+            <div style="padding: 0.3rem 0.5rem; background: white; border-radius: 4px;">
+              <strong>4.</strong> Iterate: add features, fix bugs, enhance UI
+            </div>
+          </div>
+        </div>
+
+        <div style="padding: 0.75rem; background: #f5f3ff; border-radius: 10px; border-left: 4px solid #8b5cf6;">
+          <h5 style="margin: 0 0 0.4rem 0; color: #6d28d9; font-size: 0.85rem;"><i class="fas fa-trophy" style="margin-right: 0.3rem;"></i>Pro Tips</h5>
+          <div style="display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.78rem; color: #555;">
+            <div style="padding: 0.3rem 0.5rem; background: white; border-radius: 4px;">
+              <i class="fas fa-check" style="color: #8b5cf6; margin-right: 0.3rem;"></i>Start with the simple CB calculator first
+            </div>
+            <div style="padding: 0.3rem 0.5rem; background: white; border-radius: 4px;">
+              <i class="fas fa-check" style="color: #8b5cf6; margin-right: 0.3rem;"></i>Add Black-Scholes pricing as an extension
+            </div>
+            <div style="padding: 0.3rem 0.5rem; background: white; border-radius: 4px;">
+              <i class="fas fa-check" style="color: #8b5cf6; margin-right: 0.3rem;"></i>Include visual charts for payoff diagrams
+            </div>
+            <div style="padding: 0.3rem 0.5rem; background: white; border-radius: 4px;">
+              <i class="fas fa-check" style="color: #8b5cf6; margin-right: 0.3rem;"></i>Validate against manual calculations
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 0.75rem 1rem; background: #f0f4ff; border-radius: 8px; border-left: 4px solid #667eea;">
+        <p style="margin: 0; font-size: 0.85rem; color: #4338ca;"><i class="fas fa-graduation-cap" style="margin-right: 0.4rem;"></i><strong>Learning Goal:</strong> Use AI as a coding assistant to build financial tools. The process of specifying requirements and iterating teaches you both finance and software development.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
