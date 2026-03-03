@@ -368,234 +368,6 @@ async function deleteLesson(id) {
   }
 }
 
-// ==================== ASSIGNMENTS ====================
-
-async function loadAssignments() {
-  try {
-    const response = await axios.get(`${API_BASE}/admin/assignments`, {
-      headers: { Authorization: `Bearer ${authToken}` }
-    });
-    
-    if (response.data.success) {
-      renderAssignments(response.data.data.assignments);
-    }
-  } catch (error) {
-    console.error('Load assignments error:', error);
-    alert('Failed to load assignments');
-  }
-}
-
-function renderAssignments(assignments) {
-  let html = `
-    <div class="bg-white rounded-lg shadow p-6">
-      <div class="flex justify-between items-center mb-6">
-        <h2 class="text-2xl font-bold">Manage Assignments</h2>
-        <button onclick="openAssignmentModal()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">
-          <i class="fas fa-plus mr-2"></i>Add Assignment
-        </button>
-      </div>
-      
-      <div class="overflow-x-auto">
-        <table class="w-full">
-          <thead class="bg-gray-50">
-            <tr>
-              <th class="px-4 py-3 text-left text-sm font-semibold">Title</th>
-              <th class="px-4 py-3 text-left text-sm font-semibold">Type</th>
-              <th class="px-4 py-3 text-left text-sm font-semibold">Cohort</th>
-              <th class="px-4 py-3 text-left text-sm font-semibold">Due Date</th>
-              <th class="px-4 py-3 text-left text-sm font-semibold">Points</th>
-              <th class="px-4 py-3 text-right text-sm font-semibold">Actions</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y">
-  `;
-  
-  assignments.forEach(assignment => {
-    const typeColors = {
-      lab: 'bg-blue-100 text-blue-700',
-      exercise: 'bg-green-100 text-green-700',
-      homework: 'bg-yellow-100 text-yellow-700',
-      project: 'bg-purple-100 text-purple-700'
-    };
-    
-    html += `
-      <tr class="hover:bg-gray-50">
-        <td class="px-4 py-3">
-          <div class="font-semibold">${assignment.title}</div>
-          ${assignment.lesson_title ? `<div class="text-xs text-gray-500">Lesson: ${assignment.lesson_title}</div>` : ''}
-        </td>
-        <td class="px-4 py-3">
-          <span class="text-xs px-2 py-1 rounded ${typeColors[assignment.type] || 'bg-gray-100 text-gray-700'}">
-            ${assignment.type.toUpperCase()}
-          </span>
-        </td>
-        <td class="px-4 py-3 text-sm">${assignment.cohort_name || '-'}</td>
-        <td class="px-4 py-3 text-sm">${assignment.due_date ? new Date(assignment.due_date).toLocaleDateString() : '-'}</td>
-        <td class="px-4 py-3 text-sm">${assignment.total_points || 0}</td>
-        <td class="px-4 py-3 text-right">
-          <button onclick='editAssignment(${JSON.stringify(assignment)})' class="text-blue-600 hover:text-blue-800 mr-3">
-            <i class="fas fa-edit"></i>
-          </button>
-          <button onclick="deleteAssignment(${assignment.id})" class="text-red-600 hover:text-red-800">
-            <i class="fas fa-trash"></i>
-          </button>
-        </td>
-      </tr>
-    `;
-  });
-  
-  html += `
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `;
-  
-  document.getElementById('assignments-panel').innerHTML = html;
-}
-
-async function openAssignmentModal(assignment = null) {
-  // Load cohorts for dropdown
-  const cohortsResponse = await axios.get(`${API_BASE}/admin/cohorts`, {
-    headers: { Authorization: `Bearer ${authToken}` }
-  });
-  const cohorts = cohortsResponse.data.data.cohorts;
-  
-  // Load lessons for dropdown
-  const lessonsResponse = await axios.get(`${API_BASE}/admin/lessons`, {
-    headers: { Authorization: `Bearer ${authToken}` }
-  });
-  const lessons = lessonsResponse.data.data.lessons;
-  
-  const modal = document.getElementById('assignment-modal');
-  const title = document.getElementById('assignment-modal-title');
-  const form = document.getElementById('assignment-form');
-  
-  title.textContent = assignment ? 'Edit Assignment' : 'Add New Assignment';
-  
-  form.innerHTML = `
-    <div class="space-y-4">
-      <div>
-        <label class="block text-sm font-medium mb-1">Title *</label>
-        <input type="text" id="assignment-title" value="${assignment?.title || ''}" required
-               class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
-      </div>
-      
-      <div class="grid grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-medium mb-1">Type *</label>
-          <select id="assignment-type" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
-            <option value="lab" ${assignment?.type === 'lab' ? 'selected' : ''}>Lab</option>
-            <option value="exercise" ${assignment?.type === 'exercise' ? 'selected' : ''}>Exercise</option>
-            <option value="homework" ${assignment?.type === 'homework' ? 'selected' : ''}>Homework</option>
-            <option value="project" ${assignment?.type === 'project' ? 'selected' : ''}>Project</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-sm font-medium mb-1">Total Points</label>
-          <input type="number" id="assignment-points" value="${assignment?.total_points || 100}"
-                 class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
-        </div>
-      </div>
-      
-      <div class="grid grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-medium mb-1">Cohort *</label>
-          <select id="assignment-cohort" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
-            ${cohorts.map(c => `<option value="${c.id}" ${assignment?.cohort_id === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
-          </select>
-        </div>
-        <div>
-          <label class="block text-sm font-medium mb-1">Related Lesson</label>
-          <select id="assignment-lesson" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
-            <option value="">None</option>
-            ${lessons.map(l => `<option value="${l.id}" ${assignment?.lesson_id === l.id ? 'selected' : ''}>Lesson ${l.lesson_number}: ${l.title}</option>`).join('')}
-          </select>
-        </div>
-      </div>
-      
-      <div>
-        <label class="block text-sm font-medium mb-1">Due Date</label>
-        <input type="datetime-local" id="assignment-due" value="${assignment?.due_date ? assignment.due_date.substring(0, 16) : ''}"
-               class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
-      </div>
-      
-      <div>
-        <label class="block text-sm font-medium mb-1">Description</label>
-        <textarea id="assignment-description" rows="4" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">${assignment?.description || ''}</textarea>
-      </div>
-      
-      <div class="flex gap-3 pt-4">
-        <button type="submit" class="flex-1 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">
-          <i class="fas fa-save mr-2"></i>Save Assignment
-        </button>
-        <button type="button" onclick="closeModal('assignment-modal')" class="px-4 py-2 border rounded-lg hover:bg-gray-50">
-          Cancel
-        </button>
-      </div>
-    </div>
-  `;
-  
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    saveAssignment(assignment?.id);
-  };
-  
-  modal.classList.add('active');
-}
-
-async function saveAssignment(id = null) {
-  const data = {
-    title: document.getElementById('assignment-title').value,
-    type: document.getElementById('assignment-type').value,
-    cohort_id: parseInt(document.getElementById('assignment-cohort').value),
-    lesson_id: parseInt(document.getElementById('assignment-lesson').value) || null,
-    total_points: parseInt(document.getElementById('assignment-points').value),
-    due_date: document.getElementById('assignment-due').value || null,
-    description: document.getElementById('assignment-description').value
-  };
-  
-  try {
-    const method = id ? 'put' : 'post';
-    const url = id ? `${API_BASE}/admin/assignments/${id}` : `${API_BASE}/admin/assignments`;
-    
-    const response = await axios[method](url, data, {
-      headers: { Authorization: `Bearer ${authToken}` }
-    });
-    
-    if (response.data.success) {
-      closeModal('assignment-modal');
-      loadAssignments();
-      alert('Assignment saved successfully!');
-    }
-  } catch (error) {
-    console.error('Save assignment error:', error);
-    alert('Failed to save assignment');
-  }
-}
-
-function editAssignment(assignment) {
-  openAssignmentModal(assignment);
-}
-
-async function deleteAssignment(id) {
-  if (!confirm('Are you sure you want to delete this assignment?')) return;
-  
-  try {
-    const response = await axios.delete(`${API_BASE}/admin/assignments/${id}`, {
-      headers: { Authorization: `Bearer ${authToken}` }
-    });
-    
-    if (response.data.success) {
-      loadAssignments();
-      alert('Assignment deleted successfully!');
-    }
-  } catch (error) {
-    console.error('Delete assignment error:', error);
-    alert('Failed to delete assignment');
-  }
-}
-
 // ==================== STUDENTS ====================
 
 async function loadStudents() {
@@ -614,13 +386,19 @@ async function loadStudents() {
 }
 
 function renderStudents(students) {
+  window._studentsCache = students;
   let html = `
     <div class="bg-white rounded-lg shadow p-6">
       <div class="flex justify-between items-center mb-6">
         <h2 class="text-2xl font-bold">Manage Students</h2>
-        <button onclick="openStudentModal()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">
-          <i class="fas fa-user-plus mr-2"></i>Add Student
-        </button>
+        <div class="flex gap-2">
+          <button onclick="openBulkImportModal()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+            <i class="fas fa-file-import mr-2"></i>Import Students
+          </button>
+          <button onclick="openStudentModal()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">
+            <i class="fas fa-user-plus mr-2"></i>Add Student
+          </button>
+        </div>
       </div>
       
       <div class="overflow-x-auto">
@@ -630,6 +408,7 @@ function renderStudents(students) {
               <th class="px-4 py-3 text-left text-sm font-semibold">Name</th>
               <th class="px-4 py-3 text-left text-sm font-semibold">Student ID</th>
               <th class="px-4 py-3 text-left text-sm font-semibold">Email</th>
+              <th class="px-4 py-3 text-left text-sm font-semibold">Company</th>
               <th class="px-4 py-3 text-left text-sm font-semibold">Cohort</th>
               <th class="px-4 py-3 text-left text-sm font-semibold">Status</th>
               <th class="px-4 py-3 text-right text-sm font-semibold">Actions</th>
@@ -640,17 +419,21 @@ function renderStudents(students) {
   
   students.forEach(student => {
     html += `
-      <tr class="hover:bg-gray-50">
-        <td class="px-4 py-3 font-semibold">${student.full_name}</td>
+      <tr class="hover:bg-gray-50 cursor-pointer" onclick="viewStudentDetail(${student.id})">
+        <td class="px-4 py-3">
+          <div class="font-semibold">${student.full_name}</div>
+          ${student.job_title ? `<div class="text-xs text-gray-500">${student.job_title}</div>` : ''}
+        </td>
         <td class="px-4 py-3 text-sm">${student.student_id || '-'}</td>
         <td class="px-4 py-3 text-sm">${student.email}</td>
+        <td class="px-4 py-3 text-sm">${student.company || '-'}</td>
         <td class="px-4 py-3 text-sm">${student.cohort_name || 'Not enrolled'}</td>
         <td class="px-4 py-3">
           <span class="text-xs px-2 py-1 rounded ${student.is_active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
             ${student.is_active ? 'Active' : 'Inactive'}
           </span>
         </td>
-        <td class="px-4 py-3 text-right">
+        <td class="px-4 py-3 text-right" onclick="event.stopPropagation()">
           <button onclick='editStudent(${JSON.stringify(student)})' class="text-blue-600 hover:text-blue-800 mr-3" title="Edit">
             <i class="fas fa-edit"></i>
           </button>
@@ -666,6 +449,7 @@ function renderStudents(students) {
           </tbody>
         </table>
       </div>
+      <div class="mt-4 text-sm text-gray-500">Total: ${students.length} students</div>
     </div>
   `;
   
@@ -714,6 +498,32 @@ async function openStudentModal(student = null) {
       </div>
       ` : ''}
       
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Company</label>
+          <input type="text" id="student-company" value="${student?.company || ''}"
+                 class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Department</label>
+          <input type="text" id="student-department" value="${student?.department || ''}"
+                 class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
+        </div>
+      </div>
+      
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Job Title</label>
+          <input type="text" id="student-job-title" value="${student?.job_title || ''}"
+                 class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Work Experience (years)</label>
+          <input type="number" id="student-experience" value="${student?.work_experience_years || ''}" min="0" step="0.5"
+                 class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
+        </div>
+      </div>
+      
       <div>
         <label class="block text-sm font-medium mb-1">Enroll in Cohort</label>
         <select id="student-cohort" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
@@ -753,7 +563,11 @@ async function saveStudent(id = null) {
     full_name: document.getElementById('student-name').value,
     student_id: document.getElementById('student-id-field').value || null,
     email: document.getElementById('student-email').value,
-    cohort_id: parseInt(document.getElementById('student-cohort').value) || null
+    cohort_id: parseInt(document.getElementById('student-cohort').value) || null,
+    company: document.getElementById('student-company').value || null,
+    department: document.getElementById('student-department').value || null,
+    job_title: document.getElementById('student-job-title').value || null,
+    work_experience_years: parseFloat(document.getElementById('student-experience').value) || null
   };
   
   if (!id) {
@@ -809,6 +623,434 @@ async function deleteStudent(id) {
   } catch (error) {
     console.error('Delete student error:', error);
     alert('Failed to deactivate student');
+  }
+}
+
+// ==================== BULK IMPORT ====================
+
+async function openBulkImportModal() {
+  const cohortsResponse = await axios.get(`${API_BASE}/admin/cohorts`, {
+    headers: { Authorization: `Bearer ${authToken}` }
+  });
+  const cohorts = cohortsResponse.data.data.cohorts;
+
+  const modal = document.createElement('div');
+  modal.id = 'bulk-import-modal';
+  modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
+  modal.innerHTML = `
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">
+          <i class="fas fa-file-import mr-2 text-green-600"></i>Import Students
+        </h2>
+        <button onclick="document.getElementById('bulk-import-modal').remove()" class="text-gray-500 hover:text-gray-700">
+          <i class="fas fa-times text-2xl"></i>
+        </button>
+      </div>
+      
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Enroll in Cohort</label>
+          <select id="import-cohort" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
+            <option value="">No enrollment</option>
+            ${cohorts.map(c => `<option value="${c.id}">${c.name} (${c.year})</option>`).join('')}
+          </select>
+        </div>
+        
+        <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-indigo-400 transition" id="import-dropzone">
+          <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-3"></i>
+          <p class="text-gray-600 mb-2">Upload Excel (.xlsx, .xls) or CSV file</p>
+          <p class="text-xs text-gray-500 mb-3">Expected columns: email, full_name, student_id, company, department, job_title, work_experience_years</p>
+          <input type="file" id="import-file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleImportFile(event)">
+          <button onclick="document.getElementById('import-file').click()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">
+            <i class="fas fa-file-upload mr-2"></i>Choose File
+          </button>
+        </div>
+        
+        <div class="text-center text-sm text-gray-500">- OR -</div>
+        
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Paste JSON Array</label>
+          <textarea id="import-json" rows="6" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 font-mono text-sm"
+                    placeholder='[{"email":"student@example.com","full_name":"John Doe","student_id":"S001","company":"Acme Corp"}]'></textarea>
+        </div>
+        
+        <div id="import-preview" class="hidden">
+          <h3 class="font-semibold text-gray-700 mb-2">Preview (<span id="import-count">0</span> students)</h3>
+          <div class="max-h-48 overflow-y-auto border rounded-lg">
+            <table class="w-full text-sm">
+              <thead class="bg-gray-50 sticky top-0">
+                <tr>
+                  <th class="px-3 py-2 text-left">Name</th>
+                  <th class="px-3 py-2 text-left">Email</th>
+                  <th class="px-3 py-2 text-left">Student ID</th>
+                  <th class="px-3 py-2 text-left">Company</th>
+                </tr>
+              </thead>
+              <tbody id="import-preview-body" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+        
+        <div id="import-results" class="hidden"></div>
+        
+        <div class="flex gap-3 pt-4">
+          <button onclick="executeImport()" id="import-submit-btn" class="flex-1 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+            <i class="fas fa-upload mr-2"></i>Import Students
+          </button>
+          <button onclick="document.getElementById('bulk-import-modal').remove()" class="px-4 py-2 border rounded-lg hover:bg-gray-50">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+}
+
+let _importData = [];
+
+function handleImportFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      if (typeof XLSX === 'undefined') {
+        alert('SheetJS library not loaded. Please paste JSON instead.');
+        return;
+      }
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const sheetName = workbook.SheetNames[0];
+      const sheet = workbook.Sheets[sheetName];
+      const jsonData = XLSX.utils.sheet_to_json(sheet);
+
+      const mapped = jsonData.map(row => {
+        const r = {};
+        Object.keys(row).forEach(key => {
+          const k = key.toLowerCase().trim().replace(/\s+/g, '_');
+          if (k.includes('email') || k === 'e-mail') r.email = String(row[key]).trim();
+          else if (k.includes('full_name') || k === 'name' || k === 'student_name') r.full_name = String(row[key]).trim();
+          else if (k.includes('student_id') || k === 'id' || k === 'sid') r.student_id = String(row[key]).trim();
+          else if (k.includes('company') || k.includes('organization') || k === 'org') r.company = String(row[key]).trim();
+          else if (k.includes('department') || k === 'dept') r.department = String(row[key]).trim();
+          else if (k.includes('job_title') || k.includes('title') || k.includes('position') || k === 'role') r.job_title = String(row[key]).trim();
+          else if (k.includes('experience') || k.includes('years') || k === 'yoe') r.work_experience_years = parseFloat(row[key]) || null;
+        });
+        return r;
+      }).filter(r => r.email && r.full_name);
+
+      _importData = mapped;
+      showImportPreview(mapped);
+    } catch (err) {
+      console.error('Parse error:', err);
+      alert('Failed to parse file: ' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function showImportPreview(data) {
+  _importData = data;
+  document.getElementById('import-preview').classList.remove('hidden');
+  document.getElementById('import-count').textContent = data.length;
+  
+  const tbody = document.getElementById('import-preview-body');
+  tbody.innerHTML = data.slice(0, 50).map(s => `
+    <tr>
+      <td class="px-3 py-2">${s.full_name || ''}</td>
+      <td class="px-3 py-2">${s.email || ''}</td>
+      <td class="px-3 py-2">${s.student_id || '-'}</td>
+      <td class="px-3 py-2">${s.company || '-'}</td>
+    </tr>
+  `).join('');
+  
+  if (data.length > 50) {
+    tbody.innerHTML += `<tr><td colspan="4" class="px-3 py-2 text-center text-gray-500">...and ${data.length - 50} more</td></tr>`;
+  }
+}
+
+async function executeImport() {
+  let students = _importData;
+  
+  if (students.length === 0) {
+    const jsonText = document.getElementById('import-json').value.trim();
+    if (jsonText) {
+      try {
+        students = JSON.parse(jsonText);
+        if (!Array.isArray(students)) {
+          alert('JSON must be an array of student objects');
+          return;
+        }
+      } catch (e) {
+        alert('Invalid JSON: ' + e.message);
+        return;
+      }
+    } else {
+      alert('Please upload a file or paste JSON data');
+      return;
+    }
+  }
+
+  const cohortId = parseInt(document.getElementById('import-cohort').value) || null;
+  if (cohortId) {
+    students = students.map(s => ({ ...s, cohort_id: cohortId }));
+  }
+
+  const btn = document.getElementById('import-submit-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Importing...';
+
+  try {
+    const response = await axios.post(`${API_BASE}/admin/students/bulk-import`, { students }, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+
+    if (response.data.success) {
+      const d = response.data.data;
+      const resultsDiv = document.getElementById('import-results');
+      resultsDiv.classList.remove('hidden');
+      resultsDiv.innerHTML = `
+        <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+          <h3 class="font-semibold text-green-800 mb-2"><i class="fas fa-check-circle mr-2"></i>Import Complete</h3>
+          <div class="text-sm text-green-700 space-y-1">
+            <p><strong>${d.created}</strong> students created</p>
+            <p><strong>${d.skipped}</strong> students skipped (already exist)</p>
+            ${d.errors && d.errors.length > 0 ? `<p class="text-red-600"><strong>${d.errors.length}</strong> errors</p>
+            <details class="mt-2"><summary class="cursor-pointer text-red-600">View errors</summary>
+              <ul class="mt-1 text-xs text-red-600 list-disc pl-4">${d.errors.map(e => `<li>${e}</li>`).join('')}</ul>
+            </details>` : ''}
+          </div>
+        </div>
+      `;
+      btn.innerHTML = '<i class="fas fa-check mr-2"></i>Done';
+      loadStudents();
+    }
+  } catch (error) {
+    console.error('Import error:', error);
+    alert('Import failed: ' + (error.response?.data?.error || error.message));
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-upload mr-2"></i>Import Students';
+  }
+}
+
+// ==================== STUDENT DETAIL VIEW ====================
+
+async function viewStudentDetail(studentId) {
+  const student = window._studentsCache?.find(s => s.id === studentId);
+  if (!student) return;
+
+  const modal = document.createElement('div');
+  modal.id = 'student-detail-modal';
+  modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
+  modal.innerHTML = `
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6">
+      <div class="flex justify-between items-center mb-6">
+        <div>
+          <h2 class="text-2xl font-bold text-gray-800">${student.full_name}</h2>
+          <p class="text-sm text-gray-500">${student.email} ${student.student_id ? '| ' + student.student_id : ''}</p>
+        </div>
+        <button onclick="document.getElementById('student-detail-modal').remove()" class="text-gray-500 hover:text-gray-700">
+          <i class="fas fa-times text-2xl"></i>
+        </button>
+      </div>
+      
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-gray-50 rounded-lg p-3">
+          <p class="text-xs text-gray-500">Company</p>
+          <p class="font-semibold">${student.company || '-'}</p>
+        </div>
+        <div class="bg-gray-50 rounded-lg p-3">
+          <p class="text-xs text-gray-500">Department</p>
+          <p class="font-semibold">${student.department || '-'}</p>
+        </div>
+        <div class="bg-gray-50 rounded-lg p-3">
+          <p class="text-xs text-gray-500">Job Title</p>
+          <p class="font-semibold">${student.job_title || '-'}</p>
+        </div>
+        <div class="bg-gray-50 rounded-lg p-3">
+          <p class="text-xs text-gray-500">Experience</p>
+          <p class="font-semibold">${student.work_experience_years != null ? student.work_experience_years + ' years' : '-'}</p>
+        </div>
+      </div>
+      
+      <div class="space-y-6">
+        <div>
+          <h3 class="font-bold text-lg mb-3"><i class="fas fa-clipboard-check mr-2 text-indigo-600"></i>Attendance History</h3>
+          <div id="student-detail-attendance" class="text-sm text-gray-500">Loading...</div>
+        </div>
+        
+        <div>
+          <h3 class="font-bold text-lg mb-3"><i class="fas fa-clipboard-list mr-2 text-green-600"></i>Assignment Grades</h3>
+          <div id="student-detail-grades" class="text-sm text-gray-500">Loading...</div>
+        </div>
+        
+        <div>
+          <h3 class="font-bold text-lg mb-3"><i class="fas fa-book mr-2 text-purple-600"></i>Lesson Progress</h3>
+          <div id="student-detail-progress" class="text-sm text-gray-500">Loading...</div>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+  
+  loadStudentDetailData(studentId);
+}
+
+async function loadStudentDetailData(studentId) {
+  try {
+    const [attendanceRes, progressRes] = await Promise.all([
+      axios.get(`${API_BASE}/attendance/student/${studentId}`, { headers: { Authorization: `Bearer ${authToken}` } }).catch(() => ({ data: { success: false } })),
+      axios.get(`${API_BASE}/admin/lessons`, { headers: { Authorization: `Bearer ${authToken}` } }).catch(() => ({ data: { success: false } }))
+    ]);
+
+    const attendanceRecords = attendanceRes.data.success ? attendanceRes.data.data : [];
+    const attContainer = document.getElementById('student-detail-attendance');
+    if (attendanceRecords.length === 0) {
+      attContainer.innerHTML = '<p class="text-gray-500 italic">No attendance records found.</p>';
+    } else {
+      let presentCount = 0, absentCount = 0, lateCount = 0;
+      attendanceRecords.forEach(r => {
+        if (r.status === 'present') presentCount++;
+        else if (r.status === 'absent') absentCount++;
+        else if (r.status === 'late') lateCount++;
+      });
+      const total = attendanceRecords.length;
+      const rate = total > 0 ? (((presentCount + lateCount) / total) * 100).toFixed(1) : 0;
+      
+      attContainer.innerHTML = `
+        <div class="flex gap-4 mb-3">
+          <span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm">Present: ${presentCount}</span>
+          <span class="bg-red-100 text-red-700 px-3 py-1 rounded-full text-sm">Absent: ${absentCount}</span>
+          <span class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-sm">Late: ${lateCount}</span>
+          <span class="bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full text-sm font-semibold">Rate: ${rate}%</span>
+        </div>
+        <div class="max-h-40 overflow-y-auto border rounded-lg">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 sticky top-0">
+              <tr>
+                <th class="px-3 py-2 text-left">Date</th>
+                <th class="px-3 py-2 text-left">Lesson</th>
+                <th class="px-3 py-2 text-center">Status</th>
+                <th class="px-3 py-2 text-left">Check-in</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y">
+              ${attendanceRecords.map(r => {
+                const colors = { present: 'bg-green-100 text-green-700', absent: 'bg-red-100 text-red-700', late: 'bg-yellow-100 text-yellow-700', excused: 'bg-blue-100 text-blue-700' };
+                return `<tr>
+                  <td class="px-3 py-2">${r.attendance_date || '-'}</td>
+                  <td class="px-3 py-2">${r.lesson_title ? 'L' + r.lesson_number + ': ' + r.lesson_title : '-'}</td>
+                  <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded text-xs ${colors[r.status] || ''}">${r.status}</span></td>
+                  <td class="px-3 py-2">${r.check_in_time || '-'}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    const student = window._studentsCache?.find(s => s.id === studentId);
+    const gradesContainer = document.getElementById('student-detail-grades');
+    if (student && student.cohort_id) {
+      try {
+        const assignmentsRes = await axios.get(`${API_BASE}/admin/assignments`, { headers: { Authorization: `Bearer ${authToken}` } });
+        const assignments = assignmentsRes.data.data?.assignments || [];
+        const cohortAssignments = assignments.filter(a => a.cohort_id === student.cohort_id);
+        
+        if (cohortAssignments.length === 0) {
+          gradesContainer.innerHTML = '<p class="text-gray-500 italic">No assignments for this cohort.</p>';
+        } else {
+          const submissionPromises = cohortAssignments.map(a =>
+            axios.get(`${API_BASE}/assignments/${a.id}/submissions`, { headers: { Authorization: `Bearer ${authToken}` } }).catch(() => ({ data: { data: [] } }))
+          );
+          const submissionResults = await Promise.all(submissionPromises);
+
+          let gradesHtml = '<div class="max-h-48 overflow-y-auto border rounded-lg"><table class="w-full text-sm"><thead class="bg-gray-50 sticky top-0"><tr><th class="px-3 py-2 text-left">Assignment</th><th class="px-3 py-2 text-center">Type</th><th class="px-3 py-2 text-center">Status</th><th class="px-3 py-2 text-center">Grade</th><th class="px-3 py-2 text-center">Due</th></tr></thead><tbody class="divide-y">';
+          cohortAssignments.forEach((a, idx) => {
+            const subs = submissionResults[idx]?.data?.data || [];
+            const studentSub = subs.find(s => s.student_id === studentId);
+            const status = studentSub ? studentSub.status : 'not submitted';
+            const grade = studentSub ? (studentSub.final_grade ?? studentSub.ai_grade ?? studentSub.grade) : null;
+            const statusColors = { graded: 'bg-green-100 text-green-700', submitted: 'bg-blue-100 text-blue-700', draft: 'bg-gray-100 text-gray-600' };
+            const statusColor = statusColors[status] || 'bg-red-50 text-red-600';
+            gradesHtml += `<tr>
+              <td class="px-3 py-2 font-medium">${a.title}</td>
+              <td class="px-3 py-2 text-center"><span class="text-xs px-2 py-0.5 rounded bg-gray-100">${a.type}</span></td>
+              <td class="px-3 py-2 text-center"><span class="text-xs px-2 py-0.5 rounded ${statusColor}">${status}</span></td>
+              <td class="px-3 py-2 text-center font-semibold">${grade !== null ? grade + '/' + a.total_points : '-'}</td>
+              <td class="px-3 py-2 text-center">${a.due_date ? new Date(a.due_date).toLocaleDateString() : '-'}</td>
+            </tr>`;
+          });
+          gradesHtml += '</tbody></table></div>';
+          gradesContainer.innerHTML = gradesHtml;
+        }
+      } catch (e) {
+        gradesContainer.innerHTML = '<p class="text-gray-500 italic">Could not load assignments.</p>';
+      }
+    } else {
+      gradesContainer.innerHTML = '<p class="text-gray-500 italic">Student not enrolled in a cohort.</p>';
+    }
+
+    const progressContainer = document.getElementById('student-detail-progress');
+    const lessons = progressRes.data.data?.lessons || [];
+    if (lessons.length === 0) {
+      progressContainer.innerHTML = '<p class="text-gray-500 italic">No lessons available.</p>';
+    } else {
+      progressContainer.innerHTML = `
+        <div class="grid grid-cols-5 gap-2">
+          ${lessons.map(l => `
+            <div class="bg-gray-100 rounded-lg p-2 text-center text-xs">
+              <div class="font-semibold">L${l.lesson_number}</div>
+              <div class="text-gray-500 truncate" title="${l.title}">${l.title}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+  } catch (error) {
+    console.error('Load student detail error:', error);
+  }
+}
+
+// ==================== EXPORT GRADES ====================
+
+async function exportGradesCSV() {
+  try {
+    const cohortsRes = await axios.get(`${API_BASE}/admin/cohorts`, { headers: { Authorization: `Bearer ${authToken}` } });
+    const cohorts = cohortsRes.data.data.cohorts || [];
+    const activeCohort = cohorts.find(c => c.is_active) || cohorts[0];
+    
+    if (!activeCohort) {
+      alert('No cohort found');
+      return;
+    }
+
+    const cohortId = prompt('Enter cohort ID to export (default: ' + activeCohort.id + '):', activeCohort.id);
+    if (!cohortId) return;
+
+    const response = await axios.get(`${API_BASE}/admin/grades/export?cohort_id=${cohortId}`, {
+      headers: { Authorization: `Bearer ${authToken}` },
+      responseType: 'blob'
+    });
+
+    const blob = new Blob([response.data], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `grades_export_cohort_${cohortId}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+  } catch (error) {
+    console.error('Export grades error:', error);
+    alert('Failed to export grades');
   }
 }
 
@@ -1003,7 +1245,7 @@ function renderLessonFiles(lessonId, files) {
   let html = '<div class="space-y-2">';
   files.forEach(file => {
     const fileSizeMB = (file.file_size / (1024 * 1024)).toFixed(2);
-    const fileIcon = getFileIcon(file.file_type);
+    const fileIcon = getLessonFileIcon(file.file_type);
     
     html += `
       <div class="flex items-center justify-between p-2 bg-gray-50 rounded">
@@ -1027,7 +1269,7 @@ function renderLessonFiles(lessonId, files) {
   container.innerHTML = html;
 }
 
-function getFileIcon(fileType) {
+function getLessonFileIcon(fileType) {
   if (!fileType) return 'file';
   if (fileType.includes('pdf')) return 'file-pdf';
   if (fileType.includes('word') || fileType.includes('document')) return 'file-word';
@@ -1376,41 +1618,6 @@ async function submitAttendanceSession() {
     console.error('Error:', error);
     alert('Failed to create session');
   }
-}
-
-function showQRCode(sessionCode) {
-  const url = `${window.location.origin}/checkin?code=${sessionCode}`;
-  const modal = document.createElement('div');
-  modal.className = 'modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
-  modal.innerHTML = `
-    <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4 text-center">
-      <h2 class="text-2xl font-bold mb-4">Check-In QR Code</h2>
-      <div class="bg-gray-100 p-4 rounded-lg mb-4">
-        <p class="text-4xl font-bold text-indigo-600 mb-2">${sessionCode}</p>
-        <p class="text-sm text-gray-600">Session Code</p>
-      </div>
-      <p class="text-sm text-gray-600 mb-4">
-        Students can scan this QR code or enter the code manually at:<br>
-        <a href="${url}" target="_blank" class="text-blue-600 hover:underline">${url}</a>
-      </p>
-      <div class="flex justify-center mb-4">
-        <div id="qrcode-container" class="inline-block p-4 bg-white border-2 border-gray-200 rounded-lg"></div>
-      </div>
-      <button onclick="this.closest('.modal').remove()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg">
-        Close
-      </button>
-    </div>
-  `;
-  
-  document.body.appendChild(modal);
-  
-  // Generate QR code (simple text representation for now)
-  // In production, you would use a QR code library like qrcode.js
-  document.getElementById('qrcode-container').innerHTML = `
-    <div class="text-6xl">📱</div>
-    <p class="text-xs text-gray-500 mt-2">QR Code: ${sessionCode}</p>
-    <p class="text-xs text-gray-400">(Install QR library for actual QR)</p>
-  `;
 }
 
 async function takeAttendanceManual() {
@@ -1990,9 +2197,14 @@ function renderAssignments(assignments, lessons) {
         <h2 class="text-2xl font-bold text-gray-800">
           <i class="fas fa-clipboard-list mr-2"></i>Manage Assignments
         </h2>
-        <button onclick="openAssignmentModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg font-semibold transition">
-          <i class="fas fa-plus mr-2"></i>Create Assignment
-        </button>
+        <div class="flex gap-2">
+          <button onclick="exportGradesCSV()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-3 rounded-lg font-semibold transition">
+            <i class="fas fa-download mr-2"></i>Export Grades
+          </button>
+          <button onclick="openAssignmentModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg font-semibold transition">
+            <i class="fas fa-plus mr-2"></i>Create Assignment
+          </button>
+        </div>
       </div>
       
       ${assignments.length === 0 ? `

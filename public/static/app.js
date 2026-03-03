@@ -214,6 +214,7 @@ function renderStudentDashboard(data, unreadData = { unreadAnnouncements: 0, una
   const html = `
     <div class="mb-8">
       <h2 class="text-3xl font-bold text-gray-800 mb-2">Welcome back, ${data.user.full_name}!</h2>
+      ${data.user.job_title || data.user.company ? `<p class="text-gray-700 mb-1">${data.user.job_title || ''}${data.user.job_title && data.user.company ? ' at ' : ''}${data.user.company || ''}</p>` : ''}
       <p class="text-gray-600">Student ID: ${data.user.student_id || 'N/A'} | Cohort: ${data.cohort?.name || 'Not enrolled'}</p>
     </div>
     

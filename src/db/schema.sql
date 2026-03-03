@@ -8,6 +8,10 @@ CREATE TABLE IF NOT EXISTS users (
   full_name TEXT NOT NULL,
   student_id TEXT UNIQUE,
   profile_picture TEXT,
+  company TEXT,
+  department TEXT,
+  job_title TEXT,
+  work_experience_years NUMERIC,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   last_login TIMESTAMP,
   is_active BOOLEAN DEFAULT true

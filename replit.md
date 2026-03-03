@@ -17,8 +17,9 @@ Preferred communication style: Simple, everyday language.
 
 ### Database
 - **PostgreSQL** via `pg` library for data persistence
-- Schema includes: users, cohorts, enrollments, lessons, lesson_materials, assignments, submissions, attendance, attendance_sessions, feedback, questions, question_replies, announcements, announcement_reads
+- Schema includes: users (with profile fields: company, department, job_title, work_experience_years), cohorts, enrollments, lessons, lesson_materials, assignments, submissions, attendance, attendance_sessions, feedback, questions, question_replies, announcements, announcement_reads
 - Connection pooling through pg.Pool for efficient database connections
+- 51 real students imported from FB6783 S61 class roster with default password "CityU2025!"
 
 ### Frontend
 - Vanilla JavaScript with server-rendered HTML pages
@@ -32,7 +33,11 @@ Preferred communication style: Simple, everyday language.
 - Middleware pattern for route protection (`requireAuth`, `requireProfessor`)
 
 ### Key Features
-- **Attendance System**: Session codes (6-digit) with QR code generation, self-service student check-in, manual attendance recording
+- **Bulk Student Import**: Excel/CSV upload via admin panel with smart column mapping, or API endpoint POST /api/admin/students/bulk-import
+- **Student Profiles**: Extended with company, department, job_title, work_experience_years fields
+- **Grading Panel**: Professor can view submissions per assignment, grade/review, export grades as CSV
+- **Student Detail View**: Click student in admin to see attendance history, assignment grades, lesson progress
+- **Attendance System**: Session codes (6-digit) with QR code generation (QRCode.js), self-service student check-in, manual attendance recording
 - **AI Grading**: Fully integrated with OpenAI via Replit AI Integrations. Supports:
   - Structured questions (essay, short answer, multiple choice) with per-question points
   - Auto-grade mode (instant AI grading on submission) or assisted mode (professor review)

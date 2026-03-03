@@ -196,9 +196,84 @@ admin.get('/students', async (c: AuthContext) => {
   }
 });
 
+admin.post('/students/bulk-import', async (c: AuthContext) => {
+  try {
+    const { students } = await c.req.json();
+
+    if (!Array.isArray(students) || students.length === 0) {
+      return c.json<ApiResponse>({ success: false, error: 'students array is required and must not be empty' }, 400);
+    }
+
+    const defaultPassword = 'CityU2025!';
+    const encoder = new TextEncoder();
+    const data = encoder.encode(defaultPassword + 'default-salt');
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    const passwordHash = `default-salt:${hashHex}`;
+
+    let created = 0;
+    let skipped = 0;
+    const errors: string[] = [];
+    const skippedEmails: string[] = [];
+
+    for (const s of students) {
+      try {
+        if (!s.email || !s.full_name) {
+          errors.push(`Missing email or full_name for entry: ${JSON.stringify(s)}`);
+          continue;
+        }
+
+        const existing = await queryOne('SELECT id FROM users WHERE email = $1', [s.email]);
+        if (existing) {
+          skipped++;
+          skippedEmails.push(s.email);
+          continue;
+        }
+
+        const userResult = await execute(`
+          INSERT INTO users (email, password_hash, role, full_name, student_id, company, department, job_title, work_experience_years)
+          VALUES ($1, $2, 'student', $3, $4, $5, $6, $7, $8)
+        `, [
+          s.email,
+          passwordHash,
+          s.full_name,
+          s.student_id || null,
+          s.company || null,
+          s.department || null,
+          s.job_title || null,
+          s.work_experience_years != null ? s.work_experience_years : null
+        ]);
+
+        const userId = userResult.insertedId as number;
+
+        if (s.cohort_id) {
+          await execute(`
+            INSERT INTO enrollments (student_id, cohort_id, status)
+            VALUES ($1, $2, 'active')
+          `, [userId, s.cohort_id]);
+        }
+
+        created++;
+      } catch (err: any) {
+        errors.push(`Error importing ${s.email}: ${err.message}`);
+      }
+    }
+
+    return c.json<ApiResponse>({
+      success: true,
+      data: { created, skipped, skippedEmails, errors },
+      message: `Import complete: ${created} created, ${skipped} skipped, ${errors.length} errors`
+    });
+  } catch (error) {
+    console.error('Bulk import error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to bulk import students' }, 500);
+  }
+});
+
 admin.post('/students', async (c: AuthContext) => {
   try {
-    const { email, full_name, student_id, cohort_id, password } = await c.req.json();
+    const { email, full_name, student_id, cohort_id, password, company, department, job_title, work_experience_years } = await c.req.json();
     
     if (!email || !full_name) {
       return c.json<ApiResponse>({ success: false, error: 'Email and full name are required' }, 400);
@@ -218,9 +293,9 @@ admin.post('/students', async (c: AuthContext) => {
     const passwordHash = `default-salt:${hashHex}`;
     
     const userResult = await execute(`
-      INSERT INTO users (email, password_hash, role, full_name, student_id)
-      VALUES ($1, $2, 'student', $3, $4)
-    `, [email, passwordHash, full_name, student_id || null]);
+      INSERT INTO users (email, password_hash, role, full_name, student_id, company, department, job_title, work_experience_years)
+      VALUES ($1, $2, 'student', $3, $4, $5, $6, $7, $8)
+    `, [email, passwordHash, full_name, student_id || null, company || null, department || null, job_title || null, work_experience_years != null ? work_experience_years : null]);
     
     const userId = userResult.insertedId as number;
     
@@ -245,13 +320,14 @@ admin.post('/students', async (c: AuthContext) => {
 admin.put('/students/:id', async (c: AuthContext) => {
   try {
     const id = parseInt(c.req.param('id'));
-    const { full_name, student_id, email, is_active } = await c.req.json();
+    const { full_name, student_id, email, is_active, company, department, job_title, work_experience_years } = await c.req.json();
     
     await execute(`
       UPDATE users 
-      SET full_name = $1, student_id = $2, email = $3, is_active = $4
-      WHERE id = $5 AND role = 'student'
-    `, [full_name, student_id, email, is_active ? true : false, id]);
+      SET full_name = $1, student_id = $2, email = $3, is_active = $4,
+          company = $5, department = $6, job_title = $7, work_experience_years = $8
+      WHERE id = $9 AND role = 'student'
+    `, [full_name, student_id, email, is_active ? true : false, company || null, department || null, job_title || null, work_experience_years != null ? work_experience_years : null, id]);
     
     return c.json<ApiResponse>({
       success: true,
@@ -380,6 +456,201 @@ admin.put('/cohorts/:id', async (c: AuthContext) => {
   } catch (error) {
     console.error('Update cohort error:', error);
     return c.json<ApiResponse>({ success: false, error: 'Failed to update cohort' }, 500);
+  }
+});
+
+admin.get('/assignments/:id/submissions', async (c: AuthContext) => {
+  try {
+    const assignmentId = parseInt(c.req.param('id'));
+
+    const submissions = await query(`
+      SELECT s.*,
+             u.student_id as student_code, u.full_name as student_name, u.email,
+             grader.full_name as graded_by_name
+      FROM submissions s
+      JOIN users u ON s.student_id = u.id
+      LEFT JOIN users grader ON s.graded_by = grader.id
+      WHERE s.assignment_id = $1
+      ORDER BY s.submitted_at DESC
+    `, [assignmentId]);
+
+    for (const submission of submissions) {
+      const files = await query(`
+        SELECT * FROM submission_files WHERE submission_id = $1
+      `, [(submission as any).id]);
+      (submission as any).files = files;
+    }
+
+    return c.json<ApiResponse>({
+      success: true,
+      data: { submissions: submissions || [] }
+    });
+  } catch (error) {
+    console.error('Get submissions error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to fetch submissions' }, 500);
+  }
+});
+
+admin.put('/submissions/:id/grade', async (c: AuthContext) => {
+  try {
+    const submissionId = parseInt(c.req.param('id'));
+    const user = c.get('user');
+    const { grade, feedback, professor_comments, status } = await c.req.json();
+
+    await execute(`
+      UPDATE submissions 
+      SET final_grade = $1, feedback = $2, professor_comments = $3, 
+          status = $4, graded_by = $5, graded_at = NOW()
+      WHERE id = $6
+    `, [
+      grade !== undefined ? grade : null,
+      feedback || null,
+      professor_comments || null,
+      status || 'graded',
+      user.userId,
+      submissionId
+    ]);
+
+    return c.json<ApiResponse>({
+      success: true,
+      message: 'Submission graded successfully'
+    });
+  } catch (error) {
+    console.error('Grade submission error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to grade submission' }, 500);
+  }
+});
+
+admin.get('/grades/export', async (c: AuthContext) => {
+  try {
+    const cohortId = c.req.query('cohort_id');
+
+    if (!cohortId) {
+      return c.json<ApiResponse>({ success: false, error: 'cohort_id is required' }, 400);
+    }
+
+    const rows = await query(`
+      SELECT 
+        u.student_id,
+        u.full_name,
+        u.email,
+        a.title as assignment_title,
+        a.type as assignment_type,
+        a.total_points,
+        s.status as submission_status,
+        s.submitted_at,
+        s.ai_grade,
+        s.final_grade,
+        s.grade,
+        s.feedback,
+        s.professor_comments,
+        s.graded_at,
+        grader.full_name as graded_by_name
+      FROM users u
+      INNER JOIN enrollments e ON u.id = e.student_id
+      CROSS JOIN assignments a
+      LEFT JOIN submissions s ON s.assignment_id = a.id AND s.student_id = u.id
+      LEFT JOIN users grader ON s.graded_by = grader.id
+      WHERE e.cohort_id = $1 AND e.status = 'active' AND a.cohort_id = $1 AND u.role = 'student'
+      ORDER BY u.full_name, a.title
+    `, [parseInt(cohortId)]);
+
+    const headers = ['Student ID', 'Full Name', 'Email', 'Assignment', 'Type', 'Total Points', 'Status', 'Submitted At', 'AI Grade', 'Final Grade', 'Grade', 'Feedback', 'Professor Comments', 'Graded At', 'Graded By'];
+    const csvLines = [headers.join(',')];
+
+    for (const row of rows) {
+      const r = row as any;
+      const esc = (v: any) => v == null || v === '' ? '' : `"${String(v).replace(/"/g, '""')}"`;
+      const line = [
+        esc(r.student_id),
+        esc(r.full_name),
+        esc(r.email),
+        esc(r.assignment_title),
+        esc(r.assignment_type),
+        r.total_points || '',
+        r.submission_status || 'not_submitted',
+        r.submitted_at || '',
+        r.ai_grade !== null && r.ai_grade !== undefined ? r.ai_grade : '',
+        r.final_grade !== null && r.final_grade !== undefined ? r.final_grade : '',
+        r.grade !== null && r.grade !== undefined ? r.grade : '',
+        esc(r.feedback),
+        esc(r.professor_comments),
+        r.graded_at || '',
+        esc(r.graded_by_name)
+      ].join(',');
+      csvLines.push(line);
+    }
+
+    const csv = csvLines.join('\n');
+
+    return new Response(csv, {
+      headers: {
+        'Content-Type': 'text/csv',
+        'Content-Disposition': `attachment; filename="grades_export_cohort_${cohortId}.csv"`
+      }
+    });
+  } catch (error) {
+    console.error('Export grades error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to export grades' }, 500);
+  }
+});
+
+admin.get('/attendance/export', async (c: AuthContext) => {
+  try {
+    const cohortId = c.req.query('cohort_id');
+
+    if (!cohortId) {
+      return c.json<ApiResponse>({ success: false, error: 'cohort_id is required' }, 400);
+    }
+
+    const rows = await query(`
+      SELECT 
+        u.student_id,
+        u.full_name,
+        u.email,
+        l.lesson_number,
+        l.title as lesson_title,
+        a.attendance_date,
+        a.status,
+        a.check_in_time,
+        a.notes
+      FROM attendance a
+      LEFT JOIN users u ON a.student_id = u.id
+      LEFT JOIN lessons l ON a.lesson_id = l.id
+      WHERE a.cohort_id = $1
+      ORDER BY u.full_name, l.lesson_number, a.attendance_date
+    `, [parseInt(cohortId)]);
+
+    const headers = ['Student ID', 'Full Name', 'Email', 'Lesson Number', 'Lesson Title', 'Date', 'Status', 'Check-in Time', 'Notes'];
+    const csvLines = [headers.join(',')];
+
+    for (const row of rows) {
+      const r = row as any;
+      const line = [
+        r.student_id || '',
+        `"${(r.full_name || '').replace(/"/g, '""')}"`,
+        r.email || '',
+        r.lesson_number || '',
+        `"${(r.lesson_title || '').replace(/"/g, '""')}"`,
+        r.attendance_date || '',
+        r.status || '',
+        r.check_in_time || '',
+        `"${(r.notes || '').replace(/"/g, '""')}"`
+      ].join(',');
+      csvLines.push(line);
+    }
+
+    const csv = csvLines.join('\n');
+
+    return new Response(csv, {
+      headers: {
+        'Content-Type': 'text/csv',
+        'Content-Disposition': `attachment; filename="attendance_export_cohort_${cohortId}.csv"`
+      }
+    });
+  } catch (error) {
+    console.error('Export attendance error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to export attendance' }, 500);
   }
 });
 

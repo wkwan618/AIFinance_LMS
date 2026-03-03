@@ -51,7 +51,11 @@ auth.post('/login', async (c) => {
           email: user.email,
           role: user.role,
           fullName: user.full_name,
-          studentId: user.student_id
+          studentId: user.student_id,
+          company: user.company,
+          department: user.department,
+          jobTitle: user.job_title,
+          workExperienceYears: user.work_experience_years
         }
       }
     });

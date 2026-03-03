@@ -8,6 +8,12 @@ async function seedFileData() {
   });
 
   try {
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS company TEXT');
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS department TEXT');
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS job_title TEXT');
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS work_experience_years NUMERIC');
+    console.log('Schema migration: profile fields ensured');
+
     const result = await pool.query(
       `SELECT id, file_name, local_path FROM lesson_materials WHERE file_data IS NULL AND local_path IS NOT NULL`
     );

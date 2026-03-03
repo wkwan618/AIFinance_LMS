@@ -8,6 +8,10 @@ export interface User {
   full_name: string;
   student_id: string | null;
   profile_picture: string | null;
+  company: string | null;
+  department: string | null;
+  job_title: string | null;
+  work_experience_years: number | null;
   created_at: string;
   last_login: string | null;
   is_active: boolean;
