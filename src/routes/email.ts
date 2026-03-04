@@ -168,4 +168,49 @@ email.post('/test', async (c: AuthContext) => {
   }
 });
 
+email.post('/improve', async (c: AuthContext) => {
+  try {
+    const { content, instruction } = await c.req.json();
+    if (!content) {
+      return c.json<ApiResponse>({ success: false, error: 'Content is required' }, 400);
+    }
+
+    const OpenAI = (await import('openai')).default;
+    const openai = new OpenAI({
+      apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+      baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+    });
+
+    const systemPrompt = `You are a professional email writing assistant for a university professor teaching "Applications of Advanced Derivatives and AI in Finance" at CityU MBA program. 
+Your job is to improve the email content provided by the professor.
+- Make the tone professional but warm and approachable
+- Keep the message clear and concise
+- Use proper HTML formatting (paragraphs, bold, lists where appropriate)
+- Maintain any specific details (dates, assignment names, etc.) from the original
+- Do NOT add a subject line — only return the email body HTML
+- Do NOT wrap in <html>, <head>, or <body> tags — just the inner content
+${instruction ? `Additional instruction from professor: ${instruction}` : ''}`;
+
+    const response = await openai.chat.completions.create({
+      model: process.env.AI_INTEGRATIONS_OPENAI_MODEL_ID || 'gpt-4.1-mini',
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: `Please improve this email content:\n\n${content}` }
+      ],
+      temperature: 0.7,
+      max_tokens: 2000,
+    });
+
+    const improved = response.choices[0]?.message?.content || content;
+
+    return c.json<ApiResponse>({
+      success: true,
+      data: { improved }
+    });
+  } catch (error: any) {
+    console.error('AI improve error:', error);
+    return c.json<ApiResponse>({ success: false, error: error.message || 'AI improvement failed' }, 500);
+  }
+});
+
 export default email;

@@ -3812,12 +3812,27 @@ async function loadEmailPanel() {
 
           <div>
             <label class="block text-sm font-semibold text-gray-700 mb-1">Message</label>
-            <div class="flex gap-2 mb-2">
+            <div class="flex gap-2 mb-2 flex-wrap">
               <button onclick="insertEmailTemplate('announcement')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200">Announcement</button>
               <button onclick="insertEmailTemplate('reminder')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200">Reminder</button>
               <button onclick="insertEmailTemplate('assignment')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200">Assignment</button>
+              <span class="border-l border-gray-300 mx-1"></span>
+              <button onclick="improveEmailWithAI()" id="ai-improve-btn" class="text-xs bg-purple-100 text-purple-700 px-3 py-1 rounded hover:bg-purple-200 font-semibold">
+                <i class="fas fa-magic mr-1"></i>Improve with AI
+              </button>
             </div>
             <textarea id="email-body" rows="10" class="w-full border rounded-lg px-3 py-2 font-mono text-sm" placeholder="Write your email content here...&#10;&#10;You can use HTML tags for formatting."></textarea>
+            <div id="ai-instruction-row" class="hidden mt-2">
+              <div class="flex gap-2">
+                <input type="text" id="ai-instruction" class="flex-1 border rounded-lg px-3 py-2 text-sm" placeholder="Optional: tell AI how to improve (e.g. 'make it shorter', 'add urgency', 'more formal')">
+                <button onclick="runAIImprove()" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 text-sm whitespace-nowrap">
+                  <i class="fas fa-wand-magic-sparkles mr-1"></i>Go
+                </button>
+                <button onclick="document.getElementById('ai-instruction-row').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 px-2">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
+            </div>
           </div>
 
           <div class="flex gap-3">
@@ -4043,6 +4058,66 @@ async function sendTestEmail() {
       statusDiv.innerHTML = `<i class="fas fa-exclamation-circle mr-2"></i>${msg}`;
     } else {
       alert(msg);
+    }
+  }
+}
+
+function improveEmailWithAI() {
+  const body = document.getElementById('email-body').value.trim();
+  if (!body) {
+    alert('Please write some email content first, then use AI to improve it.');
+    return;
+  }
+  document.getElementById('ai-instruction-row').classList.remove('hidden');
+  document.getElementById('ai-instruction').focus();
+}
+
+async function runAIImprove() {
+  const body = document.getElementById('email-body');
+  const content = body.value.trim();
+  if (!content) return;
+
+  const instruction = document.getElementById('ai-instruction').value.trim();
+  const btn = document.querySelector('#ai-instruction-row button.bg-purple-600');
+  const originalBtn = btn.innerHTML;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Improving...';
+  btn.disabled = true;
+
+  try {
+    const res = await axios.post(`${API_BASE}/admin/email/improve`, {
+      content,
+      instruction: instruction || undefined
+    }, { headers: { Authorization: `Bearer ${authToken}` } });
+
+    if (res.data.success && res.data.data.improved) {
+      window._emailOriginal = content;
+      body.value = res.data.data.improved;
+      document.getElementById('ai-instruction-row').classList.add('hidden');
+
+      const statusDiv = document.getElementById('email-status');
+      if (statusDiv) {
+        statusDiv.className = 'mt-3 p-3 rounded-lg bg-purple-50 text-purple-700';
+        statusDiv.innerHTML = '<i class="fas fa-magic mr-2"></i>Content improved by AI. <button onclick="undoAIImprove()" class="underline ml-1 font-semibold">Undo</button>';
+      }
+    } else {
+      throw new Error(res.data.error || 'Failed to improve');
+    }
+  } catch (error) {
+    alert(error.response?.data?.error || error.message || 'AI improvement failed');
+  } finally {
+    btn.innerHTML = originalBtn;
+    btn.disabled = false;
+  }
+}
+
+function undoAIImprove() {
+  if (window._emailOriginal) {
+    document.getElementById('email-body').value = window._emailOriginal;
+    window._emailOriginal = null;
+    const statusDiv = document.getElementById('email-status');
+    if (statusDiv) {
+      statusDiv.className = 'hidden';
+      statusDiv.innerHTML = '';
     }
   }
 }
