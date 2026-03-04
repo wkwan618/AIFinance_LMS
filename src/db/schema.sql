@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS users (
   department TEXT,
   job_title TEXT,
   work_experience_years NUMERIC,
+  notes TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   last_login TIMESTAMP,
   is_active BOOLEAN DEFAULT true

@@ -532,6 +532,11 @@ async function openStudentModal(student = null) {
       </div>
       
       <div>
+        <label class="block text-sm font-medium mb-1">Notes</label>
+        <textarea id="student-notes" rows="3" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm" placeholder="Professor notes about this student...">${student?.notes || ''}</textarea>
+      </div>
+
+      <div>
         <label class="block text-sm font-medium mb-1">Enroll in Cohort</label>
         <select id="student-cohort" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
           <option value="">No enrollment</option>
@@ -574,7 +579,8 @@ async function saveStudent(id = null) {
     company: document.getElementById('student-company').value || null,
     department: document.getElementById('student-department').value || null,
     job_title: document.getElementById('student-job-title').value || null,
-    work_experience_years: parseFloat(document.getElementById('student-experience').value) || null
+    work_experience_years: parseFloat(document.getElementById('student-experience').value) || null,
+    notes: document.getElementById('student-notes').value || null
   };
   
   if (!id) {
@@ -888,6 +894,13 @@ async function viewStudentDetail(studentId) {
         </div>
       </div>
       
+      ${student.notes ? `
+      <div class="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6">
+        <h3 class="font-bold text-sm text-amber-700 mb-1"><i class="fas fa-sticky-note mr-1"></i>Professor Notes</h3>
+        <p class="text-sm text-gray-700 whitespace-pre-wrap">${student.notes}</p>
+      </div>
+      ` : ''}
+
       <div class="space-y-6">
         <div>
           <h3 class="font-bold text-lg mb-3"><i class="fas fa-clipboard-check mr-2 text-indigo-600"></i>Attendance History</h3>

@@ -175,7 +175,7 @@ admin.get('/students', async (c: AuthContext) => {
     const students = await query(`
       SELECT 
         u.id, u.email, u.role, u.full_name, u.student_id, u.profile_picture,
-        u.company, u.department, u.job_title, u.work_experience_years,
+        u.company, u.department, u.job_title, u.work_experience_years, u.notes,
         u.created_at, u.last_login, u.is_active,
         e.cohort_id,
         e.status as enrollment_status,
@@ -275,7 +275,7 @@ admin.post('/students/bulk-import', async (c: AuthContext) => {
 
 admin.post('/students', async (c: AuthContext) => {
   try {
-    const { email, full_name, student_id, cohort_id, password, company, department, job_title, work_experience_years } = await c.req.json();
+    const { email, full_name, student_id, cohort_id, password, company, department, job_title, work_experience_years, notes } = await c.req.json();
     
     if (!email || !full_name) {
       return c.json<ApiResponse>({ success: false, error: 'Email and full name are required' }, 400);
@@ -295,9 +295,9 @@ admin.post('/students', async (c: AuthContext) => {
     const passwordHash = `default-salt:${hashHex}`;
     
     const userResult = await execute(`
-      INSERT INTO users (email, password_hash, role, full_name, student_id, company, department, job_title, work_experience_years)
-      VALUES ($1, $2, 'student', $3, $4, $5, $6, $7, $8)
-    `, [email, passwordHash, full_name, student_id || null, company || null, department || null, job_title || null, work_experience_years != null ? work_experience_years : null]);
+      INSERT INTO users (email, password_hash, role, full_name, student_id, company, department, job_title, work_experience_years, notes)
+      VALUES ($1, $2, 'student', $3, $4, $5, $6, $7, $8, $9)
+    `, [email, passwordHash, full_name, student_id || null, company || null, department || null, job_title || null, work_experience_years != null ? work_experience_years : null, notes || null]);
     
     const userId = userResult.insertedId as number;
     
@@ -322,14 +322,14 @@ admin.post('/students', async (c: AuthContext) => {
 admin.put('/students/:id', async (c: AuthContext) => {
   try {
     const id = parseInt(c.req.param('id'));
-    const { full_name, student_id, email, is_active, company, department, job_title, work_experience_years } = await c.req.json();
+    const { full_name, student_id, email, is_active, company, department, job_title, work_experience_years, notes } = await c.req.json();
     
     await execute(`
       UPDATE users 
       SET full_name = $1, student_id = $2, email = $3, is_active = $4,
-          company = $5, department = $6, job_title = $7, work_experience_years = $8
-      WHERE id = $9 AND role = 'student'
-    `, [full_name, student_id, email, is_active ? true : false, company || null, department || null, job_title || null, work_experience_years != null ? work_experience_years : null, id]);
+          company = $5, department = $6, job_title = $7, work_experience_years = $8, notes = $9
+      WHERE id = $10 AND role = 'student'
+    `, [full_name, student_id, email, is_active ? true : false, company || null, department || null, job_title || null, work_experience_years != null ? work_experience_years : null, notes || null, id]);
     
     return c.json<ApiResponse>({
       success: true,

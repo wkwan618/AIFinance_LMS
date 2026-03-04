@@ -14,6 +14,7 @@ async function seedFileData() {
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS work_experience_years NUMERIC');
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_data BYTEA');
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_mime TEXT');
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS notes TEXT');
     await pool.query(`CREATE TABLE IF NOT EXISTS email_log (
       id SERIAL PRIMARY KEY,
       sender_id INTEGER REFERENCES users(id),
