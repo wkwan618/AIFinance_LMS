@@ -179,6 +179,19 @@ CREATE TABLE IF NOT EXISTS progress (
   UNIQUE(student_id, lesson_id)
 );
 
+CREATE TABLE IF NOT EXISTS email_log (
+  id SERIAL PRIMARY KEY,
+  sender_id INTEGER REFERENCES users(id),
+  subject TEXT NOT NULL,
+  body_html TEXT,
+  recipient_count INTEGER DEFAULT 0,
+  sent_count INTEGER DEFAULT 0,
+  failed_count INTEGER DEFAULT 0,
+  recipient_type TEXT,
+  cohort_id INTEGER,
+  sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
 CREATE INDEX IF NOT EXISTS idx_enrollments_student ON enrollments(student_id);

@@ -14,7 +14,19 @@ async function seedFileData() {
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS work_experience_years NUMERIC');
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_data BYTEA');
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_mime TEXT');
-    console.log('Schema migration: profile fields ensured');
+    await pool.query(`CREATE TABLE IF NOT EXISTS email_log (
+      id SERIAL PRIMARY KEY,
+      sender_id INTEGER REFERENCES users(id),
+      subject TEXT NOT NULL,
+      body_html TEXT,
+      recipient_count INTEGER DEFAULT 0,
+      sent_count INTEGER DEFAULT 0,
+      failed_count INTEGER DEFAULT 0,
+      recipient_type TEXT,
+      cohort_id INTEGER,
+      sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )`);
+    console.log('Schema migration: profile fields and email_log ensured');
 
     const result = await pool.query(
       `SELECT id, file_name, local_path FROM lesson_materials WHERE file_data IS NULL AND local_path IS NOT NULL`

@@ -10,6 +10,7 @@ import download from './routes/download';
 import attendance from './routes/attendance';
 import assignments from './routes/assignments';
 import qa from './routes/qa';
+import emailRoutes from './routes/email';
 import { queryOne } from './utils/pg';
 
 const app = new Hono();
@@ -25,6 +26,7 @@ app.route('/api/files', download);
 app.route('/api/attendance', attendance);
 app.route('/api/assignments', assignments);
 app.route('/api/qa', qa);
+app.route('/api/admin/email', emailRoutes);
 
 app.get('/api/users/:id/photo', async (c) => {
   try {
@@ -129,6 +131,9 @@ app.get('/admin', (c) => {
                     <button class="tab-btn flex-1 py-4 font-semibold" data-tab="materials">
                         <i class="fas fa-file-download mr-2"></i>Materials
                     </button>
+                    <button class="tab-btn flex-1 py-4 font-semibold" data-tab="email">
+                        <i class="fas fa-envelope mr-2"></i>Email
+                    </button>
                 </div>
             </div>
             
@@ -140,6 +145,7 @@ app.get('/admin', (c) => {
             <div id="qa-panel" class="tab-content hidden"></div>
             <div id="announcements-panel" class="tab-content hidden"></div>
             <div id="materials-panel" class="tab-content hidden"></div>
+            <div id="email-panel" class="tab-content hidden"></div>
         </div>
         
         <div id="lesson-modal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">

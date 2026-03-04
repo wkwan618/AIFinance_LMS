@@ -6,6 +6,7 @@ import pg from "pg";
 import * as fs from "fs";
 import * as path from "path";
 import OpenAI from "openai";
+import sgMail from "@sendgrid/mail";
 async function hashPassword(password) {
   const encoder = new TextEncoder();
   const salt = crypto.randomUUID();
@@ -90,6 +91,14 @@ function extractToken(authHeader) {
   }
   return authHeader.substring(7);
 }
+const auth$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  createToken,
+  extractToken,
+  hashPassword,
+  verifyPassword,
+  verifyToken
+}, Symbol.toStringTag, { value: "Module" }));
 const { Pool } = pg;
 let pool = null;
 function getPool() {
@@ -129,16 +138,16 @@ async function execute(sql, params = []) {
     client.release();
   }
 }
-async function getUserByEmail(email) {
-  return queryOne("SELECT * FROM users WHERE email = $1 AND is_active = true", [email]);
+async function getUserByEmail(email2) {
+  return queryOne("SELECT * FROM users WHERE email = $1 AND is_active = true", [email2]);
 }
 async function getUserById(id) {
   return queryOne("SELECT * FROM users WHERE id = $1 AND is_active = true", [id]);
 }
-async function createUser(email, passwordHash, role, fullName, studentId = null) {
+async function createUser(email2, passwordHash, role, fullName, studentId = null) {
   const result = await execute(
     "INSERT INTO users (email, password_hash, role, full_name, student_id) VALUES ($1, $2, $3, $4, $5)",
-    [email, passwordHash, role, fullName, studentId]
+    [email2, passwordHash, role, fullName, studentId]
   );
   return result.insertedId;
 }
@@ -230,14 +239,14 @@ async function updateLastLogin(userId) {
 const auth = new Hono();
 auth.post("/login", async (c) => {
   try {
-    const { email, password } = await c.req.json();
-    if (!email || !password) {
+    const { email: email2, password } = await c.req.json();
+    if (!email2 || !password) {
       return c.json({
         success: false,
         error: "Email and password are required"
       }, 400);
     }
-    const user = await getUserByEmail(email);
+    const user = await getUserByEmail(email2);
     if (!user) {
       return c.json({
         success: false,
@@ -266,7 +275,11 @@ auth.post("/login", async (c) => {
           email: user.email,
           role: user.role,
           fullName: user.full_name,
-          studentId: user.student_id
+          studentId: user.student_id,
+          company: user.company,
+          department: user.department,
+          jobTitle: user.job_title,
+          workExperienceYears: user.work_experience_years
         }
       }
     });
@@ -280,14 +293,14 @@ auth.post("/login", async (c) => {
 });
 auth.post("/register", async (c) => {
   try {
-    const { email, password, fullName, studentId } = await c.req.json();
-    if (!email || !password || !fullName) {
+    const { email: email2, password, fullName, studentId } = await c.req.json();
+    if (!email2 || !password || !fullName) {
       return c.json({
         success: false,
         error: "Email, password, and full name are required"
       }, 400);
     }
-    const existingUser = await getUserByEmail(email);
+    const existingUser = await getUserByEmail(email2);
     if (existingUser) {
       return c.json({
         success: false,
@@ -296,7 +309,7 @@ auth.post("/register", async (c) => {
     }
     const passwordHash = await hashPassword(password);
     const userId = await createUser(
-      email,
+      email2,
       passwordHash,
       "student",
       fullName,
@@ -308,7 +321,7 @@ auth.post("/register", async (c) => {
     }
     const token = await createToken({
       userId,
-      email,
+      email: email2,
       role: "student"
     });
     return c.json({
@@ -317,7 +330,7 @@ auth.post("/register", async (c) => {
         token,
         user: {
           id: userId,
-          email,
+          email: email2,
           role: "student",
           fullName,
           studentId
@@ -466,6 +479,10 @@ dashboard.get("/student/:userId", async (c) => {
         full_name: user.full_name,
         student_id: user.student_id,
         profile_picture: user.profile_picture,
+        company: user.company,
+        department: user.department,
+        job_title: user.job_title,
+        work_experience_years: user.work_experience_years,
         created_at: user.created_at,
         last_login: user.last_login,
         is_active: user.is_active,
@@ -532,6 +549,10 @@ dashboard.get("/professor/:userId", async (c) => {
         full_name: user.full_name,
         student_id: user.student_id,
         profile_picture: user.profile_picture,
+        company: user.company,
+        department: user.department,
+        job_title: user.job_title,
+        work_experience_years: user.work_experience_years,
         created_at: user.created_at,
         last_login: user.last_login,
         is_active: user.is_active,
@@ -727,7 +748,9 @@ admin.get("/students", async (c) => {
   try {
     const students = await query(`
       SELECT 
-        u.*,
+        u.id, u.email, u.role, u.full_name, u.student_id, u.profile_picture,
+        u.company, u.department, u.job_title, u.work_experience_years,
+        u.created_at, u.last_login, u.is_active,
         e.cohort_id,
         e.status as enrollment_status,
         c.name as cohort_name,
@@ -747,13 +770,77 @@ admin.get("/students", async (c) => {
     return c.json({ success: false, error: "Failed to fetch students" }, 500);
   }
 });
+admin.post("/students/bulk-import", async (c) => {
+  try {
+    const { students } = await c.req.json();
+    if (!Array.isArray(students) || students.length === 0) {
+      return c.json({ success: false, error: "students array is required and must not be empty" }, 400);
+    }
+    const defaultPassword = "CityU2025!";
+    const encoder = new TextEncoder();
+    const data = encoder.encode(defaultPassword + "default-salt");
+    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    const hashHex = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+    const passwordHash = `default-salt:${hashHex}`;
+    let created = 0;
+    let skipped = 0;
+    const errors = [];
+    const skippedEmails = [];
+    for (const s of students) {
+      try {
+        if (!s.email || !s.full_name) {
+          errors.push(`Missing email or full_name for entry: ${JSON.stringify(s)}`);
+          continue;
+        }
+        const existing = await queryOne("SELECT id FROM users WHERE email = $1", [s.email]);
+        if (existing) {
+          skipped++;
+          skippedEmails.push(s.email);
+          continue;
+        }
+        const userResult = await execute(`
+          INSERT INTO users (email, password_hash, role, full_name, student_id, company, department, job_title, work_experience_years)
+          VALUES ($1, $2, 'student', $3, $4, $5, $6, $7, $8)
+        `, [
+          s.email,
+          passwordHash,
+          s.full_name,
+          s.student_id || null,
+          s.company || null,
+          s.department || null,
+          s.job_title || null,
+          s.work_experience_years != null ? s.work_experience_years : null
+        ]);
+        const userId = userResult.insertedId;
+        if (s.cohort_id) {
+          await execute(`
+            INSERT INTO enrollments (student_id, cohort_id, status)
+            VALUES ($1, $2, 'active')
+          `, [userId, s.cohort_id]);
+        }
+        created++;
+      } catch (err) {
+        errors.push(`Error importing ${s.email}: ${err.message}`);
+      }
+    }
+    return c.json({
+      success: true,
+      data: { created, skipped, skippedEmails, errors },
+      message: `Import complete: ${created} created, ${skipped} skipped, ${errors.length} errors`
+    });
+  } catch (error) {
+    console.error("Bulk import error:", error);
+    return c.json({ success: false, error: "Failed to bulk import students" }, 500);
+  }
+});
 admin.post("/students", async (c) => {
   try {
-    const { email, full_name, student_id, cohort_id, password } = await c.req.json();
-    if (!email || !full_name) {
+    const { email: email2, full_name, student_id, cohort_id, password, company, department, job_title, work_experience_years } = await c.req.json();
+    if (!email2 || !full_name) {
       return c.json({ success: false, error: "Email and full name are required" }, 400);
     }
-    const existing = await queryOne("SELECT id FROM users WHERE email = $1", [email]);
+    const existing = await queryOne("SELECT id FROM users WHERE email = $1", [email2]);
     if (existing) {
       return c.json({ success: false, error: "Email already exists" }, 409);
     }
@@ -765,9 +852,9 @@ admin.post("/students", async (c) => {
     const hashHex = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
     const passwordHash = `default-salt:${hashHex}`;
     const userResult = await execute(`
-      INSERT INTO users (email, password_hash, role, full_name, student_id)
-      VALUES ($1, $2, 'student', $3, $4)
-    `, [email, passwordHash, full_name, student_id || null]);
+      INSERT INTO users (email, password_hash, role, full_name, student_id, company, department, job_title, work_experience_years)
+      VALUES ($1, $2, 'student', $3, $4, $5, $6, $7, $8)
+    `, [email2, passwordHash, full_name, student_id || null, company || null, department || null, job_title || null, work_experience_years != null ? work_experience_years : null]);
     const userId = userResult.insertedId;
     if (cohort_id) {
       await execute(`
@@ -788,12 +875,13 @@ admin.post("/students", async (c) => {
 admin.put("/students/:id", async (c) => {
   try {
     const id = parseInt(c.req.param("id"));
-    const { full_name, student_id, email, is_active } = await c.req.json();
+    const { full_name, student_id, email: email2, is_active, company, department, job_title, work_experience_years } = await c.req.json();
     await execute(`
       UPDATE users 
-      SET full_name = $1, student_id = $2, email = $3, is_active = $4
-      WHERE id = $5 AND role = 'student'
-    `, [full_name, student_id, email, is_active ? true : false, id]);
+      SET full_name = $1, student_id = $2, email = $3, is_active = $4,
+          company = $5, department = $6, job_title = $7, work_experience_years = $8
+      WHERE id = $9 AND role = 'student'
+    `, [full_name, student_id, email2, is_active ? true : false, company || null, department || null, job_title || null, work_experience_years != null ? work_experience_years : null, id]);
     return c.json({
       success: true,
       message: "Student updated successfully"
@@ -904,6 +992,180 @@ admin.put("/cohorts/:id", async (c) => {
   } catch (error) {
     console.error("Update cohort error:", error);
     return c.json({ success: false, error: "Failed to update cohort" }, 500);
+  }
+});
+admin.get("/assignments/:id/submissions", async (c) => {
+  try {
+    const assignmentId = parseInt(c.req.param("id"));
+    const submissions = await query(`
+      SELECT s.*,
+             u.student_id as student_code, u.full_name as student_name, u.email,
+             grader.full_name as graded_by_name
+      FROM submissions s
+      JOIN users u ON s.student_id = u.id
+      LEFT JOIN users grader ON s.graded_by = grader.id
+      WHERE s.assignment_id = $1
+      ORDER BY s.submitted_at DESC
+    `, [assignmentId]);
+    for (const submission of submissions) {
+      const files2 = await query(`
+        SELECT * FROM submission_files WHERE submission_id = $1
+      `, [submission.id]);
+      submission.files = files2;
+    }
+    return c.json({
+      success: true,
+      data: { submissions: submissions || [] }
+    });
+  } catch (error) {
+    console.error("Get submissions error:", error);
+    return c.json({ success: false, error: "Failed to fetch submissions" }, 500);
+  }
+});
+admin.put("/submissions/:id/grade", async (c) => {
+  try {
+    const submissionId = parseInt(c.req.param("id"));
+    const user = c.get("user");
+    const { grade, feedback, professor_comments, status } = await c.req.json();
+    await execute(`
+      UPDATE submissions 
+      SET final_grade = $1, feedback = $2, professor_comments = $3, 
+          status = $4, graded_by = $5, graded_at = NOW()
+      WHERE id = $6
+    `, [
+      grade !== void 0 ? grade : null,
+      feedback || null,
+      professor_comments || null,
+      status || "graded",
+      user.userId,
+      submissionId
+    ]);
+    return c.json({
+      success: true,
+      message: "Submission graded successfully"
+    });
+  } catch (error) {
+    console.error("Grade submission error:", error);
+    return c.json({ success: false, error: "Failed to grade submission" }, 500);
+  }
+});
+admin.get("/grades/export", async (c) => {
+  try {
+    const cohortId = c.req.query("cohort_id");
+    if (!cohortId) {
+      return c.json({ success: false, error: "cohort_id is required" }, 400);
+    }
+    const rows = await query(`
+      SELECT 
+        u.student_id,
+        u.full_name,
+        u.email,
+        a.title as assignment_title,
+        a.type as assignment_type,
+        a.total_points,
+        s.status as submission_status,
+        s.submitted_at,
+        s.ai_grade,
+        s.final_grade,
+        s.grade,
+        s.feedback,
+        s.professor_comments,
+        s.graded_at,
+        grader.full_name as graded_by_name
+      FROM users u
+      INNER JOIN enrollments e ON u.id = e.student_id
+      CROSS JOIN assignments a
+      LEFT JOIN submissions s ON s.assignment_id = a.id AND s.student_id = u.id
+      LEFT JOIN users grader ON s.graded_by = grader.id
+      WHERE e.cohort_id = $1 AND e.status = 'active' AND a.cohort_id = $1 AND u.role = 'student'
+      ORDER BY u.full_name, a.title
+    `, [parseInt(cohortId)]);
+    const headers = ["Student ID", "Full Name", "Email", "Assignment", "Type", "Total Points", "Status", "Submitted At", "AI Grade", "Final Grade", "Grade", "Feedback", "Professor Comments", "Graded At", "Graded By"];
+    const csvLines = [headers.join(",")];
+    for (const row of rows) {
+      const r = row;
+      const esc = (v) => v == null || v === "" ? "" : `"${String(v).replace(/"/g, '""')}"`;
+      const line = [
+        esc(r.student_id),
+        esc(r.full_name),
+        esc(r.email),
+        esc(r.assignment_title),
+        esc(r.assignment_type),
+        r.total_points || "",
+        r.submission_status || "not_submitted",
+        r.submitted_at || "",
+        r.ai_grade !== null && r.ai_grade !== void 0 ? r.ai_grade : "",
+        r.final_grade !== null && r.final_grade !== void 0 ? r.final_grade : "",
+        r.grade !== null && r.grade !== void 0 ? r.grade : "",
+        esc(r.feedback),
+        esc(r.professor_comments),
+        r.graded_at || "",
+        esc(r.graded_by_name)
+      ].join(",");
+      csvLines.push(line);
+    }
+    const csv = csvLines.join("\n");
+    return new Response(csv, {
+      headers: {
+        "Content-Type": "text/csv",
+        "Content-Disposition": `attachment; filename="grades_export_cohort_${cohortId}.csv"`
+      }
+    });
+  } catch (error) {
+    console.error("Export grades error:", error);
+    return c.json({ success: false, error: "Failed to export grades" }, 500);
+  }
+});
+admin.get("/attendance/export", async (c) => {
+  try {
+    const cohortId = c.req.query("cohort_id");
+    if (!cohortId) {
+      return c.json({ success: false, error: "cohort_id is required" }, 400);
+    }
+    const rows = await query(`
+      SELECT 
+        u.student_id,
+        u.full_name,
+        u.email,
+        l.lesson_number,
+        l.title as lesson_title,
+        a.attendance_date,
+        a.status,
+        a.check_in_time,
+        a.notes
+      FROM attendance a
+      LEFT JOIN users u ON a.student_id = u.id
+      LEFT JOIN lessons l ON a.lesson_id = l.id
+      WHERE a.cohort_id = $1
+      ORDER BY u.full_name, l.lesson_number, a.attendance_date
+    `, [parseInt(cohortId)]);
+    const headers = ["Student ID", "Full Name", "Email", "Lesson Number", "Lesson Title", "Date", "Status", "Check-in Time", "Notes"];
+    const csvLines = [headers.join(",")];
+    for (const row of rows) {
+      const r = row;
+      const line = [
+        r.student_id || "",
+        `"${(r.full_name || "").replace(/"/g, '""')}"`,
+        r.email || "",
+        r.lesson_number || "",
+        `"${(r.lesson_title || "").replace(/"/g, '""')}"`,
+        r.attendance_date || "",
+        r.status || "",
+        r.check_in_time || "",
+        `"${(r.notes || "").replace(/"/g, '""')}"`
+      ].join(",");
+      csvLines.push(line);
+    }
+    const csv = csvLines.join("\n");
+    return new Response(csv, {
+      headers: {
+        "Content-Type": "text/csv",
+        "Content-Disposition": `attachment; filename="attendance_export_cohort_${cohortId}.csv"`
+      }
+    });
+  } catch (error) {
+    console.error("Export attendance error:", error);
+    return c.json({ success: false, error: "Failed to export attendance" }, 500);
   }
 });
 const files = new Hono();
@@ -2507,6 +2769,179 @@ qa.delete("/admin/announcements/:id", async (c) => {
     return c.json({ success: false, error: "Failed to delete announcement" }, 500);
   }
 });
+let connectionSettings;
+async function getCredentials() {
+  const hostname = process.env.REPLIT_CONNECTORS_HOSTNAME;
+  const xReplitToken = process.env.REPL_IDENTITY ? "repl " + process.env.REPL_IDENTITY : process.env.WEB_REPL_RENEWAL ? "depl " + process.env.WEB_REPL_RENEWAL : null;
+  if (!xReplitToken) {
+    throw new Error("X-Replit-Token not found for repl/depl");
+  }
+  connectionSettings = await fetch(
+    "https://" + hostname + "/api/v2/connection?include_secrets=true&connector_names=sendgrid",
+    {
+      headers: {
+        "Accept": "application/json",
+        "X-Replit-Token": xReplitToken
+      }
+    }
+  ).then((res) => res.json()).then((data) => {
+    var _a;
+    return (_a = data.items) == null ? void 0 : _a[0];
+  });
+  if (!connectionSettings || (!connectionSettings.settings.api_key || !connectionSettings.settings.from_email)) {
+    throw new Error("SendGrid not connected");
+  }
+  return { apiKey: connectionSettings.settings.api_key, email: connectionSettings.settings.from_email };
+}
+async function getUncachableSendGridClient() {
+  const { apiKey, email: email2 } = await getCredentials();
+  sgMail.setApiKey(apiKey);
+  return {
+    client: sgMail,
+    fromEmail: email2
+  };
+}
+const email = new Hono();
+email.use("/*", requireAuth);
+email.use("/*", requireProfessor);
+email.post("/send", async (c) => {
+  var _a, _b, _c;
+  try {
+    const { subject, html_body, text_body, recipient_type, cohort_id, student_ids } = await c.req.json();
+    if (!subject || !html_body && !text_body) {
+      return c.json({ success: false, error: "Subject and body are required" }, 400);
+    }
+    let recipients = [];
+    if (recipient_type === "all") {
+      recipients = await query(
+        `SELECT u.id, u.email, u.full_name FROM users u WHERE u.role = 'student' AND u.is_active = true ORDER BY u.full_name`
+      );
+    } else if (recipient_type === "cohort" && cohort_id) {
+      recipients = await query(
+        `SELECT u.id, u.email, u.full_name FROM users u
+         JOIN enrollments e ON u.id = e.student_id AND e.status = 'active'
+         WHERE e.cohort_id = $1 AND u.role = 'student' AND u.is_active = true
+         ORDER BY u.full_name`,
+        [cohort_id]
+      );
+    } else if (recipient_type === "selected" && (student_ids == null ? void 0 : student_ids.length) > 0) {
+      const placeholders = student_ids.map((_, i) => `$${i + 1}`).join(",");
+      recipients = await query(
+        `SELECT id, email, full_name FROM users WHERE id IN (${placeholders}) AND role = 'student' AND is_active = true`,
+        student_ids
+      );
+    } else {
+      return c.json({ success: false, error: "Invalid recipient selection" }, 400);
+    }
+    if (recipients.length === 0) {
+      return c.json({ success: false, error: "No recipients found" }, 400);
+    }
+    const validRecipients = recipients.filter((r) => r.email && !r.email.includes("@placeholder."));
+    if (validRecipients.length === 0) {
+      return c.json({ success: false, error: "No valid email addresses found (all are placeholders)" }, 400);
+    }
+    const { client, fromEmail } = await getUncachableSendGridClient();
+    const professorName = ((_a = c.get("user")) == null ? void 0 : _a.full_name) || "Professor";
+    let sent = 0;
+    let failed = 0;
+    const errors = [];
+    const batchSize = 20;
+    for (let i = 0; i < validRecipients.length; i += batchSize) {
+      const batch = validRecipients.slice(i, i + batchSize);
+      const messages = batch.map((r) => ({
+        to: r.email,
+        from: { email: fromEmail, name: professorName },
+        subject,
+        text: text_body || "",
+        html: html_body || `<p>${text_body}</p>`
+      }));
+      try {
+        await client.send(messages);
+        sent += batch.length;
+      } catch (err) {
+        console.error("SendGrid batch error:", ((_b = err == null ? void 0 : err.response) == null ? void 0 : _b.body) || err.message);
+        for (const r of batch) {
+          try {
+            await client.send({
+              to: r.email,
+              from: { email: fromEmail, name: professorName },
+              subject,
+              text: text_body || "",
+              html: html_body || `<p>${text_body}</p>`
+            });
+            sent++;
+          } catch (individualErr) {
+            failed++;
+            errors.push(`${r.email}: ${(individualErr == null ? void 0 : individualErr.message) || "Failed"}`);
+          }
+        }
+      }
+    }
+    await execute(
+      `INSERT INTO email_log (sender_id, subject, body_html, recipient_count, sent_count, failed_count, recipient_type, cohort_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [(_c = c.get("user")) == null ? void 0 : _c.id, subject, html_body || text_body, validRecipients.length, sent, failed, recipient_type, cohort_id || null]
+    );
+    const skippedPlaceholders = recipients.length - validRecipients.length;
+    return c.json({
+      success: true,
+      data: {
+        sent,
+        failed,
+        total: validRecipients.length,
+        skipped_placeholder: skippedPlaceholders,
+        errors: errors.length > 0 ? errors : void 0
+      }
+    });
+  } catch (error) {
+    console.error("Email send error:", error);
+    return c.json({ success: false, error: error.message || "Failed to send emails" }, 500);
+  }
+});
+email.get("/log", async (c) => {
+  try {
+    const logs = await query(
+      `SELECT * FROM email_log ORDER BY sent_at DESC LIMIT 50`
+    );
+    return c.json({ success: true, data: { logs } });
+  } catch (error) {
+    console.error("Email log error:", error);
+    return c.json({ success: false, error: "Failed to fetch email log" }, 500);
+  }
+});
+email.post("/test", async (c) => {
+  var _a, _b, _c, _d, _e, _f;
+  try {
+    const { client, fromEmail } = await getUncachableSendGridClient();
+    const professorEmail = (_a = c.get("user")) == null ? void 0 : _a.email;
+    await client.send({
+      to: professorEmail || fromEmail,
+      from: { email: fromEmail, name: "Finance Course LMS" },
+      subject: "Test Email - Finance Course LMS",
+      text: "This is a test email from the Finance Course LMS.",
+      html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <div style="background: linear-gradient(135deg, #667eea, #764ba2); padding: 20px; border-radius: 8px 8px 0 0;">
+          <h1 style="color: white; margin: 0;">Finance Course LMS</h1>
+        </div>
+        <div style="padding: 20px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px;">
+          <p>This is a test email from the Finance Course LMS email system.</p>
+          <p>If you received this, email sending is working correctly!</p>
+          <p style="color: #6b7280; font-size: 12px;">Sent from: ${fromEmail}</p>
+        </div>
+      </div>`
+    });
+    return c.json({
+      success: true,
+      data: { message: `Test email sent to ${professorEmail || fromEmail}` }
+    });
+  } catch (error) {
+    console.error("Test email error:", ((_b = error == null ? void 0 : error.response) == null ? void 0 : _b.body) || error);
+    return c.json({
+      success: false,
+      error: ((_f = (_e = (_d = (_c = error == null ? void 0 : error.response) == null ? void 0 : _c.body) == null ? void 0 : _d.errors) == null ? void 0 : _e[0]) == null ? void 0 : _f.message) || error.message || "Failed to send test email"
+    }, 500);
+  }
+});
 const app = new Hono();
 app.use("/api/*", cors());
 app.route("/api/auth", auth);
@@ -2518,6 +2953,36 @@ app.route("/api/files", download);
 app.route("/api/attendance", app$2);
 app.route("/api/assignments", app$1);
 app.route("/api/qa", qa);
+app.route("/api/admin/email", email);
+app.get("/api/users/:id/photo", async (c) => {
+  try {
+    const authHeader = c.req.header("Authorization");
+    const tokenParam = c.req.query("token");
+    const token = (authHeader == null ? void 0 : authHeader.replace("Bearer ", "")) || tokenParam;
+    if (!token) {
+      return c.text("Unauthorized", 401);
+    }
+    const { verifyToken: verifyToken2 } = await Promise.resolve().then(() => auth$1);
+    const payload = await verifyToken2(token);
+    if (!payload) {
+      return c.text("Unauthorized", 401);
+    }
+    const userId = parseInt(c.req.param("id"));
+    const user = await queryOne(
+      "SELECT photo_data, photo_mime FROM users WHERE id = $1 AND photo_data IS NOT NULL",
+      [userId]
+    );
+    if (!user || !user.photo_data) {
+      return c.text("No photo", 404);
+    }
+    const photoBuffer = Buffer.isBuffer(user.photo_data) ? user.photo_data : Buffer.from(user.photo_data);
+    c.header("Content-Type", user.photo_mime || "image/jpeg");
+    c.header("Cache-Control", "private, max-age=3600");
+    return c.body(photoBuffer);
+  } catch (error) {
+    return c.text("Error", 500);
+  }
+});
 app.get("/api/health", (c) => {
   return c.json({
     success: true,
@@ -2537,6 +3002,7 @@ app.get("/admin", (c) => {
         <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
         <link href="/static/lesson-viewer.css" rel="stylesheet">
         <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"><\/script>
+        <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"><\/script>
         <style>
           .tab-active { border-bottom: 2px solid #4f46e5; color: #4f46e5; }
           .modal { display: none; }
@@ -2588,6 +3054,9 @@ app.get("/admin", (c) => {
                     <button class="tab-btn flex-1 py-4 font-semibold" data-tab="materials">
                         <i class="fas fa-file-download mr-2"></i>Materials
                     </button>
+                    <button class="tab-btn flex-1 py-4 font-semibold" data-tab="email">
+                        <i class="fas fa-envelope mr-2"></i>Email
+                    </button>
                 </div>
             </div>
             
@@ -2599,6 +3068,7 @@ app.get("/admin", (c) => {
             <div id="qa-panel" class="tab-content hidden"></div>
             <div id="announcements-panel" class="tab-content hidden"></div>
             <div id="materials-panel" class="tab-content hidden"></div>
+            <div id="email-panel" class="tab-content hidden"></div>
         </div>
         
         <div id="lesson-modal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">

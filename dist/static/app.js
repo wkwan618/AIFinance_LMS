@@ -212,9 +212,14 @@ function renderStudentDashboard(data, unreadData = { unreadAnnouncements: 0, una
     : 0;
   
   const html = `
-    <div class="mb-8">
-      <h2 class="text-3xl font-bold text-gray-800 mb-2">Welcome back, ${data.user.full_name}!</h2>
-      <p class="text-gray-600">Student ID: ${data.user.student_id || 'N/A'} | Cohort: ${data.cohort?.name || 'Not enrolled'}</p>
+    <div class="mb-8 flex items-center gap-5">
+      <img src="/api/users/${data.user.id}/photo?token=${authToken}" alt="" class="w-20 h-20 rounded-full object-cover bg-gray-200 border-2 border-indigo-200 shadow-sm" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+      <div class="w-20 h-20 rounded-full bg-indigo-100 text-indigo-600 items-center justify-center text-2xl font-bold shadow-sm" style="display:none">${data.user.full_name.split(' ').map(n => n[0]).join('').substring(0,2)}</div>
+      <div>
+        <h2 class="text-3xl font-bold text-gray-800 mb-2">Welcome back, ${data.user.full_name}!</h2>
+        ${data.user.job_title || data.user.company ? `<p class="text-gray-700 mb-1">${data.user.job_title || ''}${data.user.job_title && data.user.company ? ' at ' : ''}${data.user.company || ''}</p>` : ''}
+        <p class="text-gray-600">Student ID: ${data.user.student_id || 'N/A'} | Cohort: ${data.cohort?.name || 'Not enrolled'}</p>
+      </div>
     </div>
     
     <!-- Stats Cards -->

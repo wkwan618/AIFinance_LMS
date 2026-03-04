@@ -58,6 +58,13 @@ Preferred communication style: Simple, everyday language.
 - **Announcements**: Professors can post global or cohort-specific announcements
   - Students see unread count badge, announcements marked as read on view
   - Admin panel has Announcements tab to create/edit/delete announcements
+- **Email System**: Professor can email students via SendGrid (Replit integration)
+  - Email tab in admin panel with compose form, recipient selection (by cohort, all, or individual students)
+  - Pre-built templates (Announcement, Reminder, Assignment)
+  - HTML preview, branded email wrapper with course header
+  - Test email button to verify SendGrid configuration
+  - Email log tracking (sent count, failed count, timestamps)
+  - API: POST /api/admin/email/send, GET /api/admin/email/log, POST /api/admin/email/test
 
 ### Build and Development
 - **Vite** for development server and build tooling
@@ -70,6 +77,7 @@ Preferred communication style: Simple, everyday language.
 - `hono` - Web framework
 - `pg` - PostgreSQL client
 - `@types/pg` - TypeScript types for pg
+- `@sendgrid/mail` - SendGrid email client (via Replit integration)
 
 ### Development/Deployment
 - `wrangler` - Cloudflare Workers CLI
@@ -103,3 +111,4 @@ Preferred communication style: Simple, everyday language.
 
 ### Integrations
 - **OpenAI via Replit AI Integrations**: Uses gpt-4.1-mini model for AI grading (no API key needed, uses AI_INTEGRATIONS_OPENAI_* env vars automatically configured by Replit)
+- **SendGrid via Replit Integrations**: Email sending for professor-to-student communication. Credentials managed via Replit connectors (REPLIT_CONNECTORS_HOSTNAME). Client in src/utils/sendgrid.ts, routes in src/routes/email.ts

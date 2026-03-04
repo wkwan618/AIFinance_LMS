@@ -1,0 +1,169 @@
+import { Hono } from 'hono';
+import type { ApiResponse } from '../types';
+import { requireAuth, requireProfessor } from '../middleware/auth';
+import type { AuthContext } from '../middleware/auth';
+import { query, queryOne, execute } from '../utils/pg';
+import { getUncachableSendGridClient } from '../utils/sendgrid';
+
+const email = new Hono();
+
+email.use('/*', requireAuth);
+email.use('/*', requireProfessor);
+
+email.post('/send', async (c: AuthContext) => {
+  try {
+    const { subject, html_body, text_body, recipient_type, cohort_id, student_ids } = await c.req.json();
+
+    if (!subject || (!html_body && !text_body)) {
+      return c.json<ApiResponse>({ success: false, error: 'Subject and body are required' }, 400);
+    }
+
+    let recipients: { id: number; email: string; full_name: string }[] = [];
+
+    if (recipient_type === 'all') {
+      recipients = await query<{ id: number; email: string; full_name: string }>(
+        `SELECT u.id, u.email, u.full_name FROM users u WHERE u.role = 'student' AND u.is_active = true ORDER BY u.full_name`
+      );
+    } else if (recipient_type === 'cohort' && cohort_id) {
+      recipients = await query<{ id: number; email: string; full_name: string }>(
+        `SELECT u.id, u.email, u.full_name FROM users u
+         JOIN enrollments e ON u.id = e.student_id AND e.status = 'active'
+         WHERE e.cohort_id = $1 AND u.role = 'student' AND u.is_active = true
+         ORDER BY u.full_name`,
+        [cohort_id]
+      );
+    } else if (recipient_type === 'selected' && student_ids?.length > 0) {
+      const placeholders = student_ids.map((_: number, i: number) => `$${i + 1}`).join(',');
+      recipients = await query<{ id: number; email: string; full_name: string }>(
+        `SELECT id, email, full_name FROM users WHERE id IN (${placeholders}) AND role = 'student' AND is_active = true`,
+        student_ids
+      );
+    } else {
+      return c.json<ApiResponse>({ success: false, error: 'Invalid recipient selection' }, 400);
+    }
+
+    if (recipients.length === 0) {
+      return c.json<ApiResponse>({ success: false, error: 'No recipients found' }, 400);
+    }
+
+    const validRecipients = recipients.filter(r => r.email && !r.email.includes('@placeholder.'));
+
+    if (validRecipients.length === 0) {
+      return c.json<ApiResponse>({ success: false, error: 'No valid email addresses found (all are placeholders)' }, 400);
+    }
+
+    const { client, fromEmail } = await getUncachableSendGridClient();
+
+    const professorName = c.get('user')?.full_name || 'Professor';
+
+    let sent = 0;
+    let failed = 0;
+    const errors: string[] = [];
+
+    const batchSize = 20;
+    for (let i = 0; i < validRecipients.length; i += batchSize) {
+      const batch = validRecipients.slice(i, i + batchSize);
+
+      const messages = batch.map(r => ({
+        to: r.email,
+        from: { email: fromEmail, name: professorName },
+        subject: subject,
+        text: text_body || '',
+        html: html_body || `<p>${text_body}</p>`,
+      }));
+
+      try {
+        await client.send(messages);
+        sent += batch.length;
+      } catch (err: any) {
+        console.error('SendGrid batch error:', err?.response?.body || err.message);
+        for (const r of batch) {
+          try {
+            await client.send({
+              to: r.email,
+              from: { email: fromEmail, name: professorName },
+              subject: subject,
+              text: text_body || '',
+              html: html_body || `<p>${text_body}</p>`,
+            });
+            sent++;
+          } catch (individualErr: any) {
+            failed++;
+            errors.push(`${r.email}: ${individualErr?.message || 'Failed'}`);
+          }
+        }
+      }
+    }
+
+    await execute(
+      `INSERT INTO email_log (sender_id, subject, body_html, recipient_count, sent_count, failed_count, recipient_type, cohort_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [c.get('user')?.id, subject, html_body || text_body, validRecipients.length, sent, failed, recipient_type, cohort_id || null]
+    );
+
+    const skippedPlaceholders = recipients.length - validRecipients.length;
+
+    return c.json<ApiResponse>({
+      success: true,
+      data: {
+        sent,
+        failed,
+        total: validRecipients.length,
+        skipped_placeholder: skippedPlaceholders,
+        errors: errors.length > 0 ? errors : undefined
+      }
+    });
+  } catch (error: any) {
+    console.error('Email send error:', error);
+    return c.json<ApiResponse>({ success: false, error: error.message || 'Failed to send emails' }, 500);
+  }
+});
+
+email.get('/log', async (c: AuthContext) => {
+  try {
+    const logs = await query(
+      `SELECT * FROM email_log ORDER BY sent_at DESC LIMIT 50`
+    );
+    return c.json<ApiResponse>({ success: true, data: { logs } });
+  } catch (error) {
+    console.error('Email log error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to fetch email log' }, 500);
+  }
+});
+
+email.post('/test', async (c: AuthContext) => {
+  try {
+    const { client, fromEmail } = await getUncachableSendGridClient();
+    const professorEmail = c.get('user')?.email;
+
+    await client.send({
+      to: professorEmail || fromEmail,
+      from: { email: fromEmail, name: 'Finance Course LMS' },
+      subject: 'Test Email - Finance Course LMS',
+      text: 'This is a test email from the Finance Course LMS.',
+      html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <div style="background: linear-gradient(135deg, #667eea, #764ba2); padding: 20px; border-radius: 8px 8px 0 0;">
+          <h1 style="color: white; margin: 0;">Finance Course LMS</h1>
+        </div>
+        <div style="padding: 20px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px;">
+          <p>This is a test email from the Finance Course LMS email system.</p>
+          <p>If you received this, email sending is working correctly!</p>
+          <p style="color: #6b7280; font-size: 12px;">Sent from: ${fromEmail}</p>
+        </div>
+      </div>`,
+    });
+
+    return c.json<ApiResponse>({
+      success: true,
+      data: { message: `Test email sent to ${professorEmail || fromEmail}` }
+    });
+  } catch (error: any) {
+    console.error('Test email error:', error?.response?.body || error);
+    return c.json<ApiResponse>({
+      success: false,
+      error: error?.response?.body?.errors?.[0]?.message || error.message || 'Failed to send test email'
+    }, 500);
+  }
+});
+
+export default email;

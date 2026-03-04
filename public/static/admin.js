@@ -57,6 +57,7 @@ function switchTab(tab) {
     case 'qa': loadQA(); break;
     case 'announcements': loadAnnouncements(); break;
     case 'materials': loadMaterials(); break;
+    case 'email': loadEmailPanel(); break;
   }
 }
 
@@ -3745,3 +3746,325 @@ async function deleteMaterial(id) {
   }
 }
 
+// ==================== EMAIL ====================
+
+async function loadEmailPanel() {
+  const panel = document.getElementById('email-panel');
+
+  let cohortsOptions = '';
+  try {
+    const cohortsRes = await axios.get(`${API_BASE}/admin/cohorts`, { headers: { Authorization: `Bearer ${authToken}` } });
+    const cohorts = cohortsRes.data.data?.cohorts || [];
+    cohortsOptions = cohorts.map(c => `<option value="${c.id}">${c.name} (${c.year})</option>`).join('');
+  } catch (e) {}
+
+  panel.innerHTML = `
+    <div class="bg-white rounded-lg shadow p-6">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold"><i class="fas fa-envelope mr-2 text-indigo-600"></i>Email Students</h2>
+        <button onclick="sendTestEmail()" class="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-200 text-sm">
+          <i class="fas fa-flask mr-1"></i>Send Test Email
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 space-y-4">
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Recipients</label>
+            <div class="flex gap-3">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="email-recipient" value="cohort" checked onchange="toggleEmailRecipientOptions()">
+                <span class="text-sm">By Cohort</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="email-recipient" value="all" onchange="toggleEmailRecipientOptions()">
+                <span class="text-sm">All Students</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="email-recipient" value="selected" onchange="toggleEmailRecipientOptions()">
+                <span class="text-sm">Select Students</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="email-cohort-select">
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Cohort</label>
+            <select id="email-cohort-id" class="w-full border rounded-lg px-3 py-2">
+              ${cohortsOptions}
+            </select>
+          </div>
+
+          <div id="email-student-select" class="hidden">
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Select Students</label>
+            <div id="email-student-list" class="border rounded-lg max-h-40 overflow-y-auto p-2 space-y-1">
+              <p class="text-sm text-gray-500">Loading students...</p>
+            </div>
+            <button onclick="toggleAllEmailStudents()" class="text-xs text-indigo-600 mt-1 hover:underline">Select/Deselect All</button>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Subject</label>
+            <input type="text" id="email-subject" class="w-full border rounded-lg px-3 py-2" placeholder="e.g. Lesson 5 Materials Available">
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Message</label>
+            <div class="flex gap-2 mb-2">
+              <button onclick="insertEmailTemplate('announcement')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200">Announcement</button>
+              <button onclick="insertEmailTemplate('reminder')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200">Reminder</button>
+              <button onclick="insertEmailTemplate('assignment')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200">Assignment</button>
+            </div>
+            <textarea id="email-body" rows="10" class="w-full border rounded-lg px-3 py-2 font-mono text-sm" placeholder="Write your email content here...&#10;&#10;You can use HTML tags for formatting."></textarea>
+          </div>
+
+          <div class="flex gap-3">
+            <button onclick="previewEmail()" class="bg-gray-200 text-gray-800 px-6 py-2 rounded-lg hover:bg-gray-300">
+              <i class="fas fa-eye mr-1"></i>Preview
+            </button>
+            <button onclick="sendEmail()" class="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700">
+              <i class="fas fa-paper-plane mr-1"></i>Send Email
+            </button>
+          </div>
+
+          <div id="email-status" class="hidden mt-3"></div>
+        </div>
+
+        <div>
+          <h3 class="font-bold text-lg mb-3"><i class="fas fa-history mr-1 text-gray-500"></i>Recent Emails</h3>
+          <div id="email-log-list" class="space-y-2">
+            <p class="text-sm text-gray-500">Loading...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  loadEmailLog();
+  loadEmailStudentList();
+}
+
+function toggleEmailRecipientOptions() {
+  const selected = document.querySelector('input[name="email-recipient"]:checked').value;
+  document.getElementById('email-cohort-select').classList.toggle('hidden', selected !== 'cohort');
+  document.getElementById('email-student-select').classList.toggle('hidden', selected !== 'selected');
+}
+
+async function loadEmailStudentList() {
+  try {
+    const res = await axios.get(`${API_BASE}/admin/students`, { headers: { Authorization: `Bearer ${authToken}` } });
+    const students = (res.data.data?.students || []).filter(s => s.is_active);
+    const container = document.getElementById('email-student-list');
+    container.innerHTML = students.map(s => `
+      <label class="flex items-center gap-2 text-sm cursor-pointer hover:bg-gray-50 px-1 rounded">
+        <input type="checkbox" class="email-student-cb" value="${s.id}">
+        <span>${s.full_name}</span>
+        <span class="text-gray-400 text-xs">${s.email}</span>
+      </label>
+    `).join('');
+  } catch (e) {
+    console.error('Load email students error:', e);
+  }
+}
+
+function toggleAllEmailStudents() {
+  const cbs = document.querySelectorAll('.email-student-cb');
+  const allChecked = Array.from(cbs).every(cb => cb.checked);
+  cbs.forEach(cb => cb.checked = !allChecked);
+}
+
+function insertEmailTemplate(type) {
+  const subject = document.getElementById('email-subject');
+  const body = document.getElementById('email-body');
+
+  const templates = {
+    announcement: {
+      subject: '[Finance Course] Important Announcement',
+      body: `<h2>Important Announcement</h2>
+<p>Dear Students,</p>
+<p>[Your announcement here]</p>
+<p>Best regards,<br>Professor</p>`
+    },
+    reminder: {
+      subject: '[Finance Course] Reminder',
+      body: `<h2>Reminder</h2>
+<p>Dear Students,</p>
+<p>This is a reminder that <strong>[event/deadline]</strong> is coming up on <strong>[date]</strong>.</p>
+<p>Please make sure to [action needed].</p>
+<p>Best regards,<br>Professor</p>`
+    },
+    assignment: {
+      subject: '[Finance Course] New Assignment Posted',
+      body: `<h2>New Assignment Available</h2>
+<p>Dear Students,</p>
+<p>A new assignment has been posted: <strong>[Assignment Name]</strong></p>
+<ul>
+  <li><strong>Due Date:</strong> [Date]</li>
+  <li><strong>Total Points:</strong> [Points]</li>
+  <li><strong>Instructions:</strong> [Brief description]</li>
+</ul>
+<p>Please log in to the LMS to view the full details and submit your work.</p>
+<p>Best regards,<br>Professor</p>`
+    }
+  };
+
+  const t = templates[type];
+  if (t) {
+    subject.value = t.subject;
+    body.value = t.body;
+  }
+}
+
+function previewEmail() {
+  const subject = document.getElementById('email-subject').value;
+  const body = document.getElementById('email-body').value;
+  if (!subject || !body) {
+    alert('Please fill in both subject and body first.');
+    return;
+  }
+  const preview = window.open('', '_blank', 'width=700,height=600');
+  preview.document.write(`
+    <!DOCTYPE html><html><head><title>Email Preview</title>
+    <style>body { font-family: Arial, sans-serif; max-width: 650px; margin: 20px auto; padding: 20px; }</style>
+    </head><body>
+    <div style="background: #f3f4f6; padding: 10px 20px; border-radius: 8px; margin-bottom: 20px;">
+      <p style="margin:5px 0;"><strong>Subject:</strong> ${subject.replace(/</g,'&lt;')}</p>
+      <p style="margin:5px 0;"><strong>From:</strong> Professor (via SendGrid)</p>
+    </div>
+    <div style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px;">
+      <div style="background: linear-gradient(135deg, #667eea, #764ba2); padding: 15px 20px; border-radius: 8px 8px 0 0; margin: -20px -20px 20px -20px;">
+        <h1 style="color: white; margin: 0; font-size: 18px;">Finance Course LMS</h1>
+        <p style="color: rgba(255,255,255,0.8); margin: 4px 0 0 0; font-size: 13px;">Advanced Derivatives & AI in Finance</p>
+      </div>
+      ${body}
+    </div>
+    </body></html>
+  `);
+  preview.document.close();
+}
+
+async function sendEmail() {
+  const subject = document.getElementById('email-subject').value.trim();
+  const body = document.getElementById('email-body').value.trim();
+  const recipientType = document.querySelector('input[name="email-recipient"]:checked').value;
+
+  if (!subject || !body) {
+    alert('Please fill in both subject and body.');
+    return;
+  }
+
+  let recipientDesc = '';
+  const payload = { subject, html_body: wrapEmailHtml(body), text_body: body.replace(/<[^>]+>/g, ''), recipient_type: recipientType };
+
+  if (recipientType === 'cohort') {
+    payload.cohort_id = parseInt(document.getElementById('email-cohort-id').value);
+    recipientDesc = 'selected cohort';
+  } else if (recipientType === 'selected') {
+    payload.student_ids = Array.from(document.querySelectorAll('.email-student-cb:checked')).map(cb => parseInt(cb.value));
+    if (payload.student_ids.length === 0) {
+      alert('Please select at least one student.');
+      return;
+    }
+    recipientDesc = `${payload.student_ids.length} selected students`;
+  } else {
+    recipientDesc = 'all active students';
+  }
+
+  if (!confirm(`Send this email to ${recipientDesc}?`)) return;
+
+  const statusDiv = document.getElementById('email-status');
+  statusDiv.className = 'mt-3 p-3 rounded-lg bg-blue-50 text-blue-700';
+  statusDiv.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Sending emails...';
+
+  try {
+    const res = await axios.post(`${API_BASE}/admin/email/send`, payload, { headers: { Authorization: `Bearer ${authToken}` } });
+    if (res.data.success) {
+      const d = res.data.data;
+      statusDiv.className = 'mt-3 p-3 rounded-lg bg-green-50 text-green-700';
+      let msg = `<i class="fas fa-check-circle mr-2"></i>Sent ${d.sent}/${d.total} emails successfully.`;
+      if (d.failed > 0) msg += ` ${d.failed} failed.`;
+      if (d.skipped_placeholder > 0) msg += ` ${d.skipped_placeholder} skipped (placeholder emails).`;
+      statusDiv.innerHTML = msg;
+      loadEmailLog();
+    } else {
+      throw new Error(res.data.error);
+    }
+  } catch (error) {
+    statusDiv.className = 'mt-3 p-3 rounded-lg bg-red-50 text-red-700';
+    statusDiv.innerHTML = `<i class="fas fa-exclamation-circle mr-2"></i>${error.response?.data?.error || error.message || 'Failed to send emails'}`;
+  }
+}
+
+function wrapEmailHtml(body) {
+  return `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+    <div style="background: linear-gradient(135deg, #667eea, #764ba2); padding: 15px 20px; border-radius: 8px 8px 0 0;">
+      <h1 style="color: white; margin: 0; font-size: 18px;">Finance Course LMS</h1>
+      <p style="color: rgba(255,255,255,0.8); margin: 4px 0 0 0; font-size: 13px;">Advanced Derivatives & AI in Finance</p>
+    </div>
+    <div style="padding: 20px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px;">
+      ${body}
+    </div>
+    <div style="padding: 10px 20px; text-align: center;">
+      <p style="color: #9ca3af; font-size: 11px; margin: 0;">CityU MBA Program | This email was sent via Finance Course LMS</p>
+    </div>
+  </div>`;
+}
+
+async function sendTestEmail() {
+  const statusDiv = document.getElementById('email-status');
+  if (statusDiv) {
+    statusDiv.className = 'mt-3 p-3 rounded-lg bg-blue-50 text-blue-700';
+    statusDiv.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Sending test email...';
+  }
+
+  try {
+    const res = await axios.post(`${API_BASE}/admin/email/test`, {}, { headers: { Authorization: `Bearer ${authToken}` } });
+    if (res.data.success) {
+      if (statusDiv) {
+        statusDiv.className = 'mt-3 p-3 rounded-lg bg-green-50 text-green-700';
+        statusDiv.innerHTML = `<i class="fas fa-check-circle mr-2"></i>${res.data.data.message}`;
+      } else {
+        alert(res.data.data.message);
+      }
+    } else {
+      throw new Error(res.data.error);
+    }
+  } catch (error) {
+    const msg = error.response?.data?.error || error.message || 'Failed to send test email';
+    if (statusDiv) {
+      statusDiv.className = 'mt-3 p-3 rounded-lg bg-red-50 text-red-700';
+      statusDiv.innerHTML = `<i class="fas fa-exclamation-circle mr-2"></i>${msg}`;
+    } else {
+      alert(msg);
+    }
+  }
+}
+
+async function loadEmailLog() {
+  try {
+    const res = await axios.get(`${API_BASE}/admin/email/log`, { headers: { Authorization: `Bearer ${authToken}` } });
+    const logs = res.data.data?.logs || [];
+    const container = document.getElementById('email-log-list');
+    if (logs.length === 0) {
+      container.innerHTML = '<p class="text-sm text-gray-500 italic">No emails sent yet.</p>';
+      return;
+    }
+    container.innerHTML = logs.map(l => {
+      const date = new Date(l.sent_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const statusColor = l.failed_count > 0 ? 'bg-yellow-50 border-yellow-200' : 'bg-green-50 border-green-200';
+      return `
+        <div class="border rounded-lg p-3 text-sm ${statusColor}">
+          <div class="font-semibold text-gray-800 truncate" title="${l.subject.replace(/"/g, '&quot;')}">${l.subject}</div>
+          <div class="flex justify-between items-center mt-1">
+            <span class="text-gray-500 text-xs">${date}</span>
+            <span class="text-xs">
+              <span class="text-green-600">${l.sent_count} sent</span>
+              ${l.failed_count > 0 ? `<span class="text-red-600 ml-1">${l.failed_count} failed</span>` : ''}
+            </span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (e) {
+    console.error('Load email log error:', e);
+  }
+}
