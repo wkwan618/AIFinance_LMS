@@ -4044,7 +4044,12 @@ async function sendTestEmail() {
   }
 
   try {
-    const res = await axios.post(`${API_BASE}/admin/email/test`, { test_email: testEmail }, { headers: { Authorization: `Bearer ${authToken}` } });
+    const composedSubject = document.getElementById('email-subject')?.value?.trim();
+    const composedBody = document.getElementById('email-body')?.value?.trim();
+    const payload = { test_email: testEmail };
+    if (composedSubject) payload.subject = composedSubject;
+    if (composedBody) payload.html_body = wrapEmailHtml(composedBody);
+    const res = await axios.post(`${API_BASE}/admin/email/test`, payload, { headers: { Authorization: `Bearer ${authToken}` } });
     if (res.data.success) {
       if (statusDiv) {
         statusDiv.className = 'mt-3 p-3 rounded-lg bg-green-50 text-green-700';

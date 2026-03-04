@@ -135,15 +135,12 @@ email.post('/test', async (c: AuthContext) => {
   try {
     const body = await c.req.json().catch(() => ({}));
     const testRecipient = body.test_email?.trim();
+    const customSubject = body.subject?.trim();
+    const customHtml = body.html_body?.trim();
     const { client, fromEmail } = await getUncachableSendGridClient();
     const recipientEmail = testRecipient || c.get('user')?.email || fromEmail;
 
-    await client.send({
-      to: recipientEmail,
-      from: { email: fromEmail, name: 'Finance Course LMS' },
-      subject: 'Test Email - Finance Course LMS',
-      text: 'This is a test email from the Finance Course LMS.',
-      html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+    const defaultHtml = `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <div style="background: linear-gradient(135deg, #667eea, #764ba2); padding: 20px; border-radius: 8px 8px 0 0;">
           <h1 style="color: white; margin: 0;">Finance Course LMS</h1>
         </div>
@@ -152,7 +149,14 @@ email.post('/test', async (c: AuthContext) => {
           <p>If you received this, email sending is working correctly!</p>
           <p style="color: #6b7280; font-size: 12px;">Sent from: ${fromEmail}</p>
         </div>
-      </div>`,
+      </div>`;
+
+    await client.send({
+      to: recipientEmail,
+      from: { email: fromEmail, name: 'Finance Course LMS' },
+      subject: customSubject || 'Test Email - Finance Course LMS',
+      text: customHtml ? customHtml.replace(/<[^>]+>/g, '') : 'This is a test email from the Finance Course LMS.',
+      html: customHtml || defaultHtml,
     });
 
     return c.json<ApiResponse>({
