@@ -3835,22 +3835,33 @@ async function loadEmailPanel() {
             </div>
           </div>
 
-          <div class="flex gap-3">
+          <div class="flex gap-3 flex-wrap">
             <button onclick="previewEmail()" class="bg-gray-200 text-gray-800 px-6 py-2 rounded-lg hover:bg-gray-300">
               <i class="fas fa-eye mr-1"></i>Preview
             </button>
             <button onclick="sendEmail()" class="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700">
               <i class="fas fa-paper-plane mr-1"></i>Send Email
             </button>
+            <button onclick="saveEmailTemplate()" class="bg-emerald-100 text-emerald-700 px-4 py-2 rounded-lg hover:bg-emerald-200 text-sm">
+              <i class="fas fa-save mr-1"></i>Save as Template
+            </button>
           </div>
 
           <div id="email-status" class="hidden mt-3"></div>
         </div>
 
-        <div>
-          <h3 class="font-bold text-lg mb-3"><i class="fas fa-history mr-1 text-gray-500"></i>Recent Emails</h3>
-          <div id="email-log-list" class="space-y-2">
-            <p class="text-sm text-gray-500">Loading...</p>
+        <div class="space-y-6">
+          <div>
+            <h3 class="font-bold text-lg mb-3"><i class="fas fa-bookmark mr-1 text-emerald-500"></i>Saved Templates</h3>
+            <div id="saved-templates-list" class="space-y-2">
+              <p class="text-sm text-gray-500">Loading...</p>
+            </div>
+          </div>
+          <div>
+            <h3 class="font-bold text-lg mb-3"><i class="fas fa-history mr-1 text-gray-500"></i>Recent Emails</h3>
+            <div id="email-log-list" class="space-y-2">
+              <p class="text-sm text-gray-500">Loading...</p>
+            </div>
           </div>
         </div>
       </div>
@@ -3859,6 +3870,7 @@ async function loadEmailPanel() {
 
   loadEmailLog();
   loadEmailStudentList();
+  loadSavedTemplates();
 }
 
 function toggleEmailRecipientOptions() {
@@ -4068,6 +4080,92 @@ async function sendTestEmail() {
     } else {
       alert(msg);
     }
+  }
+}
+
+async function loadSavedTemplates() {
+  const container = document.getElementById('saved-templates-list');
+  if (!container) return;
+  try {
+    const res = await axios.get(`${API_BASE}/admin/email/templates`, { headers: { Authorization: `Bearer ${authToken}` } });
+    const templates = res.data.data || [];
+    if (templates.length === 0) {
+      container.innerHTML = '<p class="text-sm text-gray-400 italic">No saved templates yet</p>';
+      return;
+    }
+    container.innerHTML = templates.map(t => `
+      <div class="border rounded-lg p-3 hover:bg-gray-50 group">
+        <div class="flex justify-between items-start">
+          <div class="cursor-pointer flex-1" onclick="loadEmailTemplate(${t.id})">
+            <p class="font-semibold text-sm text-gray-800">${t.name}</p>
+            <p class="text-xs text-gray-500 truncate">${t.subject}</p>
+          </div>
+          <button onclick="deleteEmailTemplate(${t.id})" class="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 ml-2" title="Delete">
+            <i class="fas fa-trash text-xs"></i>
+          </button>
+        </div>
+        <p class="text-xs text-gray-400 mt-1">${new Date(t.updated_at).toLocaleDateString()}</p>
+      </div>
+    `).join('');
+  } catch (e) {
+    container.innerHTML = '<p class="text-sm text-red-500">Failed to load templates</p>';
+  }
+}
+
+async function saveEmailTemplate() {
+  const subject = document.getElementById('email-subject')?.value?.trim();
+  const body = document.getElementById('email-body')?.value?.trim();
+  if (!subject || !body) {
+    alert('Please fill in both subject and message before saving.');
+    return;
+  }
+  const name = prompt('Give this template a name:');
+  if (!name || !name.trim()) return;
+  try {
+    await axios.post(`${API_BASE}/admin/email/templates`, {
+      name: name.trim(),
+      subject,
+      body_html: body
+    }, { headers: { Authorization: `Bearer ${authToken}` } });
+    loadSavedTemplates();
+    const statusDiv = document.getElementById('email-status');
+    if (statusDiv) {
+      statusDiv.className = 'mt-3 p-3 rounded-lg bg-green-50 text-green-700';
+      statusDiv.innerHTML = '<i class="fas fa-check-circle mr-2"></i>Template saved!';
+      statusDiv.classList.remove('hidden');
+      setTimeout(() => statusDiv.classList.add('hidden'), 3000);
+    }
+  } catch (e) {
+    alert('Failed to save template: ' + (e.response?.data?.error || e.message));
+  }
+}
+
+async function loadEmailTemplate(id) {
+  try {
+    const res = await axios.get(`${API_BASE}/admin/email/templates`, { headers: { Authorization: `Bearer ${authToken}` } });
+    const template = (res.data.data || []).find(t => t.id === id);
+    if (!template) return;
+    document.getElementById('email-subject').value = template.subject;
+    document.getElementById('email-body').value = template.body_html;
+    const statusDiv = document.getElementById('email-status');
+    if (statusDiv) {
+      statusDiv.className = 'mt-3 p-3 rounded-lg bg-blue-50 text-blue-700';
+      statusDiv.innerHTML = `<i class="fas fa-bookmark mr-2"></i>Loaded template: "${template.name}"`;
+      statusDiv.classList.remove('hidden');
+      setTimeout(() => statusDiv.classList.add('hidden'), 3000);
+    }
+  } catch (e) {
+    alert('Failed to load template');
+  }
+}
+
+async function deleteEmailTemplate(id) {
+  if (!confirm('Delete this template?')) return;
+  try {
+    await axios.delete(`${API_BASE}/admin/email/templates/${id}`, { headers: { Authorization: `Bearer ${authToken}` } });
+    loadSavedTemplates();
+  } catch (e) {
+    alert('Failed to delete template');
   }
 }
 

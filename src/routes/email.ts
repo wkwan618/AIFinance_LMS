@@ -217,4 +217,56 @@ ${instruction ? `Additional instruction from professor: ${instruction}` : ''}`;
   }
 });
 
+email.get('/templates', async (c: AuthContext) => {
+  try {
+    const templates = await query(
+      'SELECT id, name, subject, body_html, created_at, updated_at FROM email_templates ORDER BY updated_at DESC'
+    );
+    return c.json<ApiResponse>({ success: true, data: templates });
+  } catch (error: any) {
+    return c.json<ApiResponse>({ success: false, error: error.message }, 500);
+  }
+});
+
+email.post('/templates', async (c: AuthContext) => {
+  try {
+    const user = c.get('user');
+    const { name, subject, body_html } = await c.req.json();
+    if (!name || !subject || !body_html) {
+      return c.json<ApiResponse>({ success: false, error: 'Name, subject, and body are required' }, 400);
+    }
+    const result = await execute(
+      'INSERT INTO email_templates (name, subject, body_html, created_by) VALUES ($1, $2, $3, $4)',
+      [name, subject, body_html, user.userId]
+    );
+    return c.json<ApiResponse>({ success: true, data: { id: result.insertedId }, message: 'Template saved' });
+  } catch (error: any) {
+    return c.json<ApiResponse>({ success: false, error: error.message }, 500);
+  }
+});
+
+email.put('/templates/:id', async (c: AuthContext) => {
+  try {
+    const id = parseInt(c.req.param('id'));
+    const { name, subject, body_html } = await c.req.json();
+    await execute(
+      'UPDATE email_templates SET name = COALESCE($1, name), subject = COALESCE($2, subject), body_html = COALESCE($3, body_html), updated_at = CURRENT_TIMESTAMP WHERE id = $4',
+      [name, subject, body_html, id]
+    );
+    return c.json<ApiResponse>({ success: true, message: 'Template updated' });
+  } catch (error: any) {
+    return c.json<ApiResponse>({ success: false, error: error.message }, 500);
+  }
+});
+
+email.delete('/templates/:id', async (c: AuthContext) => {
+  try {
+    const id = parseInt(c.req.param('id'));
+    await execute('DELETE FROM email_templates WHERE id = $1', [id]);
+    return c.json<ApiResponse>({ success: true, message: 'Template deleted' });
+  } catch (error: any) {
+    return c.json<ApiResponse>({ success: false, error: error.message }, 500);
+  }
+});
+
 export default email;

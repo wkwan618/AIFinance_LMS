@@ -26,7 +26,16 @@ async function seedFileData() {
       cohort_id INTEGER,
       sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )`);
-    console.log('Schema migration: profile fields and email_log ensured');
+    await pool.query(`CREATE TABLE IF NOT EXISTS email_templates (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      subject TEXT NOT NULL,
+      body_html TEXT NOT NULL,
+      created_by INTEGER REFERENCES users(id),
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )`);
+    console.log('Schema migration: profile fields, email_log, email_templates ensured');
 
     const result = await pool.query(
       `SELECT id, file_name, local_path FROM lesson_materials WHERE file_data IS NULL AND local_path IS NOT NULL`

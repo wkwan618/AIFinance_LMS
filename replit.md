@@ -64,7 +64,10 @@ Preferred communication style: Simple, everyday language.
   - HTML preview, branded email wrapper with course header
   - Test email button to verify SendGrid configuration
   - Email log tracking (sent count, failed count, timestamps)
-  - API: POST /api/admin/email/send, GET /api/admin/email/log, POST /api/admin/email/test
+  - Saved email templates: save/load/delete reusable email drafts (stored in email_templates table)
+  - Test email sends composed content (subject + body) when present, not just a generic test
+  - Q&A notification: new student questions trigger email to PROFESSOR_NOTIFICATION_EMAIL (wkwan@me.com)
+  - API: POST /api/admin/email/send, GET /api/admin/email/log, POST /api/admin/email/test, GET/POST/PUT/DELETE /api/admin/email/templates
 
 ### Build and Development
 - **Vite** for development server and build tooling
