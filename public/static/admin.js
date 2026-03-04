@@ -3763,7 +3763,7 @@ async function loadEmailPanel() {
       <div class="flex justify-between items-center mb-6">
         <h2 class="text-2xl font-bold"><i class="fas fa-envelope mr-2 text-indigo-600"></i>Email Students</h2>
         <div class="flex items-center gap-2">
-          <input type="email" id="test-email-address" class="border rounded-lg px-3 py-2 text-sm w-64" placeholder="Test recipient email address">
+          <input type="email" id="test-email-address" value="wkwan@me.com" class="border rounded-lg px-3 py-2 text-sm w-64" placeholder="Your email address">
           <button onclick="sendTestEmail()" class="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-200 text-sm whitespace-nowrap">
             <i class="fas fa-flask mr-1"></i>Send Test
           </button>
@@ -4028,9 +4028,13 @@ function wrapEmailHtml(body) {
 }
 
 async function sendTestEmail() {
-  const testEmail = document.getElementById('test-email-address')?.value?.trim();
+  const testInput = document.getElementById('test-email-address');
+  const testEmail = testInput?.value?.trim();
   if (!testEmail) {
-    alert('Please enter a test recipient email address.');
+    testInput.classList.add('border-red-400', 'ring-2', 'ring-red-200');
+    testInput.placeholder = 'Enter your email first';
+    testInput.focus();
+    setTimeout(() => testInput.classList.remove('border-red-400', 'ring-2', 'ring-red-200'), 3000);
     return;
   }
   const statusDiv = document.getElementById('email-status');
