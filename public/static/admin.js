@@ -421,8 +421,14 @@ function renderStudents(students) {
     html += `
       <tr class="hover:bg-gray-50 cursor-pointer" onclick="viewStudentDetail(${student.id})">
         <td class="px-4 py-3">
-          <div class="font-semibold">${student.full_name}</div>
-          ${student.job_title ? `<div class="text-xs text-gray-500">${student.job_title}</div>` : ''}
+          <div class="flex items-center gap-3">
+            <img src="/api/users/${student.id}/photo?token=${authToken}" alt="" class="w-9 h-9 rounded-full object-cover bg-gray-200" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+            <div class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-600 items-center justify-center text-sm font-bold" style="display:none">${student.full_name.split(' ').map(n => n[0]).join('').substring(0,2)}</div>
+            <div>
+              <div class="font-semibold">${student.full_name}</div>
+              ${student.job_title ? `<div class="text-xs text-gray-500">${student.job_title}</div>` : ''}
+            </div>
+          </div>
         </td>
         <td class="px-4 py-3 text-sm">${student.student_id || '-'}</td>
         <td class="px-4 py-3 text-sm">${student.email}</td>
@@ -849,9 +855,13 @@ async function viewStudentDetail(studentId) {
   modal.innerHTML = `
     <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6">
       <div class="flex justify-between items-center mb-6">
-        <div>
-          <h2 class="text-2xl font-bold text-gray-800">${student.full_name}</h2>
-          <p class="text-sm text-gray-500">${student.email} ${student.student_id ? '| ' + student.student_id : ''}</p>
+        <div class="flex items-center gap-4">
+          <img src="/api/users/${student.id}/photo?token=${authToken}" alt="" class="w-16 h-16 rounded-full object-cover bg-gray-200 border-2 border-indigo-100" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <div class="w-16 h-16 rounded-full bg-indigo-100 text-indigo-600 items-center justify-center text-xl font-bold" style="display:none">${student.full_name.split(' ').map(n => n[0]).join('').substring(0,2)}</div>
+          <div>
+            <h2 class="text-2xl font-bold text-gray-800">${student.full_name}</h2>
+            <p class="text-sm text-gray-500">${student.email} ${student.student_id ? '| ' + student.student_id : ''}</p>
+          </div>
         </div>
         <button onclick="document.getElementById('student-detail-modal').remove()" class="text-gray-500 hover:text-gray-700">
           <i class="fas fa-times text-2xl"></i>

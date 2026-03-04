@@ -12,6 +12,8 @@ async function seedFileData() {
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS department TEXT');
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS job_title TEXT');
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS work_experience_years NUMERIC');
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_data BYTEA');
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_mime TEXT');
     console.log('Schema migration: profile fields ensured');
 
     const result = await pool.query(

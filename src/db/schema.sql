@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS users (
   full_name TEXT NOT NULL,
   student_id TEXT UNIQUE,
   profile_picture TEXT,
+  photo_data BYTEA,
+  photo_mime TEXT,
   company TEXT,
   department TEXT,
   job_title TEXT,

@@ -174,7 +174,9 @@ admin.get('/students', async (c: AuthContext) => {
   try {
     const students = await query(`
       SELECT 
-        u.*,
+        u.id, u.email, u.role, u.full_name, u.student_id, u.profile_picture,
+        u.company, u.department, u.job_title, u.work_experience_years,
+        u.created_at, u.last_login, u.is_active,
         e.cohort_id,
         e.status as enrollment_status,
         c.name as cohort_name,

@@ -17,7 +17,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Database
 - **PostgreSQL** via `pg` library for data persistence
-- Schema includes: users (with profile fields: company, department, job_title, work_experience_years), cohorts, enrollments, lessons, lesson_materials, assignments, submissions, attendance, attendance_sessions, feedback, questions, question_replies, announcements, announcement_reads
+- Schema includes: users (with profile fields: company, department, job_title, work_experience_years, photo_data BYTEA, photo_mime TEXT), cohorts, enrollments, lessons, lesson_materials, assignments, submissions, attendance, attendance_sessions, feedback, questions, question_replies, announcements, announcement_reads
 - Connection pooling through pg.Pool for efficient database connections
 - 51 real students imported from FB6783 S61 class roster with default password "CityU2025!"
 
@@ -34,6 +34,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Key Features
 - **Bulk Student Import**: Excel/CSV upload via admin panel with smart column mapping, or API endpoint POST /api/admin/students/bulk-import
+- **Student Photos**: Extracted from embedded Excel images, stored as BYTEA in users table, served via GET /api/users/:id/photo (auth required via Bearer token or ?token= query param, cached 1h). Displayed as circular avatars in admin student list, student detail modal, and student dashboard welcome area. Fallback to initials when no photo available.
 - **Student Profiles**: Extended with company, department, job_title, work_experience_years fields
 - **Grading Panel**: Professor can view submissions per assignment, grade/review, export grades as CSV
 - **Student Detail View**: Click student in admin to see attendance history, assignment grades, lesson progress

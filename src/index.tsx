@@ -10,6 +10,7 @@ import download from './routes/download';
 import attendance from './routes/attendance';
 import assignments from './routes/assignments';
 import qa from './routes/qa';
+import { queryOne } from './utils/pg';
 
 const app = new Hono();
 
@@ -24,6 +25,37 @@ app.route('/api/files', download);
 app.route('/api/attendance', attendance);
 app.route('/api/assignments', assignments);
 app.route('/api/qa', qa);
+
+app.get('/api/users/:id/photo', async (c) => {
+  try {
+    const authHeader = c.req.header('Authorization');
+    const tokenParam = c.req.query('token');
+    const token = authHeader?.replace('Bearer ', '') || tokenParam;
+    if (!token) {
+      return c.text('Unauthorized', 401);
+    }
+    const { verifyToken } = await import('./utils/auth');
+    const payload = await verifyToken(token);
+    if (!payload) {
+      return c.text('Unauthorized', 401);
+    }
+
+    const userId = parseInt(c.req.param('id'));
+    const user = await queryOne<{ photo_data: Buffer; photo_mime: string }>(
+      'SELECT photo_data, photo_mime FROM users WHERE id = $1 AND photo_data IS NOT NULL',
+      [userId]
+    );
+    if (!user || !user.photo_data) {
+      return c.text('No photo', 404);
+    }
+    const photoBuffer = Buffer.isBuffer(user.photo_data) ? user.photo_data : Buffer.from(user.photo_data);
+    c.header('Content-Type', user.photo_mime || 'image/jpeg');
+    c.header('Cache-Control', 'private, max-age=3600');
+    return c.body(photoBuffer);
+  } catch (error) {
+    return c.text('Error', 500);
+  }
+});
 
 app.get('/api/health', (c) => {
   return c.json({ 
