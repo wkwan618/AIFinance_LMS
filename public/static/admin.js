@@ -3762,9 +3762,12 @@ async function loadEmailPanel() {
     <div class="bg-white rounded-lg shadow p-6">
       <div class="flex justify-between items-center mb-6">
         <h2 class="text-2xl font-bold"><i class="fas fa-envelope mr-2 text-indigo-600"></i>Email Students</h2>
-        <button onclick="sendTestEmail()" class="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-200 text-sm">
-          <i class="fas fa-flask mr-1"></i>Send Test Email
-        </button>
+        <div class="flex items-center gap-2">
+          <input type="email" id="test-email-address" class="border rounded-lg px-3 py-2 text-sm w-64" placeholder="Test recipient email address">
+          <button onclick="sendTestEmail()" class="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-200 text-sm whitespace-nowrap">
+            <i class="fas fa-flask mr-1"></i>Send Test
+          </button>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -4010,6 +4013,11 @@ function wrapEmailHtml(body) {
 }
 
 async function sendTestEmail() {
+  const testEmail = document.getElementById('test-email-address')?.value?.trim();
+  if (!testEmail) {
+    alert('Please enter a test recipient email address.');
+    return;
+  }
   const statusDiv = document.getElementById('email-status');
   if (statusDiv) {
     statusDiv.className = 'mt-3 p-3 rounded-lg bg-blue-50 text-blue-700';
@@ -4017,7 +4025,7 @@ async function sendTestEmail() {
   }
 
   try {
-    const res = await axios.post(`${API_BASE}/admin/email/test`, {}, { headers: { Authorization: `Bearer ${authToken}` } });
+    const res = await axios.post(`${API_BASE}/admin/email/test`, { test_email: testEmail }, { headers: { Authorization: `Bearer ${authToken}` } });
     if (res.data.success) {
       if (statusDiv) {
         statusDiv.className = 'mt-3 p-3 rounded-lg bg-green-50 text-green-700';

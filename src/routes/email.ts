@@ -133,11 +133,13 @@ email.get('/log', async (c: AuthContext) => {
 
 email.post('/test', async (c: AuthContext) => {
   try {
+    const body = await c.req.json().catch(() => ({}));
+    const testRecipient = body.test_email?.trim();
     const { client, fromEmail } = await getUncachableSendGridClient();
-    const professorEmail = c.get('user')?.email;
+    const recipientEmail = testRecipient || c.get('user')?.email || fromEmail;
 
     await client.send({
-      to: professorEmail || fromEmail,
+      to: recipientEmail,
       from: { email: fromEmail, name: 'Finance Course LMS' },
       subject: 'Test Email - Finance Course LMS',
       text: 'This is a test email from the Finance Course LMS.',
@@ -155,7 +157,7 @@ email.post('/test', async (c: AuthContext) => {
 
     return c.json<ApiResponse>({
       success: true,
-      data: { message: `Test email sent to ${professorEmail || fromEmail}` }
+      data: { message: `Test email sent to ${recipientEmail}` }
     });
   } catch (error: any) {
     console.error('Test email error:', error?.response?.body || error);
