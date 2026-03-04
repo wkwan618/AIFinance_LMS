@@ -317,11 +317,6 @@ app.get('/', (c) => {
                         </button>
                     </form>
                     
-                    <div class="mt-6 pt-6 border-t border-gray-200">
-                        <p class="text-xs text-gray-500 text-center">
-                            Demo Login: professor@cityu.edu.hk / Admin123!
-                        </p>
-                    </div>
                 </div>
             </div>
             
