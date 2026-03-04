@@ -43,3 +43,8 @@ deploymentTarget = "autoscale"
 run = ["node", "dist/index.js"]
 build = ["bash", "-c", "npx vite build && npx tsx scripts/seed-file-data.ts"]
 publicDir = "dist/public"
+
+[userenv]
+
+[userenv.shared]
+PROFESSOR_NOTIFICATION_EMAIL = "wkwan@me.com"

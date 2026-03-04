@@ -3,6 +3,7 @@ import type { ApiResponse, Question, QuestionReply, Announcement, AnnouncementRe
 import { requireAuth, requireProfessor } from '../middleware/auth';
 import type { AuthContext } from '../middleware/auth';
 import { query, queryOne, execute } from '../utils/pg';
+import { getUncachableSendGridClient } from '../utils/sendgrid';
 
 const qa = new Hono();
 
@@ -68,6 +69,38 @@ qa.post('/questions', async (c: AuthContext) => {
       INSERT INTO questions (student_id, cohort_id, lesson_id, title, content, status)
       VALUES ($1, $2, $3, $4, $5, 'open')
     `, [user.userId, enrollment.cohort_id, lesson_id || null, title, content]);
+
+    const studentInfo = await queryOne<{ full_name: string; email: string }>(
+      'SELECT full_name, email FROM users WHERE id = $1', [user.userId]
+    );
+    const notifyEmail = process.env.PROFESSOR_NOTIFICATION_EMAIL;
+    if (notifyEmail) {
+      try {
+        const { client, fromEmail } = await getUncachableSendGridClient();
+        await client.send({
+          to: notifyEmail,
+          from: { email: fromEmail, name: 'Finance Course LMS' },
+          subject: `[Q&A] New Question: ${title}`,
+          text: `New question from ${studentInfo?.full_name || 'Student'}:\n\n${title}\n\n${content}`,
+          html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <div style="background: linear-gradient(135deg, #667eea, #764ba2); padding: 15px 20px; border-radius: 8px 8px 0 0;">
+              <h1 style="color: white; margin: 0; font-size: 18px;">Finance Course LMS</h1>
+              <p style="color: rgba(255,255,255,0.8); margin: 4px 0 0 0; font-size: 13px;">New Student Question</p>
+            </div>
+            <div style="padding: 20px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px;">
+              <p style="color: #6b7280; margin: 0 0 8px 0;">From: <strong>${studentInfo?.full_name || 'Student'}</strong> (${studentInfo?.email || ''})</p>
+              <h2 style="margin: 0 0 12px 0; color: #1f2937;">${title}</h2>
+              <div style="background: #f9fafb; padding: 12px 16px; border-radius: 6px; border-left: 3px solid #6366f1;">
+                ${content.replace(/\n/g, '<br>')}
+              </div>
+              <p style="margin-top: 16px; font-size: 13px; color: #9ca3af;">Reply via the <a href="#" style="color: #6366f1;">Admin Panel Q&A tab</a></p>
+            </div>
+          </div>`,
+        });
+      } catch (emailErr) {
+        console.error('Q&A notification email failed:', emailErr);
+      }
+    }
     
     return c.json<ApiResponse>({
       success: true,
