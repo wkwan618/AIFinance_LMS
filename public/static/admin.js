@@ -2589,6 +2589,23 @@ function addQuestion(question = null) {
           <input type="text" class="question-correct w-full px-3 py-2 border rounded-lg" 
                  placeholder="e.g., Option A" value="${question?.correctAnswer || ''}">
         </div>
+        <details class="border border-indigo-100 rounded-lg">
+          <summary class="px-3 py-2 text-xs font-semibold text-indigo-600 cursor-pointer hover:bg-indigo-50 rounded-lg">
+            <i class="fas fa-lightbulb mr-1"></i>Sample Answer & Grading Guidance (for AI)
+          </summary>
+          <div class="p-3 space-y-2 bg-indigo-50/50">
+            <div>
+              <label class="text-xs text-gray-600 mb-1 block">Sample / Model Answer</label>
+              <textarea class="question-sample-answer w-full px-3 py-2 border rounded-lg text-sm" rows="3" 
+                        placeholder="Provide the ideal answer for reference...">${question?.sampleAnswer || ''}</textarea>
+            </div>
+            <div>
+              <label class="text-xs text-gray-600 mb-1 block">Grading Guidance</label>
+              <textarea class="question-guidance w-full px-3 py-2 border rounded-lg text-sm" rows="2" 
+                        placeholder="e.g., Must mention delta hedging. Accept both numerical and formula answers...">${question?.guidance || ''}</textarea>
+            </div>
+          </div>
+        </details>
       </div>
     </div>
   `;
@@ -2637,6 +2654,11 @@ function getQuestionsData() {
       q.options = optionsStr.split(',').map(o => o.trim()).filter(o => o);
       q.correctAnswer = item.querySelector('.question-correct').value;
     }
+    
+    const sampleAnswer = item.querySelector('.question-sample-answer')?.value?.trim();
+    const guidance = item.querySelector('.question-guidance')?.value?.trim();
+    if (sampleAnswer) q.sampleAnswer = sampleAnswer;
+    if (guidance) q.guidance = guidance;
     
     if (q.text.trim()) {
       questions.push(q);

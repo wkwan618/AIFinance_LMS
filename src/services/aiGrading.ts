@@ -12,6 +12,8 @@ export interface Question {
   type: 'essay' | 'short_answer' | 'multiple_choice';
   options?: string[];
   correctAnswer?: string;
+  sampleAnswer?: string;
+  guidance?: string;
 }
 
 export interface Answer {
@@ -100,6 +102,14 @@ function buildGradingPrompt(questions: Question[], answers: Answer[], rubric?: s
       if (question.correctAnswer) {
         prompt += `Correct Answer: ${question.correctAnswer}\n`;
       }
+    }
+    
+    if (question.sampleAnswer) {
+      prompt += `Model/Sample Answer: ${question.sampleAnswer}\n`;
+    }
+    
+    if (question.guidance) {
+      prompt += `Grading Guidance: ${question.guidance}\n`;
     }
     
     prompt += `Student's Answer: ${answer?.answer || '(No answer provided)'}\n`;
