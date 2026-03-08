@@ -458,6 +458,27 @@ function renderStudents(students) {
       </div>
       <div class="mt-4 text-sm text-gray-500">Total: ${students.length} students</div>
     </div>
+    
+    <div class="bg-white rounded-lg shadow p-6 mt-6">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center">
+          <i class="fas fa-database text-amber-600"></i>
+        </div>
+        <div>
+          <h3 class="font-bold">Database Sync</h3>
+          <p class="text-xs text-gray-500">Pull student activity from production</p>
+        </div>
+      </div>
+      <div class="bg-amber-50 border border-amber-200 rounded-lg p-4 text-sm text-gray-700">
+        <p class="mb-2">Dev and production use <strong>separate databases</strong>. To sync student activity (submissions, attendance, Q&A) from production:</p>
+        <ol class="list-decimal ml-5 space-y-1 text-sm">
+          <li>Ask the agent: <code class="bg-white px-2 py-0.5 rounded border text-xs">"sync activity data from production"</code></li>
+          <li>Build new content (lessons, assignments) in dev</li>
+          <li>Delete prod DB and redeploy to push everything to production</li>
+        </ol>
+        <div id="sync-status" class="mt-3 hidden"></div>
+      </div>
+    </div>
   `;
   
   document.getElementById('students-panel').innerHTML = html;
