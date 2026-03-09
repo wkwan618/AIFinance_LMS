@@ -4247,7 +4247,7 @@ async function loadSavedTemplates() {
             <p class="font-semibold text-sm text-gray-800">${t.name}</p>
             <p class="text-xs text-gray-500 truncate">${t.subject}</p>
           </div>
-          <button onclick="deleteEmailTemplate(${t.id})" class="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 ml-2" title="Delete">
+          <button onclick="event.stopPropagation(); deleteEmailTemplate(${t.id}, '${t.name.replace(/'/g, "\\'")}')" class="text-gray-400 hover:text-red-500 ml-2" title="Delete">
             <i class="fas fa-trash text-xs"></i>
           </button>
         </div>
@@ -4334,13 +4334,44 @@ async function loadEmailTemplate(id) {
   }
 }
 
-async function deleteEmailTemplate(id) {
-  if (!confirm('Delete this template?')) return;
+function deleteEmailTemplate(id, name) {
+  let overlay = document.getElementById('template-delete-overlay');
+  if (overlay) overlay.remove();
+  overlay = document.createElement('div');
+  overlay.id = 'template-delete-overlay';
+  overlay.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]';
+  overlay.innerHTML = `
+    <div class="bg-white rounded-lg shadow-xl p-6 w-96">
+      <h3 class="font-bold text-lg mb-2">Delete Template</h3>
+      <p class="text-sm text-gray-600 mb-4">Are you sure you want to delete <strong>${name || 'this template'}</strong>?</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="document.getElementById('template-delete-overlay').remove()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">Cancel</button>
+        <button onclick="confirmDeleteTemplate(${id})" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">Delete</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+}
+
+async function confirmDeleteTemplate(id) {
+  document.getElementById('template-delete-overlay')?.remove();
   try {
     await axios.delete(`${API_BASE}/admin/email/templates/${id}`, { headers: { Authorization: `Bearer ${authToken}` } });
     loadSavedTemplates();
+    const statusDiv = document.getElementById('email-status');
+    if (statusDiv) {
+      statusDiv.className = 'mt-3 p-3 rounded-lg bg-red-50 text-red-700';
+      statusDiv.innerHTML = '<i class="fas fa-trash mr-2"></i>Template deleted.';
+      statusDiv.classList.remove('hidden');
+      setTimeout(() => statusDiv.classList.add('hidden'), 3000);
+    }
   } catch (e) {
-    alert('Failed to delete template');
+    const statusDiv = document.getElementById('email-status');
+    if (statusDiv) {
+      statusDiv.className = 'mt-3 p-3 rounded-lg bg-red-50 text-red-700';
+      statusDiv.innerHTML = '<i class="fas fa-exclamation-circle mr-2"></i>Failed to delete template.';
+      statusDiv.classList.remove('hidden');
+    }
   }
 }
 
