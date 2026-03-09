@@ -4259,18 +4259,46 @@ async function loadSavedTemplates() {
   }
 }
 
-async function saveEmailTemplate() {
+function saveEmailTemplate() {
   const subject = document.getElementById('email-subject')?.value?.trim();
   const body = getEmailBodyHtml();
   if (!subject || !body) {
     alert('Please fill in both subject and message before saving.');
     return;
   }
-  const name = prompt('Give this template a name:');
-  if (!name || !name.trim()) return;
+  let overlay = document.getElementById('template-name-overlay');
+  if (overlay) overlay.remove();
+  overlay = document.createElement('div');
+  overlay.id = 'template-name-overlay';
+  overlay.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]';
+  overlay.innerHTML = `
+    <div class="bg-white rounded-lg shadow-xl p-6 w-96">
+      <h3 class="font-bold text-lg mb-3">Save Template</h3>
+      <input type="text" id="template-name-input" class="w-full border rounded-lg px-3 py-2 mb-4" placeholder="Template name..." autofocus>
+      <div class="flex justify-end gap-2">
+        <button onclick="document.getElementById('template-name-overlay').remove()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">Cancel</button>
+        <button onclick="confirmSaveTemplate()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">Save</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  setTimeout(() => document.getElementById('template-name-input')?.focus(), 100);
+  document.getElementById('template-name-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') confirmSaveTemplate();
+    if (e.key === 'Escape') overlay.remove();
+  });
+}
+
+async function confirmSaveTemplate() {
+  const nameInput = document.getElementById('template-name-input');
+  const name = nameInput?.value?.trim();
+  if (!name) { nameInput?.focus(); return; }
+  const subject = document.getElementById('email-subject')?.value?.trim();
+  const body = getEmailBodyHtml();
+  document.getElementById('template-name-overlay')?.remove();
   try {
     await axios.post(`${API_BASE}/admin/email/templates`, {
-      name: name.trim(),
+      name,
       subject,
       body_html: body
     }, { headers: { Authorization: `Bearer ${authToken}` } });
