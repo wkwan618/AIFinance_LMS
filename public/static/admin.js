@@ -3817,7 +3817,18 @@ async function loadEmailPanel() {
     cohortsOptions = cohorts.map(c => `<option value="${c.id}">${c.name} (${c.year})</option>`).join('');
   } catch (e) {}
 
+  window._emailSourceMode = false;
   panel.innerHTML = `
+    <style>
+      #email-body-editor:empty:before { content: attr(data-placeholder); color: #9ca3af; pointer-events: none; }
+      #email-body-editor h2 { font-size: 1.25rem; font-weight: 700; margin: 0.5rem 0; }
+      #email-body-editor h3 { font-size: 1.1rem; font-weight: 600; margin: 0.5rem 0; }
+      #email-body-editor p { margin: 0.4rem 0; }
+      #email-body-editor ul, #email-body-editor ol { padding-left: 1.5rem; margin: 0.4rem 0; }
+      #email-body-editor ul { list-style: disc; }
+      #email-body-editor ol { list-style: decimal; }
+      #email-body-editor a { color: #4f46e5; text-decoration: underline; }
+    </style>
     <div class="bg-white rounded-lg shadow p-6">
       <div class="flex justify-between items-center mb-6">
         <h2 class="text-2xl font-bold"><i class="fas fa-envelope mr-2 text-indigo-600"></i>Email Students</h2>
@@ -3871,7 +3882,7 @@ async function loadEmailPanel() {
 
           <div>
             <label class="block text-sm font-semibold text-gray-700 mb-1">Message</label>
-            <div class="flex gap-2 mb-2 flex-wrap">
+            <div class="flex gap-2 mb-2 flex-wrap items-center">
               <button onclick="insertEmailTemplate('announcement')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200">Announcement</button>
               <button onclick="insertEmailTemplate('reminder')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200">Reminder</button>
               <button onclick="insertEmailTemplate('assignment')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200">Assignment</button>
@@ -3880,7 +3891,29 @@ async function loadEmailPanel() {
                 <i class="fas fa-magic mr-1"></i>Improve with AI
               </button>
             </div>
-            <textarea id="email-body" rows="10" class="w-full border rounded-lg px-3 py-2 font-mono text-sm" placeholder="Write your email content here...&#10;&#10;You can use HTML tags for formatting."></textarea>
+            <div class="border rounded-lg overflow-hidden">
+              <div class="bg-gray-50 border-b px-2 py-1.5 flex items-center gap-1 flex-wrap">
+                <button type="button" onclick="emailExecCmd('bold')" class="email-tb-btn px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Bold"><i class="fas fa-bold"></i></button>
+                <button type="button" onclick="emailExecCmd('italic')" class="email-tb-btn px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Italic"><i class="fas fa-italic"></i></button>
+                <button type="button" onclick="emailExecCmd('underline')" class="email-tb-btn px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Underline"><i class="fas fa-underline"></i></button>
+                <span class="border-l border-gray-300 mx-1 h-5 inline-block"></span>
+                <button type="button" onclick="emailExecCmd('formatBlock','<h2>')" class="email-tb-btn px-2 py-1 rounded hover:bg-gray-200 text-xs font-bold" title="Heading">H2</button>
+                <button type="button" onclick="emailExecCmd('formatBlock','<h3>')" class="email-tb-btn px-2 py-1 rounded hover:bg-gray-200 text-xs font-bold" title="Subheading">H3</button>
+                <button type="button" onclick="emailExecCmd('formatBlock','<p>')" class="email-tb-btn px-2 py-1 rounded hover:bg-gray-200 text-xs" title="Paragraph">P</button>
+                <span class="border-l border-gray-300 mx-1 h-5 inline-block"></span>
+                <button type="button" onclick="emailExecCmd('insertUnorderedList')" class="email-tb-btn px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Bullet List"><i class="fas fa-list-ul"></i></button>
+                <button type="button" onclick="emailExecCmd('insertOrderedList')" class="email-tb-btn px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Numbered List"><i class="fas fa-list-ol"></i></button>
+                <span class="border-l border-gray-300 mx-1 h-5 inline-block"></span>
+                <button type="button" onclick="emailInsertLink()" class="email-tb-btn px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Insert Link"><i class="fas fa-link"></i></button>
+                <button type="button" onclick="emailExecCmd('removeFormat')" class="email-tb-btn px-2 py-1 rounded hover:bg-gray-200 text-sm text-gray-400" title="Clear Formatting"><i class="fas fa-eraser"></i></button>
+                <div class="flex-1"></div>
+                <button type="button" onclick="toggleEmailSource()" id="email-source-toggle" class="text-xs px-2 py-1 rounded hover:bg-gray-200 text-gray-500" title="Toggle HTML source">
+                  <i class="fas fa-code mr-1"></i>HTML
+                </button>
+              </div>
+              <div id="email-body-editor" contenteditable="true" class="w-full px-4 py-3 min-h-[250px] max-h-[400px] overflow-y-auto text-sm focus:outline-none" style="font-family: Arial, sans-serif;" data-placeholder="Write your email content here..."></div>
+              <textarea id="email-body-source" class="w-full px-3 py-2 font-mono text-sm min-h-[250px] max-h-[400px] hidden border-0 focus:outline-none resize-y" placeholder="Edit raw HTML here..."></textarea>
+            </div>
             <div id="ai-instruction-row" class="hidden mt-2">
               <div class="flex gap-2">
                 <input type="text" id="ai-instruction" class="flex-1 border rounded-lg px-3 py-2 text-sm" placeholder="Optional: tell AI how to improve (e.g. 'make it shorter', 'add urgency', 'more formal')">
@@ -3961,9 +3994,64 @@ function toggleAllEmailStudents() {
   cbs.forEach(cb => cb.checked = !allChecked);
 }
 
+function getEmailBodyHtml() {
+  const editor = document.getElementById('email-body-editor');
+  const source = document.getElementById('email-body-source');
+  if (source && !source.classList.contains('hidden')) {
+    return source.value.trim();
+  }
+  return editor ? editor.innerHTML.trim() : '';
+}
+
+function setEmailBodyHtml(html) {
+  const editor = document.getElementById('email-body-editor');
+  const source = document.getElementById('email-body-source');
+  if (editor) editor.innerHTML = html;
+  if (source) source.value = html;
+}
+
+function emailExecCmd(command, value) {
+  const editor = document.getElementById('email-body-editor');
+  if (!editor) return;
+  editor.focus();
+  document.execCommand(command, false, value || null);
+}
+
+function emailInsertLink() {
+  const url = prompt('Enter URL:');
+  if (url) {
+    document.getElementById('email-body-editor').focus();
+    document.execCommand('createLink', false, url);
+  }
+}
+
+window._emailSourceMode = false;
+function toggleEmailSource() {
+  const editor = document.getElementById('email-body-editor');
+  const source = document.getElementById('email-body-source');
+  const toggle = document.getElementById('email-source-toggle');
+  if (!editor || !source) return;
+
+  const isSourceVisible = !source.classList.contains('hidden');
+  if (isSourceVisible) {
+    editor.innerHTML = source.value;
+    source.classList.add('hidden');
+    editor.classList.remove('hidden');
+    toggle.classList.remove('bg-gray-200', 'text-gray-800');
+    toggle.classList.add('text-gray-500');
+    window._emailSourceMode = false;
+  } else {
+    source.value = editor.innerHTML;
+    editor.classList.add('hidden');
+    source.classList.remove('hidden');
+    toggle.classList.add('bg-gray-200', 'text-gray-800');
+    toggle.classList.remove('text-gray-500');
+    window._emailSourceMode = true;
+  }
+}
+
 function insertEmailTemplate(type) {
   const subject = document.getElementById('email-subject');
-  const body = document.getElementById('email-body');
 
   const templates = {
     announcement: {
@@ -3999,13 +4087,13 @@ function insertEmailTemplate(type) {
   const t = templates[type];
   if (t) {
     subject.value = t.subject;
-    body.value = t.body;
+    setEmailBodyHtml(t.body);
   }
 }
 
 function previewEmail() {
   const subject = document.getElementById('email-subject').value;
-  const body = document.getElementById('email-body').value;
+  const body = getEmailBodyHtml();
   if (!subject || !body) {
     alert('Please fill in both subject and body first.');
     return;
@@ -4033,7 +4121,7 @@ function previewEmail() {
 
 async function sendEmail() {
   const subject = document.getElementById('email-subject').value.trim();
-  const body = document.getElementById('email-body').value.trim();
+  const body = getEmailBodyHtml();
   const recipientType = document.querySelector('input[name="email-recipient"]:checked').value;
 
   if (!subject || !body) {
@@ -4116,7 +4204,7 @@ async function sendTestEmail() {
 
   try {
     const composedSubject = document.getElementById('email-subject')?.value?.trim();
-    const composedBody = document.getElementById('email-body')?.value?.trim();
+    const composedBody = getEmailBodyHtml();
     const payload = { test_email: testEmail };
     if (composedSubject) payload.subject = composedSubject;
     if (composedBody) payload.html_body = wrapEmailHtml(composedBody);
@@ -4173,7 +4261,7 @@ async function loadSavedTemplates() {
 
 async function saveEmailTemplate() {
   const subject = document.getElementById('email-subject')?.value?.trim();
-  const body = document.getElementById('email-body')?.value?.trim();
+  const body = getEmailBodyHtml();
   if (!subject || !body) {
     alert('Please fill in both subject and message before saving.');
     return;
@@ -4205,7 +4293,7 @@ async function loadEmailTemplate(id) {
     const template = (res.data.data || []).find(t => t.id === id);
     if (!template) return;
     document.getElementById('email-subject').value = template.subject;
-    document.getElementById('email-body').value = template.body_html;
+    setEmailBodyHtml(template.body_html);
     const statusDiv = document.getElementById('email-status');
     if (statusDiv) {
       statusDiv.className = 'mt-3 p-3 rounded-lg bg-blue-50 text-blue-700';
@@ -4229,7 +4317,7 @@ async function deleteEmailTemplate(id) {
 }
 
 function improveEmailWithAI() {
-  const body = document.getElementById('email-body').value.trim();
+  const body = getEmailBodyHtml();
   if (!body) {
     alert('Please write some email content first, then use AI to improve it.');
     return;
@@ -4239,8 +4327,7 @@ function improveEmailWithAI() {
 }
 
 async function runAIImprove() {
-  const body = document.getElementById('email-body');
-  const content = body.value.trim();
+  const content = getEmailBodyHtml();
   if (!content) return;
 
   const instruction = document.getElementById('ai-instruction').value.trim();
@@ -4257,7 +4344,7 @@ async function runAIImprove() {
 
     if (res.data.success && res.data.data.improved) {
       window._emailOriginal = content;
-      body.value = res.data.data.improved;
+      setEmailBodyHtml(res.data.data.improved);
       document.getElementById('ai-instruction-row').classList.add('hidden');
 
       const statusDiv = document.getElementById('email-status');
@@ -4278,7 +4365,7 @@ async function runAIImprove() {
 
 function undoAIImprove() {
   if (window._emailOriginal) {
-    document.getElementById('email-body').value = window._emailOriginal;
+    setEmailBodyHtml(window._emailOriginal);
     window._emailOriginal = null;
     const statusDiv = document.getElementById('email-status');
     if (statusDiv) {
