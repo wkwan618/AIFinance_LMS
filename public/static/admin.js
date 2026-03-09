@@ -2320,7 +2320,7 @@ function renderAssignments(assignments, lessons) {
     
     <!-- Assignment Modal -->
     <div id="assignment-modal" class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
-      <div class="bg-white rounded-lg shadow-xl p-8 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+      <div class="bg-white rounded-lg shadow-xl p-8 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
         <div class="flex justify-between items-center mb-6">
           <h3 class="text-2xl font-bold text-gray-800" id="assignment-modal-title">Create Assignment</h3>
           <button onclick="closeAssignmentModal()" class="text-gray-500 hover:text-gray-700">
@@ -2585,22 +2585,25 @@ function addQuestion(question = null) {
         </button>
       </div>
       <div class="space-y-3">
-        <div class="grid grid-cols-4 gap-3">
-          <div class="col-span-3">
-            <input type="text" class="question-text w-full px-3 py-2 border rounded-lg" 
-                   placeholder="Question text..." value="${question?.text || ''}">
+        <div>
+          <label class="text-xs font-medium text-gray-600 mb-1 block">Question Text</label>
+          <textarea class="question-text w-full px-3 py-2 border rounded-lg text-sm" rows="4" 
+                    placeholder="Enter the full question text here...">${question?.text || ''}</textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-medium text-gray-600 mb-1 block">Type</label>
+            <select class="question-type w-full px-3 py-2 border rounded-lg" onchange="toggleQuestionOptions(this)">
+              <option value="essay" ${question?.type === 'essay' ? 'selected' : ''}>Essay (Long Answer)</option>
+              <option value="short_answer" ${question?.type === 'short_answer' ? 'selected' : ''}>Short Answer</option>
+              <option value="multiple_choice" ${question?.type === 'multiple_choice' ? 'selected' : ''}>Multiple Choice</option>
+            </select>
           </div>
           <div>
+            <label class="text-xs font-medium text-gray-600 mb-1 block">Points</label>
             <input type="number" class="question-points w-full px-3 py-2 border rounded-lg" 
                    placeholder="Points" value="${question?.points || 10}" min="1">
           </div>
-        </div>
-        <div>
-          <select class="question-type w-full px-3 py-2 border rounded-lg" onchange="toggleQuestionOptions(this)">
-            <option value="essay" ${question?.type === 'essay' ? 'selected' : ''}>Essay (Long Answer)</option>
-            <option value="short_answer" ${question?.type === 'short_answer' ? 'selected' : ''}>Short Answer</option>
-            <option value="multiple_choice" ${question?.type === 'multiple_choice' ? 'selected' : ''}>Multiple Choice</option>
-          </select>
         </div>
         <div class="mc-options ${question?.type === 'multiple_choice' ? '' : 'hidden'}">
           <label class="text-xs text-gray-600 mb-1 block">Options (comma-separated)</label>
@@ -2614,15 +2617,15 @@ function addQuestion(question = null) {
           <summary class="px-3 py-2 text-xs font-semibold text-indigo-600 cursor-pointer hover:bg-indigo-50 rounded-lg">
             <i class="fas fa-lightbulb mr-1"></i>Sample Answer & Grading Guidance (for AI)
           </summary>
-          <div class="p-3 space-y-2 bg-indigo-50/50">
+          <div class="p-3 space-y-3 bg-indigo-50/50">
             <div>
               <label class="text-xs text-gray-600 mb-1 block">Sample / Model Answer</label>
-              <textarea class="question-sample-answer w-full px-3 py-2 border rounded-lg text-sm" rows="3" 
+              <textarea class="question-sample-answer w-full px-3 py-2 border rounded-lg text-sm" rows="5" 
                         placeholder="Provide the ideal answer for reference...">${question?.sampleAnswer || ''}</textarea>
             </div>
             <div>
               <label class="text-xs text-gray-600 mb-1 block">Grading Guidance</label>
-              <textarea class="question-guidance w-full px-3 py-2 border rounded-lg text-sm" rows="2" 
+              <textarea class="question-guidance w-full px-3 py-2 border rounded-lg text-sm" rows="3" 
                         placeholder="e.g., Must mention delta hedging. Accept both numerical and formula answers...">${question?.guidance || ''}</textarea>
             </div>
           </div>
