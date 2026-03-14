@@ -46,7 +46,7 @@ HTML-based slide content focused on financial concepts, including:
 - Market Maker Hedging
 - AI-Assisted Coding for Finance (featuring Product Thinking, AI Coding Tools Landscape, CRISP Prompting)
 - Introduction to AI-Powered Research (covering AI Research Stack, Prompt Engineering, Multi-Source Triangulation, Bias Detection)
-- Fundamental Research: Mastering the 10-K with AI (leveraging Gemini 2.5, Claude 3.5 Sonnet, SEC EDGAR, and Page 42 Test)
+- Fundamental Research: Mastering the 10-K with AI (leveraging Gemini 2.5, Claude 3.5 Sonnet, SEC EDGAR, Page 42 Test, and 7horns.ai platform introduction)
 - The Research Report: Synthesis & Strategy (Mega-Prompt for Wall Street Report generation, Centaur Model)
 - Convertible Bonds & Credit Stripping via Asset Swaps
 
