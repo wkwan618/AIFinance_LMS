@@ -1,6 +1,6 @@
 <!-- Lesson 9: The Research Report - Synthesis & Strategy -->
 
-<div class="lesson-container" data-lesson-id="9" data-total-slides="10">
+<div class="lesson-container" data-lesson-id="9" data-total-slides="13">
 
   <!-- Slide 1: Cover -->
   <div class="lesson-slide" data-slide="1">
@@ -471,8 +471,217 @@
     </div>
   </div>
 
-  <!-- Slide 9: The Capstone Project: Your AI Analyst -->
+
+  <!-- Slide 9: Building Your First Dify Research Workflow -->
   <div class="lesson-slide" data-slide="9">
+    <div class="slide-header">
+      <h3 class="slide-title">Building Your AI Research Workflow in Dify</h3>
+      <p class="slide-module">Lesson 09: The Research Report - Synthesis &amp; Strategy</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 1rem; background: linear-gradient(135deg, #1e40af, #7c3aed); border-radius: 12px; margin-bottom: 1.25rem; text-align: center;">
+        <p style="margin: 0 0 0.25rem 0; font-size: 0.72rem; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 1px;">Hands-On Exercise</p>
+        <p style="margin: 0; font-size: 1.05rem; color: white; font-weight: 700;">Turn Your Manual Research Process into an Automated Pipeline</p>
+      </div>
+
+      <div style="margin-bottom: 1.25rem;">
+        <h5 style="margin: 0 0 0.75rem 0; color: #333; font-size: 0.9rem;"><i class="fas fa-stream" style="color: #7c3aed; margin-right: 0.5rem;"></i>The Workflow Architecture</h5>
+        <div style="display: flex; align-items: center; gap: 0.35rem; margin-bottom: 0.75rem; flex-wrap: wrap; justify-content: center;">
+          <div style="padding: 0.5rem 0.75rem; background: #eff6ff; border-radius: 8px; font-size: 0.75rem; font-weight: 600; color: #1d4ed8; border: 2px solid #bfdbfe;">
+            <i class="fas fa-play" style="margin-right: 0.3rem;"></i>START<br><span style="font-weight: 400; font-size: 0.68rem;">Ticker Input</span>
+          </div>
+          <i class="fas fa-arrow-right" style="color: #94a3b8; font-size: 0.7rem;"></i>
+          <div style="padding: 0.5rem 0.75rem; background: #fef3c7; border-radius: 8px; font-size: 0.75rem; font-weight: 600; color: #b45309; border: 2px solid #fde68a;">
+            <i class="fas fa-code" style="margin-right: 0.3rem;"></i>HTTP<br><span style="font-weight: 400; font-size: 0.68rem;">Fetch SEC Data</span>
+          </div>
+          <i class="fas fa-arrow-right" style="color: #94a3b8; font-size: 0.7rem;"></i>
+          <div style="padding: 0.5rem 0.75rem; background: #f5f3ff; border-radius: 8px; font-size: 0.75rem; font-weight: 600; color: #6d28d9; border: 2px solid #ddd6fe;">
+            <i class="fas fa-robot" style="margin-right: 0.3rem;"></i>LLM #1<br><span style="font-weight: 400; font-size: 0.68rem;">10-K Analysis</span>
+          </div>
+          <i class="fas fa-arrow-right" style="color: #94a3b8; font-size: 0.7rem;"></i>
+          <div style="padding: 0.5rem 0.75rem; background: #ecfdf5; border-radius: 8px; font-size: 0.75rem; font-weight: 600; color: #047857; border: 2px solid #a7f3d0;">
+            <i class="fas fa-robot" style="margin-right: 0.3rem;"></i>LLM #2<br><span style="font-weight: 400; font-size: 0.68rem;">Synthesis</span>
+          </div>
+          <i class="fas fa-arrow-right" style="color: #94a3b8; font-size: 0.7rem;"></i>
+          <div style="padding: 0.5rem 0.75rem; background: #fef2f2; border-radius: 8px; font-size: 0.75rem; font-weight: 600; color: #dc2626; border: 2px solid #fecaca;">
+            <i class="fas fa-file-alt" style="margin-right: 0.3rem;"></i>OUTPUT<br><span style="font-weight: 400; font-size: 0.68rem;">Research Report</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1rem;">
+        <div style="padding: 0.85rem; background: #f8fafc; border-radius: 10px; border: 2px solid #e2e8f0;">
+          <h5 style="margin: 0 0 0.4rem 0; color: #1e40af; font-size: 0.82rem;"><i class="fas fa-keyboard" style="margin-right: 0.3rem;"></i>Input Node</h5>
+          <p style="margin: 0; font-size: 0.75rem; color: #555; line-height: 1.5;">Define a <code style="background: #e2e8f0; padding: 1px 4px; border-radius: 3px; font-size: 0.72rem;">ticker</code> variable. This is what the user types when they run the workflow.</p>
+        </div>
+        <div style="padding: 0.85rem; background: #f8fafc; border-radius: 10px; border: 2px solid #e2e8f0;">
+          <h5 style="margin: 0 0 0.4rem 0; color: #047857; font-size: 0.82rem;"><i class="fas fa-robot" style="margin-right: 0.3rem;"></i>LLM Nodes</h5>
+          <p style="margin: 0; font-size: 0.75rem; color: #555; line-height: 1.5;">Use the Fundamental Analyst prompt from Lesson 8. Output feeds into the Mega-Prompt from this lesson.</p>
+        </div>
+        <div style="padding: 0.85rem; background: #f8fafc; border-radius: 10px; border: 2px solid #e2e8f0;">
+          <h5 style="margin: 0 0 0.4rem 0; color: #dc2626; font-size: 0.82rem;"><i class="fas fa-file-export" style="margin-right: 0.3rem;"></i>Output Node</h5>
+          <p style="margin: 0; font-size: 0.75rem; color: #555; line-height: 1.5;">Return the final research report as structured text. Can be published as an API endpoint.</p>
+        </div>
+      </div>
+
+      <div style="padding: 0.75rem 1rem; background: #f0f4ff; border-radius: 8px; display: flex; align-items: center; gap: 0.75rem;">
+        <i class="fas fa-info-circle" style="color: #3b82f6; font-size: 1rem;"></i>
+        <p style="margin: 0; font-size: 0.82rem; color: #4338ca;">Sign up at <a href="https://dify.ai" target="_blank" style="color: #1e40af; font-weight: 700; text-decoration: none;">dify.ai</a> (free tier available) or use the classroom instance your professor will share.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 10: Dify Workflow Step-by-Step -->
+  <div class="lesson-slide" data-slide="10">
+    <div class="slide-header">
+      <h3 class="slide-title">Step-by-Step: Your Research Pipeline in Dify</h3>
+      <p class="slide-module">Lesson 09: The Research Report - Synthesis &amp; Strategy</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1rem; background: #eff6ff; border-radius: 10px;">
+          <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+            <div style="width: 28px; height: 28px; background: #1e40af; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+              <span style="color: white; font-weight: 800; font-size: 0.7rem;">1</span>
+            </div>
+            <h5 style="margin: 0; color: #1e40af; font-size: 0.85rem;">Create Workflow App</h5>
+          </div>
+          <ul style="margin: 0; padding-left: 1.1rem; font-size: 0.78rem; color: #555; line-height: 1.6;">
+            <li>Click &ldquo;Create New App&rdquo; &rarr; Workflow</li>
+            <li>Name it &ldquo;Equity Research Pipeline&rdquo;</li>
+            <li>Add input variable: <code style="background: #dbeafe; padding: 1px 4px; border-radius: 3px; font-size: 0.72rem;">ticker</code> (string)</li>
+          </ul>
+        </div>
+
+        <div style="padding: 1rem; background: #ecfdf5; border-radius: 10px;">
+          <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+            <div style="width: 28px; height: 28px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+              <span style="color: white; font-weight: 800; font-size: 0.7rem;">2</span>
+            </div>
+            <h5 style="margin: 0; color: #047857; font-size: 0.85rem;">Add LLM Node: Fundamental Analyst</h5>
+          </div>
+          <ul style="margin: 0; padding-left: 1.1rem; font-size: 0.78rem; color: #555; line-height: 1.6;">
+            <li>Drag an LLM node onto the canvas</li>
+            <li>Select GPT-4o or Claude 3.5</li>
+            <li>Paste the Fundamental Analyst prompt</li>
+            <li>Reference <code style="background: #d1fae5; padding: 1px 4px; border-radius: 3px; font-size: 0.72rem;">{{ticker}}</code> in the prompt</li>
+          </ul>
+        </div>
+
+        <div style="padding: 1rem; background: #f5f3ff; border-radius: 10px;">
+          <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+            <div style="width: 28px; height: 28px; background: #8b5cf6; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+              <span style="color: white; font-weight: 800; font-size: 0.7rem;">3</span>
+            </div>
+            <h5 style="margin: 0; color: #6d28d9; font-size: 0.85rem;">Add LLM Node: Report Synthesizer</h5>
+          </div>
+          <ul style="margin: 0; padding-left: 1.1rem; font-size: 0.78rem; color: #555; line-height: 1.6;">
+            <li>Connect output of Node 1 &rarr; Node 2</li>
+            <li>Use the Research Report Mega-Prompt</li>
+            <li>Feed the analysis as context</li>
+            <li>Output: Full investment report</li>
+          </ul>
+        </div>
+
+        <div style="padding: 1rem; background: #fef3c7; border-radius: 10px;">
+          <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+            <div style="width: 28px; height: 28px; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+              <span style="color: white; font-weight: 800; font-size: 0.7rem;">4</span>
+            </div>
+            <h5 style="margin: 0; color: #b45309; font-size: 0.85rem;">Test &amp; Publish</h5>
+          </div>
+          <ul style="margin: 0; padding-left: 1.1rem; font-size: 0.78rem; color: #555; line-height: 1.6;">
+            <li>Click &ldquo;Run&rdquo; with a test ticker (AAPL)</li>
+            <li>Review each node&rsquo;s output</li>
+            <li>Publish as API or share link</li>
+            <li>Compare your output with Oscar&rsquo;s</li>
+          </ul>
+        </div>
+      </div>
+
+      <div style="padding: 0.85rem 1rem; background: #fef2f2; border-radius: 8px; display: flex; align-items: center; gap: 0.75rem;">
+        <i class="fas fa-exclamation-triangle" style="color: #ef4444; font-size: 1rem;"></i>
+        <p style="margin: 0; font-size: 0.82rem; color: #555;"><strong style="color: #dc2626;">Common Pitfall:</strong> Don&rsquo;t try to do everything in one LLM node. Break complex reasoning into separate steps &mdash; each node should have <em>one job</em>.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 11: Dify Lab Exercise -->
+  <div class="lesson-slide" data-slide="11">
+    <div class="slide-header">
+      <h3 class="slide-title">Lab: Build &amp; Run Your Dify Research Workflow</h3>
+      <p class="slide-module">Lesson 09: The Research Report - Synthesis &amp; Strategy</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin-bottom: 1.25rem;">
+        <div style="padding: 0.85rem; background: #eff6ff; border-radius: 10px; text-align: center;">
+          <div style="width: 36px; height: 36px; background: #1e40af; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.5rem auto;">
+            <span style="color: white; font-weight: 800; font-size: 0.8rem;">1</span>
+          </div>
+          <p style="margin: 0; font-size: 0.8rem; color: #1e40af; font-weight: 600;">Build the Flow</p>
+          <p style="margin: 0.2rem 0 0 0; font-size: 0.72rem; color: #64748b;">Create nodes &amp; connect them</p>
+        </div>
+        <div style="padding: 0.85rem; background: #ecfdf5; border-radius: 10px; text-align: center;">
+          <div style="width: 36px; height: 36px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.5rem auto;">
+            <span style="color: white; font-weight: 800; font-size: 0.8rem;">2</span>
+          </div>
+          <p style="margin: 0; font-size: 0.8rem; color: #047857; font-weight: 600;">Test with AAPL</p>
+          <p style="margin: 0.2rem 0 0 0; font-size: 0.72rem; color: #64748b;">Run &amp; debug each node</p>
+        </div>
+        <div style="padding: 0.85rem; background: #f5f3ff; border-radius: 10px; text-align: center;">
+          <div style="width: 36px; height: 36px; background: #8b5cf6; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.5rem auto;">
+            <span style="color: white; font-weight: 800; font-size: 0.8rem;">3</span>
+          </div>
+          <p style="margin: 0; font-size: 0.8rem; color: #6d28d9; font-weight: 600;">Iterate Prompts</p>
+          <p style="margin: 0.2rem 0 0 0; font-size: 0.72rem; color: #64748b;">Improve output quality</p>
+        </div>
+        <div style="padding: 0.85rem; background: #fef3c7; border-radius: 10px; text-align: center;">
+          <div style="width: 36px; height: 36px; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.5rem auto;">
+            <span style="color: white; font-weight: 800; font-size: 0.8rem;">4</span>
+          </div>
+          <p style="margin: 0; font-size: 0.8rem; color: #b45309; font-weight: 600;">Run on New Ticker</p>
+          <p style="margin: 0.2rem 0 0 0; font-size: 0.72rem; color: #64748b;">Prove it generalizes</p>
+        </div>
+      </div>
+
+      <div style="padding: 1.25rem; background: #f8fafc; border-radius: 12px; border: 2px solid #e2e8f0; margin-bottom: 1rem;">
+        <h5 style="margin: 0 0 0.75rem 0; color: #333; font-size: 0.95rem;"><i class="fas fa-clipboard-list" style="color: #7c3aed; margin-right: 0.5rem;"></i>Deliverables</h5>
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem;">
+          <div style="padding: 0.65rem 0.75rem; background: #eff6ff; border-radius: 6px; font-size: 0.82rem; color: #555; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-camera" style="color: #1e40af; min-width: 16px;"></i>
+            <span><strong style="color: #1d4ed8;">Screenshot</strong> of your Dify workflow canvas</span>
+          </div>
+          <div style="padding: 0.65rem 0.75rem; background: #ecfdf5; border-radius: 6px; font-size: 0.82rem; color: #555; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-file-alt" style="color: #10b981; min-width: 16px;"></i>
+            <span><strong style="color: #047857;">Output Report</strong> for your chosen ticker</span>
+          </div>
+          <div style="padding: 0.65rem 0.75rem; background: #f5f3ff; border-radius: 6px; font-size: 0.82rem; color: #555; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-exchange-alt" style="color: #8b5cf6; min-width: 16px;"></i>
+            <span><strong style="color: #6d28d9;">Comparison</strong> with Oscar&rsquo;s report on same ticker</span>
+          </div>
+          <div style="padding: 0.65rem 0.75rem; background: #fef3c7; border-radius: 6px; font-size: 0.82rem; color: #555; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-comment-dots" style="color: #f59e0b; min-width: 16px;"></i>
+            <span><strong style="color: #b45309;">Reflection</strong> on what you&rsquo;d add to improve it</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+        <div style="padding: 0.75rem 1rem; background: #ef4444; border-radius: 8px; text-align: center;">
+          <p style="margin: 0; color: white; font-size: 0.9rem; font-weight: 600;"><i class="fas fa-clock" style="margin-right: 0.5rem;"></i>Time: 45 Minutes</p>
+        </div>
+        <div style="padding: 0.75rem 1rem; background: #f0f4ff; border-radius: 8px; text-align: center;">
+          <p style="margin: 0; font-size: 0.85rem; color: #4338ca; font-weight: 600;"><i class="fas fa-star" style="color: #f59e0b; margin-right: 0.4rem;"></i>Bonus: Add a 3rd node (sentiment analysis)</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 12: The Capstone Project: Your AI Analyst -->
+  <div class="lesson-slide" data-slide="12">
     <div class="slide-header">
       <h3 class="slide-title">The Capstone Project: Your AI Analyst</h3>
       <p class="slide-module">Lesson 09: The Research Report - Synthesis &amp; Strategy</p>
@@ -533,8 +742,8 @@
     </div>
   </div>
 
-  <!-- Slide 10: Closing / Module 2 Complete -->
-  <div class="lesson-slide" data-slide="10">
+  <!-- Slide 13: Closing / Module 2 Complete -->
+  <div class="lesson-slide" data-slide="13">
     <div class="slide-header">
       <h3 class="slide-title">You Are Now an AI-Augmented Centaur</h3>
       <p class="slide-module">Lesson 09: The Research Report - Synthesis &amp; Strategy</p>
