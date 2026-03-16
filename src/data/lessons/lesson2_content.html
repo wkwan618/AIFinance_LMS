@@ -77,7 +77,7 @@
         </svg>
       </div>
 
-      <div class="sub-formulas" style="text-align: center; margin-bottom: 1.5rem; padding: 1rem; background: #f8fafc; border-radius: 8px;">
+      <div class="sub-formulas" style="text-align: center; margin-bottom: 1.25rem; padding: 1rem; background: #f8fafc; border-radius: 8px;">
         <div class="sub-formula" style="font-family: 'Courier New', monospace; margin: 0.5rem 0;">
           <span style="color: #667eea; font-weight: bold;">d₁</span> = [ln(S/K) + (r + σ²/2)T] / (σ√T)
         </div>
@@ -86,25 +86,43 @@
         </div>
       </div>
 
-      <div class="components-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
-        <div class="component-card" style="padding: 1rem; background: linear-gradient(135deg, #10b98115, #10b98105); border-left: 4px solid #10b981; border-radius: 8px;">
-          <h4 style="color: #10b981; margin: 0 0 0.5rem 0;">N(d₁) : Delta (Δ)</h4>
-          <p style="margin: 0; font-size: 0.9rem; color: #555;">The hedge ratio. Number of shares to hold in the replicating portfolio to be risk-free.</p>
+      <div style="padding: 1rem; background: linear-gradient(135deg, #ede9fe, #dbeafe); border-radius: 10px; margin-bottom: 1.25rem; border: 1px solid #c7d2fe;">
+        <h4 style="margin: 0 0 0.75rem 0; color: #4338ca; font-size: 0.95rem;"><i class="fas fa-comments" style="margin-right: 0.4rem;"></i>In Plain English: What Are d₁ and d₂?</h4>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <div style="padding: 0.85rem; background: white; border-radius: 8px; border-left: 4px solid #10b981;">
+            <p style="margin: 0 0 0.3rem 0; font-size: 0.85rem; font-weight: 700; color: #10b981;">d₁ &mdash; &ldquo;How far in the money, adjusted for drift&rdquo;</p>
+            <p style="margin: 0; font-size: 0.82rem; color: #555; line-height: 1.5;">Think of d₁ as a score that measures how far the stock price is above the strike, <em>accounting for the fact that stocks tend to drift upward</em> and are volatile. A high d₁ means the option is comfortably in the money. N(d₁) then tells you the hedge ratio &mdash; how many shares you need to replicate the option.</p>
+          </div>
+          <div style="padding: 0.85rem; background: white; border-radius: 8px; border-left: 4px solid #3b82f6;">
+            <p style="margin: 0 0 0.3rem 0; font-size: 0.85rem; font-weight: 700; color: #3b82f6;">d₂ &mdash; &ldquo;How far in the money, adjusted for uncertainty&rdquo;</p>
+            <p style="margin: 0; font-size: 0.82rem; color: #555; line-height: 1.5;">d₂ is simply d₁ minus one &ldquo;volatility unit&rdquo; (σ√T). It strips away the drift bonus, giving a more conservative view. N(d₂) is the probability that the option <em>actually finishes</em> in the money at expiration. It&rsquo;s always &le; N(d₁).</p>
+          </div>
+        </div>
+        <div style="margin-top: 0.6rem; padding: 0.6rem 0.75rem; background: #fef3c7; border-radius: 6px; font-size: 0.8rem; color: #92400e;">
+          <i class="fas fa-lightbulb" style="margin-right: 0.3rem; color: #f59e0b;"></i>
+          <strong>Analogy:</strong> Imagine you&rsquo;re throwing a dart at a target. d₁ accounts for where you&rsquo;re aiming (including wind drift). d₂ accounts for the fact that your hand shakes (volatility). Both tell you &ldquo;how likely is the dart to hit?&rdquo; &mdash; just from slightly different perspectives.
+        </div>
+      </div>
+
+      <div class="components-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem;">
+        <div class="component-card" style="padding: 0.85rem; background: linear-gradient(135deg, #10b98115, #10b98105); border-left: 4px solid #10b981; border-radius: 8px;">
+          <h4 style="color: #10b981; margin: 0 0 0.4rem 0; font-size: 0.9rem;">N(d₁) : Delta (Δ)</h4>
+          <p style="margin: 0; font-size: 0.82rem; color: #555;">The hedge ratio. Number of shares to hold in the replicating portfolio to be risk-free.</p>
         </div>
         
-        <div class="component-card" style="padding: 1rem; background: linear-gradient(135deg, #3b82f615, #3b82f605); border-left: 4px solid #3b82f6; border-radius: 8px;">
-          <h4 style="color: #3b82f6; margin: 0 0 0.5rem 0;">N(d₂) : Probability</h4>
-          <p style="margin: 0; font-size: 0.9rem; color: #555;">Risk-neutral probability that the option finishes In-The-Money (S > K) at expiration.</p>
+        <div class="component-card" style="padding: 0.85rem; background: linear-gradient(135deg, #3b82f615, #3b82f605); border-left: 4px solid #3b82f6; border-radius: 8px;">
+          <h4 style="color: #3b82f6; margin: 0 0 0.4rem 0; font-size: 0.9rem;">N(d₂) : Probability</h4>
+          <p style="margin: 0; font-size: 0.82rem; color: #555;">Risk-neutral probability that the option finishes In-The-Money (S > K) at expiration.</p>
         </div>
         
-        <div class="component-card" style="padding: 1rem; background: linear-gradient(135deg, #ef444415, #ef444405); border-left: 4px solid #ef4444; border-radius: 8px;">
-          <h4 style="color: #ef4444; margin: 0 0 0.5rem 0;">K · e<sup>-rT</sup></h4>
-          <p style="margin: 0; font-size: 0.9rem; color: #555;">Present value of strike price. Amount to invest today to pay K at expiration.</p>
+        <div class="component-card" style="padding: 0.85rem; background: linear-gradient(135deg, #ef444415, #ef444405); border-left: 4px solid #ef4444; border-radius: 8px;">
+          <h4 style="color: #ef4444; margin: 0 0 0.4rem 0; font-size: 0.9rem;">K · e<sup>-rT</sup></h4>
+          <p style="margin: 0; font-size: 0.82rem; color: #555;">Present value of strike price. Amount to invest today to pay K at expiration.</p>
         </div>
         
-        <div class="component-card" style="padding: 1rem; background: linear-gradient(135deg, #8b5cf615, #8b5cf605); border-left: 4px solid #8b5cf6; border-radius: 8px;">
-          <h4 style="color: #8b5cf6; margin: 0 0 0.5rem 0;">Replication Logic</h4>
-          <p style="margin: 0; font-size: 0.9rem; color: #555;">Formula = "Stock Position Value" minus "Borrowed Cash". <strong>C = Asset − Liability</strong></p>
+        <div class="component-card" style="padding: 0.85rem; background: linear-gradient(135deg, #8b5cf615, #8b5cf605); border-left: 4px solid #8b5cf6; border-radius: 8px;">
+          <h4 style="color: #8b5cf6; margin: 0 0 0.4rem 0; font-size: 0.9rem;">Replication Logic</h4>
+          <p style="margin: 0; font-size: 0.82rem; color: #555;">Formula = "Stock Position Value" minus "Borrowed Cash". <strong>C = Asset − Liability</strong></p>
         </div>
       </div>
 
