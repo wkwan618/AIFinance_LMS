@@ -1,0 +1,118 @@
+import { Pool } from 'pg';
+import * as fs from 'fs';
+import * as path from 'path';
+import * as crypto from 'crypto';
+
+async function hashPassword(password: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(password);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function initDatabase() {
+  const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+  });
+
+  try {
+    const tableCheck = await pool.query(
+      `SELECT COUNT(*) as cnt FROM information_schema.tables WHERE table_schema='public' AND table_name='users'`
+    );
+    const tablesExist = parseInt(tableCheck.rows[0].cnt) > 0;
+
+    console.log('Running schema creation...');
+    const schemaPath = path.join(process.cwd(), 'src/db/schema.sql');
+    const schemaSql = fs.readFileSync(schemaPath, 'utf-8');
+    await pool.query(schemaSql);
+    console.log('Schema created/verified.');
+
+    const userCount = await pool.query('SELECT COUNT(*) as cnt FROM users');
+    if (parseInt(userCount.rows[0].cnt) > 0) {
+      console.log('Database already has users, skipping seed. Loading lesson content only...');
+      await loadLessonContent(pool);
+      return;
+    }
+
+    console.log('Empty database detected, seeding essential data...');
+
+    const profPassword = await hashPassword('Admin123!');
+    await pool.query(
+      `INSERT INTO users (email, password_hash, role, full_name)
+       VALUES ($1, $2, 'professor', 'Professor')
+       ON CONFLICT (email) DO NOTHING`,
+      ['professor@cityu.edu.hk', profPassword]
+    );
+    console.log('Professor account created.');
+
+    await pool.query(
+      `INSERT INTO cohorts (name, year, is_active)
+       VALUES ($1, $2, true)
+       ON CONFLICT DO NOTHING`,
+      ['FB6783 S61 - Advanced Derivatives & AI', 2025]
+    );
+    console.log('Default cohort created.');
+
+    const lessonData = [
+      { num: 1, title: 'Derivatives Language Bootcamp', module: 'Module 1: Fundamentals', order: 1 },
+      { num: 2, title: "Black-Scholes: What It Is and What It Isn't", module: 'Module 1: Fundamentals', order: 2 },
+      { num: 3, title: 'Monte Carlo Simulation', module: 'Module 1: Fundamentals', order: 3 },
+      { num: 4, title: 'Payoff Engineering: Options & Path-Dependent Structures', module: 'Module 1: Fundamentals', order: 4 },
+      { num: 5, title: 'Market Maker Hedging', module: 'Supplementary Material', order: 5 },
+      { num: 6, title: 'AI-Assisted Coding for Finance', module: 'Module 2: AI in Finance', order: null },
+      { num: 7, title: 'Introduction to AI-Powered Research', module: 'Module 2: AI in Finance', order: null },
+      { num: 8, title: 'Fundamental Research: Mastering the 10-K with AI', module: 'Module 2: AI in Finance', order: null },
+      { num: 9, title: 'The Research Report: Synthesis & Strategy', module: 'Module 2: AI in Finance', order: null },
+      { num: 10, title: 'Convertible Bonds & Credit Stripping via Asset Swaps', module: 'Supplementary Material', order: null },
+    ];
+
+    for (const l of lessonData) {
+      await pool.query(
+        `INSERT INTO lessons (lesson_number, title, module, order_index, is_published)
+         VALUES ($1, $2, $3, $4, true)
+         ON CONFLICT (lesson_number) DO NOTHING`,
+        [l.num, l.title, l.module, l.order]
+      );
+    }
+    console.log('Lesson records created.');
+
+    await loadLessonContent(pool);
+
+    console.log('Database initialization complete.');
+  } catch (error) {
+    console.error('Database initialization error:', error);
+    process.exit(1);
+  } finally {
+    await pool.end();
+  }
+}
+
+async function loadLessonContent(pool: Pool) {
+  const lessonsDir = path.join(process.cwd(), 'src/data/lessons');
+  if (!fs.existsSync(lessonsDir)) {
+    console.log('No lesson content directory found, skipping...');
+    return;
+  }
+
+  const files = fs.readdirSync(lessonsDir);
+  let loaded = 0;
+
+  for (const file of files) {
+    const match = file.match(/lesson(\d+)_content\.html/);
+    if (match) {
+      const lessonNumber = parseInt(match[1], 10);
+      const content = fs.readFileSync(path.join(lessonsDir, file), 'utf-8').trim();
+      if (content) {
+        await pool.query(
+          'UPDATE lessons SET content_html = $1, updated_at = NOW() WHERE lesson_number = $2',
+          [content, lessonNumber]
+        );
+        loaded++;
+      }
+    }
+  }
+  console.log(`Loaded content for ${loaded} lessons.`);
+}
+
+initDatabase();
