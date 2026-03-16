@@ -47,3 +47,7 @@ build = ["sh", "-c", "bash -c npx vite build && npx tsx scripts/seed-file-data.t
 
 [userenv.shared]
 PROFESSOR_NOTIFICATION_EMAIL = "wkwan@me.com"
+
+[postMerge]
+path = "scripts/post-merge.sh"
+timeoutMs = 120000
