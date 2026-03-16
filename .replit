@@ -41,7 +41,7 @@ externalPort = 3001
 [deployment]
 deploymentTarget = "autoscale"
 run = ["node", "dist/index.js"]
-build = ["bash", "-c", "npx vite build && npx tsx scripts/init-database.ts && npx tsx scripts/seed-file-data.ts"]
+build = ["sh", "-c", "bash -c npx vite build && npx tsx scripts/seed-file-data.ts"]
 
 [userenv]
 
