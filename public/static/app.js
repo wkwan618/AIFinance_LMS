@@ -205,6 +205,7 @@ async function toggleStudentView() {
     await loadProfessorDashboard();
   }
 }
+window.viewToggle = toggleStudentView;
 
 // Load student dashboard
 async function loadStudentDashboard() {
@@ -262,7 +263,21 @@ function renderStudentDashboard(data, unreadData = { unreadAnnouncements: 0, una
     ? Math.round((data.completedLessons / data.totalLessons) * 100) 
     : 0;
   
+  const studentViewBanner = viewingAsStudent ? `
+    <div class="mb-4 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <i class="fas fa-eye text-amber-600"></i>
+        <span class="text-amber-800 font-semibold text-sm">Viewing as Student</span>
+        <span class="text-amber-600 text-sm">— This is how students see the dashboard</span>
+      </div>
+      <button onclick="window.viewToggle()" class="px-3 py-1 bg-amber-600 text-white text-sm rounded-lg hover:bg-amber-700">
+        <i class="fas fa-chalkboard-teacher mr-1"></i>Back to Professor
+      </button>
+    </div>
+  ` : '';
+  
   const html = `
+    ${studentViewBanner}
     <div class="mb-8 flex items-center gap-5">
       <img src="/api/users/${data.user.id}/photo?token=${authToken}" alt="" class="w-20 h-20 rounded-full object-cover bg-gray-200 border-2 border-indigo-200 shadow-sm" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
       <div class="w-20 h-20 rounded-full bg-indigo-100 text-indigo-600 items-center justify-center text-2xl font-bold shadow-sm" style="display:none">${data.user.full_name.split(' ').map(n => n[0]).join('').substring(0,2)}</div>
@@ -590,8 +605,13 @@ function renderLessonsList(lessons) {
 function handleLogout() {
   localStorage.removeItem('authToken');
   localStorage.removeItem('currentUser');
+  localStorage.removeItem('viewAsStudent');
   authToken = null;
   currentUser = null;
+  viewingAsStudent = false;
+  
+  const toggleBtn = document.getElementById('view-toggle-btn');
+  if (toggleBtn) toggleBtn.remove();
   
   document.getElementById('dashboard-screen').classList.add('hidden');
   document.getElementById('login-screen').classList.remove('hidden');

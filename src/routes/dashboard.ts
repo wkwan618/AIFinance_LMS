@@ -12,12 +12,23 @@ import {
   getActiveCohorts
 } from '../utils/db';
 import { query, queryOne } from '../utils/pg';
+import { requireAuth } from '../middleware/auth';
 
 const dashboard = new Hono();
+
+dashboard.use('/*', requireAuth);
 
 dashboard.get('/student/:userId', async (c) => {
   try {
     const userId = parseInt(c.req.param('userId'));
+    const tokenUser = c.get('user') as any;
+    
+    if (tokenUser.userId !== userId && tokenUser.role === 'student') {
+      return c.json<ApiResponse>({ 
+        success: false, 
+        error: 'Access denied' 
+      }, 403);
+    }
     
     const user = await getUserById(userId);
     if (!user) {
