@@ -3,6 +3,7 @@
 const API_BASE = '/api';
 let currentUser = null;
 let authToken = null;
+let viewingAsStudent = false;
 
 // Setup axios interceptor to handle expired tokens
 axios.interceptors.response.use(
@@ -20,6 +21,10 @@ axios.interceptors.response.use(
 document.addEventListener('DOMContentLoaded', () => {
   // Check if user is already logged in
   authToken = localStorage.getItem('authToken');
+  if (localStorage.getItem('viewAsStudent') === '1') {
+    viewingAsStudent = true;
+    localStorage.removeItem('viewAsStudent');
+  }
   if (authToken) {
     validateToken();
   }
@@ -147,10 +152,56 @@ async function showDashboard() {
   document.getElementById('dashboard-screen').classList.remove('hidden');
   document.getElementById('user-name').textContent = currentUser.fullName;
   
+  updateViewToggleButton();
+  
   // Load dashboard based on role
   if (currentUser.role === 'student') {
     await loadStudentDashboard();
   } else if (currentUser.role === 'professor' || currentUser.role === 'admin') {
+    if (viewingAsStudent) {
+      await loadStudentDashboard();
+    } else {
+      await loadProfessorDashboard();
+    }
+  }
+}
+
+function updateViewToggleButton() {
+  const isProfessor = currentUser.role === 'professor' || currentUser.role === 'admin';
+  let toggleBtn = document.getElementById('view-toggle-btn');
+  
+  if (!isProfessor) {
+    if (toggleBtn) toggleBtn.remove();
+    return;
+  }
+  
+  const navActions = document.querySelector('#dashboard-screen nav .flex.items-center.space-x-6');
+  if (!navActions) return;
+  
+  if (!toggleBtn) {
+    toggleBtn = document.createElement('button');
+    toggleBtn.id = 'view-toggle-btn';
+    toggleBtn.className = 'px-3 py-1.5 rounded-lg text-sm font-semibold transition';
+    toggleBtn.addEventListener('click', toggleStudentView);
+    navActions.insertBefore(toggleBtn, navActions.firstChild);
+  }
+  
+  if (viewingAsStudent) {
+    toggleBtn.innerHTML = '<i class="fas fa-chalkboard-teacher mr-1"></i>Back to Professor';
+    toggleBtn.className = 'px-3 py-1.5 rounded-lg text-sm font-semibold transition bg-amber-100 text-amber-700 hover:bg-amber-200';
+  } else {
+    toggleBtn.innerHTML = '<i class="fas fa-user-graduate mr-1"></i>View as Student';
+    toggleBtn.className = 'px-3 py-1.5 rounded-lg text-sm font-semibold transition bg-indigo-100 text-indigo-700 hover:bg-indigo-200';
+  }
+}
+
+async function toggleStudentView() {
+  viewingAsStudent = !viewingAsStudent;
+  updateViewToggleButton();
+  
+  if (viewingAsStudent) {
+    await loadStudentDashboard();
+  } else {
     await loadProfessorDashboard();
   }
 }

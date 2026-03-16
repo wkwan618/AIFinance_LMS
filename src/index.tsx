@@ -95,7 +95,8 @@ app.get('/admin', (c) => {
                         <h1 class="text-xl font-bold">Professor Admin Panel</h1>
                     </div>
                     <div class="flex items-center space-x-6">
-                        <a href="/" class="hover:text-indigo-200"><i class="fas fa-home mr-1"></i>Back to Dashboard</a>
+                        <a href="/" class="hover:text-indigo-200" onclick="localStorage.setItem('viewAsStudent','1')"><i class="fas fa-user-graduate mr-1"></i>View as Student</a>
+                        <a href="/" class="hover:text-indigo-200"><i class="fas fa-home mr-1"></i>Dashboard</a>
                         <button id="admin-logout-btn" class="hover:text-red-200">
                             <i class="fas fa-sign-out-alt mr-1"></i>Logout
                         </button>

@@ -20,10 +20,10 @@ dashboard.get('/student/:userId', async (c) => {
     const userId = parseInt(c.req.param('userId'));
     
     const user = await getUserById(userId);
-    if (!user || user.role !== 'student') {
+    if (!user) {
       return c.json<ApiResponse>({ 
         success: false, 
-        error: 'Student not found' 
+        error: 'User not found' 
       }, 404);
     }
     
