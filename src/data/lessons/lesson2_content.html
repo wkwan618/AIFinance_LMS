@@ -1,6 +1,6 @@
 <!-- Lesson 2: Black-Scholes - What It Is and What It Isn't - HTML Content -->
 
-<div class="lesson-container" data-lesson-id="2" data-total-slides="10">
+<div class="lesson-container" data-lesson-id="2" data-total-slides="11">
 
   <!-- Slide 1: Cover -->
   <div class="lesson-slide" data-slide="1">
@@ -349,8 +349,116 @@
     </div>
   </div>
 
-  <!-- Slide 5: Risk-Neutral Pricing Formula -->
+  <!-- Slide 5: Intrinsic + Time Value Decomposition -->
   <div class="lesson-slide" data-slide="5">
+    <div class="slide-header">
+      <h3 class="slide-title">Another Way to See It: Intrinsic + Time Value</h3>
+      <p class="slide-module">Decomposing the Option Price</p>
+    </div>
+
+    <div class="slide-content">
+      <div class="diagram-container" style="margin-bottom: 2rem;">
+        <svg viewBox="0 0 800 220" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <defs>
+            <linearGradient id="intrinsicDecompGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#10b981;stop-opacity:0.15" />
+              <stop offset="100%" style="stop-color:#10b981;stop-opacity:0.05" />
+            </linearGradient>
+            <linearGradient id="timeDecompGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#7c3aed;stop-opacity:0.15" />
+              <stop offset="100%" style="stop-color:#7c3aed;stop-opacity:0.05" />
+            </linearGradient>
+          </defs>
+
+          <rect x="100" y="20" width="600" height="70" rx="12" fill="#667eea" fill-opacity="0.1" stroke="#667eea" stroke-width="2"/>
+          <text x="400" y="50" text-anchor="middle" font-size="22" font-weight="bold" fill="#333">C = max(S − K, 0) + Time Value</text>
+          <text x="400" y="75" text-anchor="middle" font-size="13" fill="#667eea">Call Option Price Decomposition</text>
+
+          <path d="M280 95 L200 120" stroke="#10b981" stroke-width="2" fill="none" marker-end="url(#decompArrowGreen)"/>
+          <path d="M520 95 L600 120" stroke="#7c3aed" stroke-width="2" fill="none" marker-end="url(#decompArrowPurple)"/>
+
+          <rect x="60" y="125" width="280" height="75" rx="10" fill="url(#intrinsicDecompGrad)" stroke="#10b981" stroke-width="2"/>
+          <text x="200" y="152" text-anchor="middle" font-size="16" font-weight="bold" fill="#10b981">Intrinsic Value</text>
+          <text x="200" y="175" text-anchor="middle" font-size="13" fill="#555">max(S − K, 0)</text>
+          <text x="200" y="192" text-anchor="middle" font-size="11" fill="#666">What you'd get if you exercised now</text>
+
+          <text x="400" y="170" text-anchor="middle" font-size="28" font-weight="bold" fill="#64748b">+</text>
+
+          <rect x="460" y="125" width="280" height="75" rx="10" fill="url(#timeDecompGrad)" stroke="#7c3aed" stroke-width="2"/>
+          <text x="600" y="152" text-anchor="middle" font-size="16" font-weight="bold" fill="#7c3aed">Time Value</text>
+          <text x="600" y="175" text-anchor="middle" font-size="13" fill="#555">C − max(S − K, 0)</text>
+          <text x="600" y="192" text-anchor="middle" font-size="11" fill="#666">Extra value from waiting</text>
+
+          <defs>
+            <marker id="decompArrowGreen" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" fill="#10b981"/>
+            </marker>
+            <marker id="decompArrowPurple" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" fill="#7c3aed"/>
+            </marker>
+          </defs>
+        </svg>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, #10b98115, #10b98105); border-radius: 8px; border-top: 4px solid #10b981;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #10b981;">ITM Example: S = $100, K = $90</h4>
+          <table style="width: 100%; font-size: 0.9rem; border-collapse: collapse;">
+            <tr>
+              <td style="padding: 0.35rem 0; color: #555;">Intrinsic Value</td>
+              <td style="padding: 0.35rem 0; text-align: right; font-weight: bold; color: #10b981;">max(100 − 90, 0) = $10</td>
+            </tr>
+            <tr>
+              <td style="padding: 0.35rem 0; color: #555;">Time Value</td>
+              <td style="padding: 0.35rem 0; text-align: right; font-weight: bold; color: #7c3aed;">≈ $5.50</td>
+            </tr>
+            <tr style="border-top: 2px solid #e2e8f0;">
+              <td style="padding: 0.35rem 0; font-weight: bold; color: #333;">Call Price (BS)</td>
+              <td style="padding: 0.35rem 0; text-align: right; font-weight: bold; color: #667eea;">≈ $15.50</td>
+            </tr>
+          </table>
+          <p style="margin: 0.5rem 0 0 0; font-size: 0.8rem; color: #666;">The option is worth more than its exercise value — the extra $5.50 is the value of <em>waiting</em>.</p>
+        </div>
+
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, #7c3aed15, #7c3aed05); border-radius: 8px; border-top: 4px solid #7c3aed;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #7c3aed;">OTM Example: S = $100, K = $110</h4>
+          <table style="width: 100%; font-size: 0.9rem; border-collapse: collapse;">
+            <tr>
+              <td style="padding: 0.35rem 0; color: #555;">Intrinsic Value</td>
+              <td style="padding: 0.35rem 0; text-align: right; font-weight: bold; color: #10b981;">max(100 − 110, 0) = $0</td>
+            </tr>
+            <tr>
+              <td style="padding: 0.35rem 0; color: #555;">Time Value</td>
+              <td style="padding: 0.35rem 0; text-align: right; font-weight: bold; color: #7c3aed;">≈ $6.00</td>
+            </tr>
+            <tr style="border-top: 2px solid #e2e8f0;">
+              <td style="padding: 0.35rem 0; font-weight: bold; color: #333;">Call Price (BS)</td>
+              <td style="padding: 0.35rem 0; text-align: right; font-weight: bold; color: #667eea;">≈ $6.00</td>
+            </tr>
+          </table>
+          <p style="margin: 0.5rem 0 0 0; font-size: 0.8rem; color: #666;">Intrinsic is $0 — you wouldn't exercise a call when S &lt; K. The entire price is time value.</p>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 1.5rem;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #333;">Why Can't Intrinsic Value Go Negative?</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555;">A call option gives the right, not the obligation, to buy at K. If S &lt; K, you simply don't exercise — your worst outcome is $0, never a loss. That's why intrinsic value is <strong>max(S − K, 0)</strong>, not just S − K.</p>
+      </div>
+
+      <div style="padding: 1rem; background: linear-gradient(135deg, #dbeafe, #ede9fe); border-radius: 8px; border: 1px solid #c7d2fe; margin-bottom: 1.5rem;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #4f46e5;">Connecting to Black-Scholes</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555;">The BS formula <strong>S₀·N(d₁) − K·e⁻ʳᵀ·N(d₂)</strong> inherently captures this decomposition. As a call goes deep OTM, both N(d₁) and N(d₂) approach 0 — the formula converges to pure time value. As it goes deep ITM, N(d₁) and N(d₂) approach 1, and the formula converges to <strong>S − K·e⁻ʳᵀ</strong>, which is the intrinsic value (S − K) plus a small financing benefit from not paying K until expiration.</p>
+      </div>
+
+      <div class="key-insight" style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem;"></i>
+        <div><strong>Key Insight:</strong> The Black-Scholes formula automatically builds in the floor at zero. N(d₁) and N(d₂) smoothly transition between 0 and 1, making the formula equal intrinsic value + time value without needing a separate max() function.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 6: Risk-Neutral Pricing Formula -->
+  <div class="lesson-slide" data-slide="6">
     <div class="slide-header">
       <h3 class="slide-title">Risk-Neutral Pricing</h3>
       <p class="slide-module">The Core Formula</p>
@@ -396,8 +504,8 @@
     </div>
   </div>
 
-  <!-- Slide 6: Log-Normal Distribution with Visual -->
-  <div class="lesson-slide" data-slide="6">
+  <!-- Slide 7: Log-Normal Distribution with Visual -->
+  <div class="lesson-slide" data-slide="7">
     <div class="slide-header">
       <h3 class="slide-title">Log-Normal Distribution</h3>
       <p class="slide-module">Why Stock Prices Follow This Pattern</p>
@@ -510,8 +618,8 @@
     </div>
   </div>
 
-  <!-- Slide 7: Building Black-Scholes in Excel -->
-  <div class="lesson-slide" data-slide="7">
+  <!-- Slide 8: Building Black-Scholes in Excel -->
+  <div class="lesson-slide" data-slide="8">
     <div class="slide-header">
       <h3 class="slide-title">Building Black-Scholes in Excel</h3>
       <p class="slide-module">Implementation Workflow</p>
@@ -621,8 +729,8 @@
     </div>
   </div>
 
-  <!-- Slide 8: Building the Model - Flow Diagram -->
-  <div class="lesson-slide" data-slide="8">
+  <!-- Slide 9: Building the Model - Flow Diagram -->
+  <div class="lesson-slide" data-slide="9">
     <div class="slide-header">
       <h3 class="slide-title">Building the Model</h3>
       <p class="slide-module">Inputs → Engine → Output</p>
@@ -741,8 +849,8 @@
     </div>
   </div>
 
-  <!-- Slide 9: Lecture Notes -->
-  <div class="lesson-slide" data-slide="9">
+  <!-- Slide 10: Lecture Notes -->
+  <div class="lesson-slide" data-slide="10">
     <div class="slide-header">
       <h3 class="slide-title">Lecture Notes: Black-Scholes Essentials</h3>
     </div>
@@ -780,8 +888,8 @@
     </div>
   </div>
 
-  <!-- Slide 10: Key Takeaways -->
-  <div class="lesson-slide" data-slide="10">
+  <!-- Slide 11: Key Takeaways -->
+  <div class="lesson-slide" data-slide="11">
     <div class="slide-header">
       <h3 class="slide-title">Key Takeaways</h3>
       <p class="slide-module">Lesson 02 Summary</p>
