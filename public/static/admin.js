@@ -3876,6 +3876,13 @@ async function loadEmailPanel() {
           </div>
 
           <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">CC: Teaching Team</label>
+            <div id="email-cc-list" class="border rounded-lg px-3 py-2 bg-gray-50">
+              <p class="text-xs text-gray-400">Loading...</p>
+            </div>
+          </div>
+
+          <div>
             <label class="block text-sm font-semibold text-gray-700 mb-1">Subject</label>
             <input type="text" id="email-subject" class="w-full border rounded-lg px-3 py-2" placeholder="e.g. Lesson 5 Materials Available">
           </div>
@@ -3980,6 +3987,7 @@ async function loadEmailPanel() {
 
   loadEmailLog();
   loadEmailStudentList();
+  loadEmailStaffList();
   loadSavedTemplates();
 }
 
@@ -4003,6 +4011,28 @@ async function loadEmailStudentList() {
     `).join('');
   } catch (e) {
     console.error('Load email students error:', e);
+  }
+}
+
+async function loadEmailStaffList() {
+  try {
+    const res = await axios.get(`${API_BASE}/email/staff`, { headers: { Authorization: `Bearer ${authToken}` } });
+    const staff = res.data.data?.staff || [];
+    const container = document.getElementById('email-cc-list');
+    if (staff.length === 0) {
+      container.innerHTML = '<p class="text-xs text-gray-400">No staff accounts found</p>';
+      return;
+    }
+    container.innerHTML = staff.map(s => `
+      <label class="flex items-center gap-2 text-sm cursor-pointer hover:bg-gray-100 px-1 rounded py-0.5">
+        <input type="checkbox" class="email-cc-cb" value="${s.email}" checked>
+        <span class="font-medium">${s.full_name}</span>
+        <span class="text-gray-400 text-xs">${s.email}</span>
+      </label>
+    `).join('');
+  } catch (e) {
+    console.error('Load email staff error:', e);
+    document.getElementById('email-cc-list').innerHTML = '<p class="text-xs text-red-400">Failed to load staff</p>';
   }
 }
 
@@ -4231,8 +4261,10 @@ async function sendEmail() {
     return;
   }
 
+  const ccEmails = Array.from(document.querySelectorAll('.email-cc-cb:checked')).map(cb => cb.value);
+
   let recipientDesc = '';
-  const payload = { subject, html_body: wrapEmailHtml(body), text_body: body.replace(/<[^>]+>/g, ''), recipient_type: recipientType };
+  const payload = { subject, html_body: wrapEmailHtml(body), text_body: body.replace(/<[^>]+>/g, ''), recipient_type: recipientType, cc_emails: ccEmails };
 
   if (recipientType === 'cohort') {
     payload.cohort_id = parseInt(document.getElementById('email-cohort-id').value);
@@ -4248,7 +4280,8 @@ async function sendEmail() {
     recipientDesc = 'all active students';
   }
 
-  if (!confirm(`Send this email to ${recipientDesc}?`)) return;
+  const ccDesc = ccEmails.length > 0 ? ` (CC: ${ccEmails.length} staff)` : '';
+  if (!confirm(`Send this email to ${recipientDesc}${ccDesc}?`)) return;
 
   const statusDiv = document.getElementById('email-status');
   statusDiv.className = 'mt-3 p-3 rounded-lg bg-blue-50 text-blue-700';

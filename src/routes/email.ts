@@ -12,7 +12,7 @@ email.use('/*', requireProfessor);
 
 email.post('/send', async (c: AuthContext) => {
   try {
-    const { subject, html_body, text_body, recipient_type, cohort_id, student_ids } = await c.req.json();
+    const { subject, html_body, text_body, recipient_type, cohort_id, student_ids, cc_emails } = await c.req.json();
 
     if (!subject || (!html_body && !text_body)) {
       return c.json<ApiResponse>({ success: false, error: 'Subject and body are required' }, 400);
@@ -56,10 +56,15 @@ email.post('/send', async (c: AuthContext) => {
 
     const professorName = c.get('user')?.full_name || 'Professor';
 
-    const staffBcc = await query<{ email: string }>(
-      `SELECT email FROM users WHERE role = 'professor' AND is_active = true AND email NOT LIKE '%@placeholder.%'`
-    );
-    const bccList = staffBcc.map(s => s.email).filter(e => e !== fromEmail);
+    let bccList: string[] = [];
+    if (Array.isArray(cc_emails) && cc_emails.length > 0) {
+      bccList = cc_emails.filter((e: string) => e && e !== fromEmail);
+    } else {
+      const staffBcc = await query<{ email: string }>(
+        `SELECT email FROM users WHERE role = 'professor' AND is_active = true AND email NOT LIKE '%@placeholder.%'`
+      );
+      bccList = staffBcc.map(s => s.email).filter(e => e !== fromEmail);
+    }
 
     let sent = 0;
     let failed = 0;
@@ -135,6 +140,17 @@ email.post('/send', async (c: AuthContext) => {
   } catch (error: any) {
     console.error('Email send error:', error);
     return c.json<ApiResponse>({ success: false, error: error.message || 'Failed to send emails' }, 500);
+  }
+});
+
+email.get('/staff', async (c: AuthContext) => {
+  try {
+    const staff = await query<{ id: number; email: string; full_name: string }>(
+      `SELECT id, email, full_name FROM users WHERE role = 'professor' AND is_active = true AND email NOT LIKE '%@placeholder.%' ORDER BY full_name`
+    );
+    return c.json<ApiResponse>({ success: true, data: { staff } });
+  } catch (error: any) {
+    return c.json<ApiResponse>({ success: false, error: error.message }, 500);
   }
 });
 
