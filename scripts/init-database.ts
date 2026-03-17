@@ -44,7 +44,22 @@ async function initDatabase() {
        ON CONFLICT (email) DO NOTHING`,
       ['professor@cityu.edu.hk', profPassword]
     );
-    console.log('Professor account created.');
+
+    const staffPassword = await hashPassword('CityU2025!');
+    const staffAccounts = [
+      { email: 'warren.kwan@cityu.edu.hk', name: 'Warren Kwan' },
+      { email: 'Matthew.Liew@yahoo.com', name: 'Matthew Liew' },
+      { email: 'justinify946@gmail.com', name: 'Justin Tsui' },
+    ];
+    for (const staff of staffAccounts) {
+      await pool.query(
+        `INSERT INTO users (email, password_hash, role, full_name)
+         VALUES ($1, $2, 'professor', $3)
+         ON CONFLICT (email) DO NOTHING`,
+        [staff.email, staffPassword, staff.name]
+      );
+    }
+    console.log('Professor and staff accounts created.');
 
     await pool.query(
       `INSERT INTO cohorts (name, year, is_active)

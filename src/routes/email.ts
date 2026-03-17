@@ -56,6 +56,11 @@ email.post('/send', async (c: AuthContext) => {
 
     const professorName = c.get('user')?.full_name || 'Professor';
 
+    const staffBcc = await query<{ email: string }>(
+      `SELECT email FROM users WHERE role = 'professor' AND is_active = true AND email NOT LIKE '%@placeholder.%'`
+    );
+    const bccList = staffBcc.map(s => s.email).filter(e => e !== fromEmail);
+
     let sent = 0;
     let failed = 0;
     const errors: string[] = [];
@@ -92,6 +97,20 @@ email.post('/send', async (c: AuthContext) => {
             errors.push(`${r.email}: ${individualErr?.message || 'Failed'}`);
           }
         }
+      }
+    }
+
+    if (bccList.length > 0 && sent > 0) {
+      try {
+        await client.send({
+          to: bccList.map(e => ({ email: e })),
+          from: { email: fromEmail, name: professorName },
+          subject: `[Copy] ${subject}`,
+          text: text_body || '',
+          html: html_body || `<p>${text_body}</p>`,
+        });
+      } catch (bccErr: any) {
+        console.error('Staff copy email error:', bccErr?.message);
       }
     }
 
