@@ -110,7 +110,7 @@ email.post('/send', async (c: AuthContext) => {
         await client.send({
           to: bccList.map(e => ({ email: e })),
           from: { email: fromEmail, name: professorName },
-          subject: `[Copy] ${subject}`,
+          subject: subject,
           text: text_body || '',
           html: html_body || `<p>${text_body}</p>`,
         });
