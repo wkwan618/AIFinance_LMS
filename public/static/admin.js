@@ -4020,50 +4020,93 @@ function emailExecCmd(command, value) {
 function emailInsertLink() {
   const editor = document.getElementById('email-body-editor');
   if (!editor) return;
-  
+
   const selection = window.getSelection();
   const hasSelection = selection && selection.rangeCount > 0 && !selection.isCollapsed && editor.contains(selection.anchorNode);
-  
   const selectedText = hasSelection ? selection.toString().trim() : '';
-  
-  const url = prompt('Enter URL:', 'https://');
-  if (!url || url === 'https://') return;
-  
-  const linkText = selectedText || prompt('Enter link text:', url);
-  if (!linkText) return;
-  
-  editor.focus();
-  
-  if (hasSelection) {
-    document.execCommand('createLink', false, url);
-    try {
-      const newLink = selection.anchorNode.parentElement.closest('a') || selection.anchorNode.parentElement;
-      if (newLink && newLink.tagName === 'A') {
-        newLink.setAttribute('target', '_blank');
-        newLink.style.color = '#4F46E5';
-      }
-    } catch(e) {}
-  } else {
-    const link = document.createElement('a');
-    link.href = url;
-    link.textContent = linkText;
-    link.target = '_blank';
-    link.style.color = '#4F46E5';
-    
-    if (selection && selection.rangeCount > 0 && editor.contains(selection.anchorNode)) {
-      const range = selection.getRangeAt(0);
-      range.deleteContents();
-      range.insertNode(link);
-    } else {
-      editor.appendChild(link);
+  const savedRange = (selection && selection.rangeCount > 0) ? selection.getRangeAt(0).cloneRange() : null;
+
+  let existing = document.getElementById('link-dialog-overlay');
+  if (existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'link-dialog-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;z-index:9999';
+  overlay.innerHTML = `
+    <div style="background:#fff;border-radius:12px;padding:24px;width:400px;max-width:90vw;box-shadow:0 20px 60px rgba(0,0,0,0.3)">
+      <h3 style="margin:0 0 16px;font-size:16px;font-weight:600;color:#1f2937">Insert Link</h3>
+      <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:4px">URL</label>
+      <input id="link-dialog-url" type="url" value="https://" style="width:100%;padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;margin-bottom:12px;box-sizing:border-box;outline:none" />
+      <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:4px">Display Text</label>
+      <input id="link-dialog-text" type="text" value="${selectedText.replace(/"/g, '&quot;')}" placeholder="Leave blank to use URL" style="width:100%;padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;margin-bottom:16px;box-sizing:border-box;outline:none" />
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button id="link-dialog-cancel" style="padding:8px 16px;border:1px solid #d1d5db;border-radius:8px;background:#fff;cursor:pointer;font-size:14px;color:#374151">Cancel</button>
+        <button id="link-dialog-insert" style="padding:8px 16px;border:none;border-radius:8px;background:#4F46E5;color:#fff;cursor:pointer;font-size:14px;font-weight:500">Insert</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  const urlInput = document.getElementById('link-dialog-url');
+  const textInput = document.getElementById('link-dialog-text');
+  urlInput.focus();
+  urlInput.setSelectionRange(urlInput.value.length, urlInput.value.length);
+
+  function cleanup() { overlay.remove(); }
+
+  document.getElementById('link-dialog-cancel').addEventListener('click', cleanup);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) cleanup(); });
+
+  document.getElementById('link-dialog-insert').addEventListener('click', () => {
+    const url = urlInput.value.trim();
+    if (!url || url === 'https://') { cleanup(); return; }
+
+    const linkText = textInput.value.trim() || url;
+    cleanup();
+
+    editor.focus();
+    if (savedRange) {
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(savedRange);
     }
-    
-    const newRange = document.createRange();
-    newRange.setStartAfter(link);
-    newRange.collapse(true);
-    selection.removeAllRanges();
-    selection.addRange(newRange);
-  }
+
+    if (hasSelection && savedRange) {
+      document.execCommand('createLink', false, url);
+      try {
+        const sel = window.getSelection();
+        const newLink = sel.anchorNode.parentElement.closest('a') || sel.anchorNode.parentElement;
+        if (newLink && newLink.tagName === 'A') {
+          newLink.setAttribute('target', '_blank');
+          newLink.style.color = '#4F46E5';
+        }
+      } catch(e) {}
+    } else {
+      const link = document.createElement('a');
+      link.href = url;
+      link.textContent = linkText;
+      link.target = '_blank';
+      link.style.color = '#4F46E5';
+
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+        const range = sel.getRangeAt(0);
+        range.deleteContents();
+        range.insertNode(link);
+      } else {
+        editor.appendChild(link);
+      }
+
+      const newRange = document.createRange();
+      newRange.setStartAfter(link);
+      newRange.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(newRange);
+    }
+  });
+
+  urlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('link-dialog-insert').click(); } });
+  textInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('link-dialog-insert').click(); } });
 }
 
 window._emailSourceMode = false;
