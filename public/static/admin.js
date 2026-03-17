@@ -3899,6 +3899,12 @@ async function loadEmailPanel() {
               <button onclick="insertEmailTemplate('reminder')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200">Reminder</button>
               <button onclick="insertEmailTemplate('assignment')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200">Assignment</button>
               <span class="border-l border-gray-300 mx-1"></span>
+              <select onchange="if(this.value){emailInsertText(this.value);this.value='';}" class="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded hover:bg-blue-100 border-0 cursor-pointer" style="width:auto">
+                <option value="" disabled selected>+ Insert Name</option>
+                <option value="{{first_name}}">First Name</option>
+                <option value="{{full_name}}">Full Name</option>
+              </select>
+              <span class="border-l border-gray-300 mx-1"></span>
               <button onclick="improveEmailWithAI()" id="ai-improve-btn" class="text-xs bg-purple-100 text-purple-700 px-3 py-1 rounded hover:bg-purple-200 font-semibold">
                 <i class="fas fa-magic mr-1"></i>Improve with AI
               </button>
@@ -4070,6 +4076,13 @@ function emailExecCmd(command, value) {
   document.execCommand(command, false, value || null);
 }
 
+function emailInsertText(text) {
+  const editor = document.getElementById('email-body-editor');
+  if (!editor) return;
+  editor.focus();
+  document.execCommand('insertText', false, text);
+}
+
 function emailInsertLink() {
   const editor = document.getElementById('email-body-editor');
   if (!editor) return;
@@ -4194,14 +4207,14 @@ function insertEmailTemplate(type) {
     announcement: {
       subject: '[Finance Course] Important Announcement',
       body: `<h2>Important Announcement</h2>
-<p>Dear Students,</p>
+<p>Dear {{first_name}},</p>
 <p>[Your announcement here]</p>
 <p>Best regards,<br>Professor</p>`
     },
     reminder: {
       subject: '[Finance Course] Reminder',
       body: `<h2>Reminder</h2>
-<p>Dear Students,</p>
+<p>Dear {{first_name}},</p>
 <p>This is a reminder that <strong>[event/deadline]</strong> is coming up on <strong>[date]</strong>.</p>
 <p>Please make sure to [action needed].</p>
 <p>Best regards,<br>Professor</p>`
@@ -4209,7 +4222,7 @@ function insertEmailTemplate(type) {
     assignment: {
       subject: '[Finance Course] New Assignment Posted',
       body: `<h2>New Assignment Available</h2>
-<p>Dear Students,</p>
+<p>Dear {{first_name}},</p>
 <p>A new assignment has been posted: <strong>[Assignment Name]</strong></p>
 <ul>
   <li><strong>Due Date:</strong> [Date]</li>

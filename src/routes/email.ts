@@ -82,33 +82,30 @@ email.post('/send', async (c: AuthContext) => {
     for (let i = 0; i < validRecipients.length; i += batchSize) {
       const batch = validRecipients.slice(i, i + batchSize);
 
-      const messages = batch.map(r => ({
-        to: r.email,
-        from: { email: fromEmail, name: professorName },
-        subject: subject,
-        text: text_body || '',
-        html: html_body || `<p>${text_body}</p>`,
-      }));
+      for (const r of batch) {
+        const firstName = r.full_name?.split(' ')[0] || '';
+        const fullName = r.full_name || '';
+        const personalizedHtml = (html_body || `<p>${text_body}</p>`)
+          .replace(/\{\{first_name\}\}/g, firstName)
+          .replace(/\{\{full_name\}\}/g, fullName)
+          .replace(/\{\{email\}\}/g, r.email);
+        const personalizedText = (text_body || '')
+          .replace(/\{\{first_name\}\}/g, firstName)
+          .replace(/\{\{full_name\}\}/g, fullName)
+          .replace(/\{\{email\}\}/g, r.email);
 
-      try {
-        await client.send(messages);
-        sent += batch.length;
-      } catch (err: any) {
-        console.error('SendGrid batch error:', err?.response?.body || err.message);
-        for (const r of batch) {
-          try {
-            await client.send({
-              to: r.email,
-              from: { email: fromEmail, name: professorName },
-              subject: subject,
-              text: text_body || '',
-              html: html_body || `<p>${text_body}</p>`,
-            });
-            sent++;
-          } catch (individualErr: any) {
-            failed++;
-            errors.push(`${r.email}: ${individualErr?.message || 'Failed'}`);
-          }
+        try {
+          await client.send({
+            to: r.email,
+            from: { email: fromEmail, name: professorName },
+            subject: subject,
+            text: personalizedText,
+            html: personalizedHtml,
+          });
+          sent++;
+        } catch (individualErr: any) {
+          failed++;
+          errors.push(`${r.email}: ${individualErr?.message || 'Failed'}`);
         }
       }
     }
