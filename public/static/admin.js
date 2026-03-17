@@ -3904,7 +3904,7 @@ async function loadEmailPanel() {
                 <button type="button" onclick="emailExecCmd('insertUnorderedList')" class="email-tb-btn px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Bullet List"><i class="fas fa-list-ul"></i></button>
                 <button type="button" onclick="emailExecCmd('insertOrderedList')" class="email-tb-btn px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Numbered List"><i class="fas fa-list-ol"></i></button>
                 <span class="border-l border-gray-300 mx-1 h-5 inline-block"></span>
-                <button type="button" onclick="emailInsertLink()" class="email-tb-btn px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Insert Link"><i class="fas fa-link"></i></button>
+                <button type="button" id="email-insert-link-btn" class="email-tb-btn px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Insert Link"><i class="fas fa-link"></i></button>
                 <button type="button" onclick="emailExecCmd('removeFormat')" class="email-tb-btn px-2 py-1 rounded hover:bg-gray-200 text-sm text-gray-400" title="Clear Formatting"><i class="fas fa-eraser"></i></button>
                 <div class="flex-1"></div>
                 <button type="button" onclick="toggleEmailSource()" id="email-source-toggle" class="text-xs px-2 py-1 rounded hover:bg-gray-200 text-gray-500" title="Toggle HTML source">
@@ -3959,6 +3959,15 @@ async function loadEmailPanel() {
       </div>
     </div>
   `;
+
+  document.getElementById('email-insert-link-btn')?.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+  });
+  document.getElementById('email-insert-link-btn')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    emailInsertLink();
+  });
 
   loadEmailLog();
   loadEmailStudentList();
