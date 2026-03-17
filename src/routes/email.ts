@@ -12,7 +12,7 @@ email.use('/*', requireProfessor);
 
 email.post('/send', async (c: AuthContext) => {
   try {
-    const { subject, html_body, text_body, recipient_type, cohort_id, student_ids, cc_emails } = await c.req.json();
+    const { subject, html_body, text_body, recipient_type, cohort_id, student_ids, cc_emails, extra_recipients } = await c.req.json();
 
     if (!subject || (!html_body && !text_body)) {
       return c.json<ApiResponse>({ success: false, error: 'Subject and body are required' }, 400);
@@ -44,6 +44,14 @@ email.post('/send', async (c: AuthContext) => {
 
     if (recipients.length === 0) {
       return c.json<ApiResponse>({ success: false, error: 'No recipients found' }, 400);
+    }
+
+    if (Array.isArray(extra_recipients) && extra_recipients.length > 0) {
+      for (const extraEmail of extra_recipients) {
+        if (extraEmail && extraEmail.includes('@') && !extraEmail.includes('@placeholder.')) {
+          recipients.push({ id: 0, email: extraEmail.trim(), full_name: extraEmail.trim() });
+        }
+      }
     }
 
     const validRecipients = recipients.filter(r => r.email && !r.email.includes('@placeholder.'));

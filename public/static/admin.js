@@ -3883,6 +3883,11 @@ async function loadEmailPanel() {
           </div>
 
           <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Additional Recipients <span class="font-normal text-gray-400">(optional)</span></label>
+            <input type="text" id="email-extra-recipients" class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="e.g. guest@company.com, speaker@university.edu (comma-separated)">
+          </div>
+
+          <div>
             <label class="block text-sm font-semibold text-gray-700 mb-1">Subject</label>
             <input type="text" id="email-subject" class="w-full border rounded-lg px-3 py-2" placeholder="e.g. Lesson 5 Materials Available">
           </div>
@@ -4262,9 +4267,11 @@ async function sendEmail() {
   }
 
   const ccEmails = Array.from(document.querySelectorAll('.email-cc-cb:checked')).map(cb => cb.value);
+  const extraRecipientsRaw = document.getElementById('email-extra-recipients').value.trim();
+  const extraRecipients = extraRecipientsRaw ? extraRecipientsRaw.split(',').map(e => e.trim()).filter(e => e && e.includes('@')) : [];
 
   let recipientDesc = '';
-  const payload = { subject, html_body: wrapEmailHtml(body), text_body: body.replace(/<[^>]+>/g, ''), recipient_type: recipientType, cc_emails: ccEmails };
+  const payload = { subject, html_body: wrapEmailHtml(body), text_body: body.replace(/<[^>]+>/g, ''), recipient_type: recipientType, cc_emails: ccEmails, extra_recipients: extraRecipients };
 
   if (recipientType === 'cohort') {
     payload.cohort_id = parseInt(document.getElementById('email-cohort-id').value);
@@ -4281,7 +4288,8 @@ async function sendEmail() {
   }
 
   const ccDesc = ccEmails.length > 0 ? ` (CC: ${ccEmails.length} staff)` : '';
-  if (!confirm(`Send this email to ${recipientDesc}${ccDesc}?`)) return;
+  const extraDesc = extraRecipients.length > 0 ? ` + ${extraRecipients.length} additional recipient(s)` : '';
+  if (!confirm(`Send this email to ${recipientDesc}${extraDesc}${ccDesc}?`)) return;
 
   const statusDiv = document.getElementById('email-status');
   statusDiv.className = 'mt-3 p-3 rounded-lg bg-blue-50 text-blue-700';
