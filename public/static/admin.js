@@ -3897,6 +3897,15 @@ async function loadEmailPanel() {
                 <button type="button" onclick="emailExecCmd('italic')" class="email-tb-btn px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Italic"><i class="fas fa-italic"></i></button>
                 <button type="button" onclick="emailExecCmd('underline')" class="email-tb-btn px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Underline"><i class="fas fa-underline"></i></button>
                 <span class="border-l border-gray-300 mx-1 h-5 inline-block"></span>
+                <select onmousedown="event.stopPropagation()" onchange="emailExecCmd('fontSize',this.value);this.value=''" class="email-tb-btn px-1 py-1 rounded hover:bg-gray-200 text-xs border-0 bg-transparent cursor-pointer" title="Font Size" style="width:auto">
+                  <option value="" disabled selected>Size</option>
+                  <option value="1">Small</option>
+                  <option value="3">Normal</option>
+                  <option value="4">Large</option>
+                  <option value="5">X-Large</option>
+                  <option value="6">XX-Large</option>
+                  <option value="7">Huge</option>
+                </select>
                 <button type="button" onclick="emailExecCmd('formatBlock','<h2>')" class="email-tb-btn px-2 py-1 rounded hover:bg-gray-200 text-xs font-bold" title="Heading">H2</button>
                 <button type="button" onclick="emailExecCmd('formatBlock','<h3>')" class="email-tb-btn px-2 py-1 rounded hover:bg-gray-200 text-xs font-bold" title="Subheading">H3</button>
                 <button type="button" onclick="emailExecCmd('formatBlock','<p>')" class="email-tb-btn px-2 py-1 rounded hover:bg-gray-200 text-xs" title="Paragraph">P</button>
