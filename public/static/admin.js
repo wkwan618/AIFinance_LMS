@@ -4018,10 +4018,51 @@ function emailExecCmd(command, value) {
 }
 
 function emailInsertLink() {
-  const url = prompt('Enter URL:');
-  if (url) {
-    document.getElementById('email-body-editor').focus();
+  const editor = document.getElementById('email-body-editor');
+  if (!editor) return;
+  
+  const selection = window.getSelection();
+  const hasSelection = selection && selection.rangeCount > 0 && !selection.isCollapsed && editor.contains(selection.anchorNode);
+  
+  const selectedText = hasSelection ? selection.toString().trim() : '';
+  
+  const url = prompt('Enter URL:', 'https://');
+  if (!url || url === 'https://') return;
+  
+  const linkText = selectedText || prompt('Enter link text:', url);
+  if (!linkText) return;
+  
+  editor.focus();
+  
+  if (hasSelection) {
     document.execCommand('createLink', false, url);
+    try {
+      const newLink = selection.anchorNode.parentElement.closest('a') || selection.anchorNode.parentElement;
+      if (newLink && newLink.tagName === 'A') {
+        newLink.setAttribute('target', '_blank');
+        newLink.style.color = '#4F46E5';
+      }
+    } catch(e) {}
+  } else {
+    const link = document.createElement('a');
+    link.href = url;
+    link.textContent = linkText;
+    link.target = '_blank';
+    link.style.color = '#4F46E5';
+    
+    if (selection && selection.rangeCount > 0 && editor.contains(selection.anchorNode)) {
+      const range = selection.getRangeAt(0);
+      range.deleteContents();
+      range.insertNode(link);
+    } else {
+      editor.appendChild(link);
+    }
+    
+    const newRange = document.createRange();
+    newRange.setStartAfter(link);
+    newRange.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(newRange);
   }
 }
 
