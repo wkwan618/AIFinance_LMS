@@ -4016,7 +4016,7 @@ async function loadEmailStudentList() {
 
 async function loadEmailStaffList() {
   try {
-    const res = await axios.get(`${API_BASE}/email/staff`, { headers: { Authorization: `Bearer ${authToken}` } });
+    const res = await axios.get(`${API_BASE}/admin/email/staff`, { headers: { Authorization: `Bearer ${authToken}` } });
     const staff = res.data.data?.staff || [];
     const container = document.getElementById('email-cc-list');
     if (staff.length === 0) {
