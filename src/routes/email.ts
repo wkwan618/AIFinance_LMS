@@ -83,14 +83,19 @@ email.post('/send', async (c: AuthContext) => {
       const batch = validRecipients.slice(i, i + batchSize);
 
       for (const r of batch) {
-        const firstName = r.full_name?.split(' ')[0] || '';
+        const nameParts = (r.full_name || '').split(' ');
+        const isAllCapsFirst = nameParts[0] && nameParts[0] === nameParts[0].toUpperCase() && nameParts.length > 1;
+        const givenName = isAllCapsFirst ? nameParts.slice(1).join(' ') : nameParts[0] || '';
+        const surname = isAllCapsFirst ? nameParts[0] : (nameParts.length > 1 ? nameParts[nameParts.length - 1] : '');
         const fullName = r.full_name || '';
         const personalizedHtml = (html_body || `<p>${text_body}</p>`)
-          .replace(/\{\{first_name\}\}/g, firstName)
+          .replace(/\{\{first_name\}\}/g, givenName)
+          .replace(/\{\{surname\}\}/g, surname)
           .replace(/\{\{full_name\}\}/g, fullName)
           .replace(/\{\{email\}\}/g, r.email);
         const personalizedText = (text_body || '')
-          .replace(/\{\{first_name\}\}/g, firstName)
+          .replace(/\{\{first_name\}\}/g, givenName)
+          .replace(/\{\{surname\}\}/g, surname)
           .replace(/\{\{full_name\}\}/g, fullName)
           .replace(/\{\{email\}\}/g, r.email);
 

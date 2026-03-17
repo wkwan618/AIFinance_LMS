@@ -3901,8 +3901,9 @@ async function loadEmailPanel() {
               <span class="border-l border-gray-300 mx-1"></span>
               <select onchange="if(this.value){emailInsertText(this.value);this.value='';}" class="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded hover:bg-blue-100 border-0 cursor-pointer" style="width:auto">
                 <option value="" disabled selected>+ Insert Name</option>
-                <option value="{{first_name}}">First Name</option>
-                <option value="{{full_name}}">Full Name</option>
+                <option value="{{first_name}}">Given Name (e.g. Hao)</option>
+                <option value="{{surname}}">Surname (e.g. CHAI)</option>
+                <option value="{{full_name}}">Full Name (e.g. CHAI Hao)</option>
               </select>
               <span class="border-l border-gray-300 mx-1"></span>
               <button onclick="improveEmailWithAI()" id="ai-improve-btn" class="text-xs bg-purple-100 text-purple-700 px-3 py-1 rounded hover:bg-purple-200 font-semibold">
