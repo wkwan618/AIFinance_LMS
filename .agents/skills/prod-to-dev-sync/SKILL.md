@@ -142,7 +142,7 @@ async function syncSimpleTable(table) {
   const total = parseInt(cntR.output.trim().split('\n')[1]) || 0;
   if (total === 0) return { table, rows: 0, status: 'empty' };
 
-  await executeSql({ sqlQuery: `TRUNCATE ${table} CASCADE`, environment: "development" });
+  await executeSql({ sqlQuery: `DELETE FROM ${table}`, environment: "development" });
 
   let imported = 0, errs = 0;
   for (let off = 0; off < total; off += 25) {
@@ -194,7 +194,9 @@ console.log('\n=== Sync Complete ===');
 ## Important Notes
 
 - Always sync users FIRST (other tables have foreign keys to users)
+- **NEVER use `TRUNCATE ... CASCADE`** — it will cascade-delete content tables (assignments, lesson_materials, rubric_templates, etc.) via foreign keys. Always use `DELETE FROM` instead.
 - `parseRows` and `esc` are NOT pre-registered sandbox callbacks — you must define them yourself in Step 0
 - `parseRows` must handle the doubled-quote format from `executeSql` output (lines wrapped in `"..."` with `""` for inner quotes)
+- `esc` must handle booleans, numbers, objects (JSON.stringify), and strings with proper quote escaping
 - Photos stay in dev — they were imported during initial setup and don't change in prod
 - After syncing, build new content in dev, then publish to push changes to prod
