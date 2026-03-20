@@ -660,7 +660,22 @@ app.post('/:id/submit-answers', requireAuth, async (c) => {
   try {
     const { id } = c.req.param();
     const user = c.get('user');
-    const data = await c.req.json();
+    
+    let answers: any[];
+    let notes = '';
+    let files: File[] = [];
+    
+    const contentType = c.req.header('content-type') || '';
+    if (contentType.includes('multipart/form-data')) {
+      const formData = await c.req.formData();
+      const answersStr = formData.get('answers') as string;
+      answers = JSON.parse(answersStr || '[]');
+      notes = (formData.get('notes') as string) || '';
+      files = formData.getAll('files') as File[];
+    } else {
+      const data = await c.req.json();
+      answers = data.answers;
+    }
     
     const assignment = await queryOne<any>(`
       SELECT * FROM assignments WHERE id = $1
@@ -675,26 +690,36 @@ app.post('/:id/submit-answers', requireAuth, async (c) => {
     `, [id, user.userId]);
     
     let submissionId: number;
-    const answersJson = JSON.stringify(data.answers);
+    const answersJson = JSON.stringify(answers);
     
     if (existingSubmission) {
       await execute(`
-        UPDATE submissions SET answers_json = $1, status = 'submitted', submitted_at = NOW(), updated_at = NOW()
-        WHERE id = $2
-      `, [answersJson, existingSubmission.id]);
+        UPDATE submissions SET answers_json = $1, notes = $2, status = 'submitted', submitted_at = NOW(), updated_at = NOW()
+        WHERE id = $3
+      `, [answersJson, notes || null, existingSubmission.id]);
       submissionId = existingSubmission.id;
     } else {
       const result = await execute(`
-        INSERT INTO submissions (assignment_id, student_id, answers_json, status, submitted_at)
-        VALUES ($1, $2, $3, 'submitted', NOW())
-      `, [id, user.userId, answersJson]);
+        INSERT INTO submissions (assignment_id, student_id, answers_json, notes, status, submitted_at)
+        VALUES ($1, $2, $3, $4, 'submitted', NOW())
+      `, [id, user.userId, answersJson, notes || null]);
       submissionId = result.insertedId as number;
+    }
+    
+    if (files.length > 0) {
+      for (const file of files) {
+        const buffer = Buffer.from(await file.arrayBuffer());
+        await execute(`
+          INSERT INTO submission_files (submission_id, file_name, file_type, file_size, file_data)
+          VALUES ($1, $2, $3, $4, $5)
+        `, [submissionId, file.name, file.type, buffer.length, buffer]);
+      }
     }
     
     if (assignment.ai_grading_enabled && assignment.ai_grading_mode === 'auto') {
       try {
         const questions: Question[] = JSON.parse(assignment.questions_json || '[]');
-        const answers: Answer[] = data.answers;
+        const gradingAnswers: Answer[] = answers;
         
         const gradingResult = await gradeSubmission(questions, answers, assignment.ai_grading_prompt);
         

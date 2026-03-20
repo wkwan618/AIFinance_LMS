@@ -2151,12 +2151,14 @@ async function openSubmissionModal(assignmentId) {
               `;
             }).join('')}
           </div>
-        ` : `
-          <!-- File Upload Area -->
+        ` : ''}
+        
+          <!-- File Upload Area (always shown) -->
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-2">
-              Upload Files <span class="text-red-500">*</span>
+              ${hasQuestions ? 'Attach Files (Optional)' : 'Upload Files <span class="text-red-500">*</span>'}
             </label>
+            <p class="text-sm text-gray-500 mb-3">${hasQuestions ? 'Upload screenshots or supporting documents for your answers' : 'Upload your assignment files'}</p>
             <div id="file-drop-zone" 
                  class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-indigo-500 transition-colors cursor-pointer"
                  ondragover="handleDragOver(event)" 
@@ -2182,7 +2184,6 @@ async function openSubmissionModal(assignmentId) {
                       class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                       placeholder="Add any comments or explanations for your submission..."></textarea>
           </div>
-        `}
       </div>
       
       <div class="p-6 border-t bg-gray-50 flex justify-end gap-3">
@@ -2638,10 +2639,23 @@ async function submitQuestionAnswers(assignmentId, questions) {
   }
   
   try {
-    const response = await axios.post(`${API_BASE}/assignments/${assignmentId}/submit-answers`, {
-      answers: answers
-    }, {
-      headers: { Authorization: `Bearer ${authToken}` }
+    const formData = new FormData();
+    formData.append('answers', JSON.stringify(answers));
+    
+    const notes = document.getElementById('submission-notes')?.value || '';
+    if (notes) formData.append('notes', notes);
+    
+    if (uploadedFiles.length > 0) {
+      for (const file of uploadedFiles) {
+        formData.append('files', file);
+      }
+    }
+    
+    const response = await axios.post(`${API_BASE}/assignments/${assignmentId}/submit-answers`, formData, {
+      headers: { 
+        Authorization: `Bearer ${authToken}`,
+        'Content-Type': 'multipart/form-data'
+      }
     });
     
     if (response.data.success) {

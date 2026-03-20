@@ -132,6 +132,8 @@ CREATE TABLE IF NOT EXISTS submissions (
   feedback TEXT,
   ai_feedback TEXT,
   professor_comments TEXT,
+  answers_json TEXT,
+  notes TEXT,
   status TEXT CHECK(status IN ('draft', 'submitted', 'graded')) DEFAULT 'draft',
   FOREIGN KEY (assignment_id) REFERENCES assignments(id) ON DELETE CASCADE,
   FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -147,6 +149,7 @@ CREATE TABLE IF NOT EXISTS submission_files (
   file_size INTEGER,
   r2_key TEXT,
   file_path TEXT,
+  file_data BYTEA,
   uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (submission_id) REFERENCES submissions(id) ON DELETE CASCADE
 );
