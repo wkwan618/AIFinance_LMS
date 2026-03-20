@@ -2424,7 +2424,7 @@ function renderAssignments(assignments, lessons) {
                   <!-- AI Rubric -->
                   <div class="mb-4">
                     <label class="block text-sm font-semibold text-gray-700 mb-2">Grading Rubric (Prompt)*</label>
-                    <textarea id="ai-rubric" rows="6" required
+                    <textarea id="ai-rubric" rows="6"
                               class="w-full px-4 py-2 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 font-mono text-sm"
                               placeholder="Example:
 Grade this derivatives homework based on:
@@ -2527,8 +2527,8 @@ function openAssignmentModal(assignment = null) {
       document.getElementById('use-ai-grading').checked = true;
       document.getElementById('ai-rubric').value = assignment.ai_grading_prompt || '';
       document.getElementById('auto-grade').checked = assignment.ai_grading_mode === 'auto';
-      toggleAIGradingFields();
     }
+    toggleAIGradingFields();
     
     if (assignment.questions_json) {
       try {
