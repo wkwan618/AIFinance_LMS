@@ -37,7 +37,34 @@ Syncs student activity data from the production (Neon) database into the develop
 
 ## Sync Procedure
 
-Run all code in the `code_execution` sandbox. The `executeSql`, `parseRows`, and `esc` callbacks are available.
+Run all code in the `code_execution` sandbox. Only `executeSql` is a pre-registered callback. You must define `parseRows` and `esc` helpers yourself.
+
+### Step 0: Define helpers
+
+`parseRows` and `esc` are NOT pre-registered callbacks — define them at the start of each sync session.
+
+```javascript
+function parseRows(output) {
+  const lines = output.trim().split('\n');
+  const rows = [];
+  for (const line of lines) {
+    let trimmed = line.trim();
+    if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
+      trimmed = trimmed.slice(1, -1).replace(/""/g, '"');
+    }
+    if (trimmed.startsWith('{')) {
+      try { rows.push(JSON.parse(trimmed)); } catch(e) {}
+    }
+  }
+  return rows;
+}
+
+function esc(val) {
+  if (val === null || val === undefined) return 'NULL';
+  const s = String(val).replace(/'/g, "''");
+  return `'${s}'`;
+}
+```
 
 ### Step 1: Sync users (smart upsert)
 
@@ -50,43 +77,45 @@ async function syncUsers() {
   const activityFields = ['password_hash', 'last_login', 'is_active', 'notes'];
   let updated = 0, inserted = 0, errs = 0;
 
-  for (let off = 0; off < total; off += 10) {
+  const allUsers = [];
+  for (let off = 0; off < total; off += 20) {
     const rr = await executeSql({
       sqlQuery: `SELECT row_to_json(t) FROM (
         SELECT id, email, password_hash, role, full_name, student_id, profile_picture,
                created_at, last_login, is_active, company, department, job_title,
                work_experience_years, photo_mime, notes
-        FROM users ORDER BY id LIMIT 10 OFFSET ${off}
+        FROM users ORDER BY id LIMIT 20 OFFSET ${off}
       ) t`,
       environment: "production"
     });
-    const rows = parseRows(rr.output);
+    allUsers.push(...parseRows(rr.output));
+  }
+  console.log(`  Fetched ${allUsers.length} users from prod`);
 
-    for (const row of rows) {
-      const existsR = await executeSql({
-        sqlQuery: `SELECT id FROM users WHERE id=${row.id}`,
+  for (const row of allUsers) {
+    const existsR = await executeSql({
+      sqlQuery: `SELECT id FROM users WHERE id=${row.id}`,
+      environment: "development"
+    });
+    const exists = existsR.output.trim().split('\n').length > 1;
+
+    if (exists) {
+      const sets = activityFields
+        .map(f => `${f}=${row[f] === null ? 'NULL' : esc(row[f])}`)
+        .join(',');
+      const r = await executeSql({
+        sqlQuery: `UPDATE users SET ${sets} WHERE id=${row.id}`,
         environment: "development"
       });
-      const exists = existsR.output.trim().split('\n').length > 1;
-
-      if (exists) {
-        const sets = activityFields
-          .map(f => `${f}=${row[f] === null ? 'NULL' : esc(row[f])}`)
-          .join(',');
-        const r = await executeSql({
-          sqlQuery: `UPDATE users SET ${sets} WHERE id=${row.id}`,
-          environment: "development"
-        });
-        if (r.success) updated++; else errs++;
-      } else {
-        const cols = Object.keys(row);
-        const vals = cols.map(c => row[c] === null ? 'NULL' : esc(row[c]));
-        const r = await executeSql({
-          sqlQuery: `INSERT INTO users (${cols.join(',')}) VALUES (${vals.join(',')})`,
-          environment: "development"
-        });
-        if (r.success) inserted++; else errs++;
-      }
+      if (r.success) updated++; else errs++;
+    } else {
+      const cols = Object.keys(row);
+      const vals = cols.map(c => row[c] === null ? 'NULL' : esc(row[c]));
+      const r = await executeSql({
+        sqlQuery: `INSERT INTO users (${cols.join(',')}) VALUES (${vals.join(',')})`,
+        environment: "development"
+      });
+      if (r.success) inserted++; else errs++;
     }
   }
 
@@ -139,7 +168,7 @@ async function syncSimpleTable(table) {
     environment: "development"
   });
 
-  return { table, rows: imported, errors: errs };
+  return { table, rows: imported, errors: errs, status: 'done' };
 }
 ```
 
@@ -165,7 +194,7 @@ console.log('\n=== Sync Complete ===');
 ## Important Notes
 
 - Always sync users FIRST (other tables have foreign keys to users)
-- The `parseRows` helper parses `row_to_json` output from executeSql
-- The `esc` helper properly escapes values for SQL insertion
+- `parseRows` and `esc` are NOT pre-registered sandbox callbacks — you must define them yourself in Step 0
+- `parseRows` must handle the doubled-quote format from `executeSql` output (lines wrapped in `"..."` with `""` for inner quotes)
 - Photos stay in dev — they were imported during initial setup and don't change in prod
-- After syncing, build new content in dev, then delete prod DB and redeploy
+- After syncing, build new content in dev, then publish to push changes to prod
