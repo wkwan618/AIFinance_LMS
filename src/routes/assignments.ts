@@ -270,18 +270,19 @@ app.get('/my-assignments', requireAuth, async (c) => {
   try {
     const user = c.get('user');
 
-    if (user.role !== 'student') {
-      return c.json({ success: false, error: 'Only students can access this' }, 403);
-    }
-
-    const enrollment = await queryOne<{ cohort_id: number }>(`
-      SELECT cohort_id FROM enrollments 
-      WHERE student_id = $1 AND status = 'active'
-      LIMIT 1
-    `, [user.userId]);
-
-    if (!enrollment) {
-      return c.json({ success: true, data: [] });
+    let cohortId: number;
+    if (user.role === 'professor') {
+      const cohort = await queryOne<{ id: number }>(`SELECT id FROM cohorts WHERE is_active = true LIMIT 1`);
+      if (!cohort) return c.json({ success: true, data: [] });
+      cohortId = cohort.id;
+    } else {
+      const enrollment = await queryOne<{ cohort_id: number }>(`
+        SELECT cohort_id FROM enrollments 
+        WHERE student_id = $1 AND status = 'active'
+        LIMIT 1
+      `, [user.userId]);
+      if (!enrollment) return c.json({ success: true, data: [] });
+      cohortId = enrollment.cohort_id;
     }
 
     const assignments = await query(`
@@ -299,7 +300,7 @@ app.get('/my-assignments', requireAuth, async (c) => {
       LEFT JOIN submissions s ON a.id = s.assignment_id AND s.student_id = $1
       WHERE a.cohort_id = $2
       ORDER BY a.due_date ASC
-    `, [user.userId, enrollment.cohort_id]);
+    `, [user.userId, cohortId]);
 
     return c.json({ success: true, data: assignments });
   } catch (error) {
@@ -313,25 +314,25 @@ app.post('/:id/submit', requireAuth, async (c) => {
     const user = c.get('user');
     const { id } = c.req.param();
 
-    if (user.role !== 'student') {
-      return c.json({ success: false, error: 'Only students can submit' }, 403);
+    let cohortId: number;
+    if (user.role === 'professor') {
+      const cohort = await queryOne<{ id: number }>(`SELECT id FROM cohorts WHERE is_active = true LIMIT 1`);
+      if (!cohort) return c.json({ success: false, error: 'No active cohort found' }, 400);
+      cohortId = cohort.id;
+    } else {
+      const enrollment = await queryOne<{ cohort_id: number }>(`
+        SELECT cohort_id FROM enrollments 
+        WHERE student_id = $1 AND status = 'active'
+        LIMIT 1
+      `, [user.userId]);
+      if (!enrollment) return c.json({ success: false, error: 'You are not enrolled in any active cohort' }, 403);
+      cohortId = enrollment.cohort_id;
     }
 
-    // Get student's active enrollment
-    const enrollment = await queryOne<{ cohort_id: number }>(`
-      SELECT cohort_id FROM enrollments 
-      WHERE student_id = $1 AND status = 'active'
-      LIMIT 1
-    `, [user.userId]);
-
-    if (!enrollment) {
-      return c.json({ success: false, error: 'You are not enrolled in any active cohort' }, 403);
-    }
-
-    // Check if assignment exists AND belongs to student's cohort
+    // Check if assignment exists AND belongs to the cohort
     const assignment = await queryOne<{ id: number }>(`
       SELECT id FROM assignments WHERE id = $1 AND cohort_id = $2
-    `, [id, enrollment.cohort_id]);
+    `, [id, cohortId]);
 
     if (!assignment) {
       return c.json({ success: false, error: 'Assignment not found or not available for your cohort' }, 404);
@@ -381,18 +382,19 @@ app.get('/student', requireAuth, async (c) => {
   try {
     const user = c.get('user');
 
-    if (user.role !== 'student') {
-      return c.json({ success: false, error: 'Only students can access this' }, 403);
-    }
-
-    const enrollment = await queryOne<{ cohort_id: number }>(`
-      SELECT cohort_id FROM enrollments 
-      WHERE student_id = $1 AND status = 'active'
-      LIMIT 1
-    `, [user.userId]);
-
-    if (!enrollment) {
-      return c.json({ success: true, data: [] });
+    let cohortId: number;
+    if (user.role === 'professor') {
+      const cohort = await queryOne<{ id: number }>(`SELECT id FROM cohorts WHERE is_active = true LIMIT 1`);
+      if (!cohort) return c.json({ success: true, data: [] });
+      cohortId = cohort.id;
+    } else {
+      const enrollment = await queryOne<{ cohort_id: number }>(`
+        SELECT cohort_id FROM enrollments 
+        WHERE student_id = $1 AND status = 'active'
+        LIMIT 1
+      `, [user.userId]);
+      if (!enrollment) return c.json({ success: true, data: [] });
+      cohortId = enrollment.cohort_id;
     }
 
     const assignments = await query(`
@@ -410,7 +412,7 @@ app.get('/student', requireAuth, async (c) => {
       LEFT JOIN submissions s ON a.id = s.assignment_id AND s.student_id = $1
       WHERE a.cohort_id = $2
       ORDER BY a.due_date ASC
-    `, [user.userId, enrollment.cohort_id]);
+    `, [user.userId, cohortId]);
 
     return c.json({ success: true, data: assignments });
   } catch (error) {
@@ -424,10 +426,6 @@ app.post('/submit', requireAuth, async (c) => {
   try {
     const user = c.get('user');
 
-    if (user.role !== 'student') {
-      return c.json({ success: false, error: 'Only students can submit' }, 403);
-    }
-
     const formData = await c.req.formData();
     const assignmentId = formData.get('assignment_id');
     const submissionText = formData.get('submission_text') as string || null;
@@ -437,21 +435,25 @@ app.post('/submit', requireAuth, async (c) => {
       return c.json({ success: false, error: 'Assignment ID is required' }, 400);
     }
 
-    // Get student's active enrollment
-    const enrollment = await queryOne<{ cohort_id: number }>(`
-      SELECT cohort_id FROM enrollments 
-      WHERE student_id = $1 AND status = 'active'
-      LIMIT 1
-    `, [user.userId]);
-
-    if (!enrollment) {
-      return c.json({ success: false, error: 'You are not enrolled in any active cohort' }, 403);
+    let cohortId: number;
+    if (user.role === 'professor') {
+      const cohort = await queryOne<{ id: number }>(`SELECT id FROM cohorts WHERE is_active = true LIMIT 1`);
+      if (!cohort) return c.json({ success: false, error: 'No active cohort found' }, 400);
+      cohortId = cohort.id;
+    } else {
+      const enrollment = await queryOne<{ cohort_id: number }>(`
+        SELECT cohort_id FROM enrollments 
+        WHERE student_id = $1 AND status = 'active'
+        LIMIT 1
+      `, [user.userId]);
+      if (!enrollment) return c.json({ success: false, error: 'You are not enrolled in any active cohort' }, 403);
+      cohortId = enrollment.cohort_id;
     }
 
-    // Check if assignment exists AND belongs to student's cohort
+    // Check if assignment exists AND belongs to the cohort
     const assignment = await queryOne<{ id: number }>(`
       SELECT id FROM assignments WHERE id = $1 AND cohort_id = $2
-    `, [assignmentId, enrollment.cohort_id]);
+    `, [assignmentId, cohortId]);
 
     if (!assignment) {
       return c.json({ success: false, error: 'Assignment not found or not available for your cohort' }, 404);
@@ -548,10 +550,6 @@ app.get('/:id/my-submission', requireAuth, async (c) => {
   try {
     const user = c.get('user');
     const { id } = c.req.param();
-
-    if (user.role !== 'student') {
-      return c.json({ success: false, error: 'Only students can access this' }, 403);
-    }
 
     const submission = await queryOne(`
       SELECT s.*, a.title as assignment_title, a.total_points, a.questions_json
