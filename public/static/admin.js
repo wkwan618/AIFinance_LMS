@@ -3172,12 +3172,12 @@ function previewAnnouncement() {
         <button onclick="document.getElementById('ann-preview-modal').remove()" class="text-gray-400 hover:text-gray-600 text-xl"><i class="fas fa-times"></i></button>
       </div>
       <div class="overflow-y-auto p-6">
-        <div style="background: linear-gradient(135deg, #fef3c7, #fde68a); border: 1px solid #f59e0b; border-radius: 12px; padding: 20px 24px; box-shadow: 0 2px 8px rgba(245,158,11,0.15);">
+        <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
           <div style="display: flex; align-items: flex-start; gap: 12px;">
-            <i class="fas fa-bullhorn" style="color: #d97706; font-size: 1.25rem; margin-top: 2px; flex-shrink: 0;"></i>
+            <i class="fas fa-bullhorn" style="color: #4f46e5; font-size: 1.25rem; margin-top: 2px; flex-shrink: 0;"></i>
             <div>
-              <h4 style="margin: 0 0 8px 0; font-weight: 700; color: #92400e; font-size: 1rem;">Announcement / Discussion Points</h4>
-              <div style="color: #78350f; line-height: 1.6; font-size: 0.95rem;">${content}</div>
+              <h4 style="margin: 0 0 8px 0; font-weight: 700; color: #1f2937; font-size: 1rem;">Announcement / Discussion Points</h4>
+              <div style="color: #111827; line-height: 1.6; font-size: 0.95rem;">${content}</div>
             </div>
           </div>
         </div>

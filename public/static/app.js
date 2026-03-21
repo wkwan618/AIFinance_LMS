@@ -740,12 +740,12 @@ async function openLessonViewer(lessonId) {
       let announcementBanner = '';
       if (lesson.announcement_html && lesson.announcement_html.trim()) {
         announcementBanner = `
-          <div class="lesson-announcement-banner" style="background: linear-gradient(135deg, #fef3c7, #fde68a); border: 1px solid #f59e0b; border-radius: 12px; padding: 20px 24px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(245,158,11,0.15);">
+          <div class="lesson-announcement-banner" style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
             <div style="display: flex; align-items: flex-start; gap: 12px;">
-              <i class="fas fa-bullhorn" style="color: #d97706; font-size: 1.25rem; margin-top: 2px; flex-shrink: 0;"></i>
+              <i class="fas fa-bullhorn" style="color: #4f46e5; font-size: 1.25rem; margin-top: 2px; flex-shrink: 0;"></i>
               <div>
-                <h4 style="margin: 0 0 8px 0; font-weight: 700; color: #92400e; font-size: 1rem;">Announcement / Discussion Points</h4>
-                <div style="color: #78350f; line-height: 1.6; font-size: 0.95rem;">${lesson.announcement_html}</div>
+                <h4 style="margin: 0 0 8px 0; font-weight: 700; color: #1f2937; font-size: 1rem;">Announcement / Discussion Points</h4>
+                <div style="color: #111827; line-height: 1.6; font-size: 0.95rem;">${lesson.announcement_html}</div>
               </div>
             </div>
           </div>
@@ -782,12 +782,12 @@ async function openLessonViewer(lessonId) {
       let html = '';
       if (lesson.announcement_html && lesson.announcement_html.trim()) {
         html += `
-          <div class="lesson-announcement-banner" style="background: linear-gradient(135deg, #fef3c7, #fde68a); border: 1px solid #f59e0b; border-radius: 12px; padding: 20px 24px; margin: 20px 20px 0 20px; box-shadow: 0 2px 8px rgba(245,158,11,0.15);">
+          <div class="lesson-announcement-banner" style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin: 20px 20px 0 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
             <div style="display: flex; align-items: flex-start; gap: 12px;">
-              <i class="fas fa-bullhorn" style="color: #d97706; font-size: 1.25rem; margin-top: 2px; flex-shrink: 0;"></i>
+              <i class="fas fa-bullhorn" style="color: #4f46e5; font-size: 1.25rem; margin-top: 2px; flex-shrink: 0;"></i>
               <div>
-                <h4 style="margin: 0 0 8px 0; font-weight: 700; color: #92400e; font-size: 1rem;">Announcement / Discussion Points</h4>
-                <div style="color: #78350f; line-height: 1.6; font-size: 0.95rem;">${lesson.announcement_html}</div>
+                <h4 style="margin: 0 0 8px 0; font-weight: 700; color: #1f2937; font-size: 1rem;">Announcement / Discussion Points</h4>
+                <div style="color: #111827; line-height: 1.6; font-size: 0.95rem;">${lesson.announcement_html}</div>
               </div>
             </div>
           </div>
