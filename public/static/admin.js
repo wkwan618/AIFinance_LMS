@@ -193,6 +193,12 @@ function openLessonModal(lesson = null) {
         <p class="text-xs text-gray-500 mt-1">You can use HTML tags to format your lesson content.</p>
       </div>
       
+      <div>
+        <label class="block text-sm font-medium mb-1">Lesson Announcement / Points to Discuss</label>
+        <textarea id="lesson-announcement" rows="4" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 font-mono text-sm" placeholder="Add announcements or discussion points for this lesson (supports HTML)...">${lesson?.announcement_html || ''}</textarea>
+        <p class="text-xs text-gray-500 mt-1">This will appear as a banner at the top of the lesson for students. Leave empty to show nothing. Supports HTML.</p>
+      </div>
+      
       <div class="flex items-center">
         <input type="checkbox" id="lesson-published" ${lesson?.is_published ? 'checked' : ''} class="mr-2">
         <label for="lesson-published" class="text-sm font-medium">Published (visible to students)</label>
@@ -243,6 +249,7 @@ async function saveLesson(id = null) {
     module: document.getElementById('lesson-module').value,
     description: document.getElementById('lesson-description').value,
     content_html: document.getElementById('lesson-content').value,
+    announcement_html: document.getElementById('lesson-announcement').value,
     order_index: parseInt(document.getElementById('lesson-order').value) || null,
     is_published: document.getElementById('lesson-published').checked
   };

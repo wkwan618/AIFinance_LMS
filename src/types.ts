@@ -41,6 +41,7 @@ export interface Lesson {
   title: string;
   description: string | null;
   content_html: string | null;
+  announcement_html: string | null;
   module: string | null;
   order_index: number | null;
   is_published: boolean;

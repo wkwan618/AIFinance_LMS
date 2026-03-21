@@ -3,6 +3,7 @@
 const API_BASE = '/api';
 let currentUser = null;
 let authToken = null;
+let viewingAsStudent = false;
 
 // Setup axios interceptor to handle expired tokens
 axios.interceptors.response.use(
@@ -20,6 +21,10 @@ axios.interceptors.response.use(
 document.addEventListener('DOMContentLoaded', () => {
   // Check if user is already logged in
   authToken = localStorage.getItem('authToken');
+  if (localStorage.getItem('viewAsStudent') === '1') {
+    viewingAsStudent = true;
+    localStorage.removeItem('viewAsStudent');
+  }
   if (authToken) {
     validateToken();
   }
@@ -147,13 +152,60 @@ async function showDashboard() {
   document.getElementById('dashboard-screen').classList.remove('hidden');
   document.getElementById('user-name').textContent = currentUser.fullName;
   
+  updateViewToggleButton();
+  
   // Load dashboard based on role
   if (currentUser.role === 'student') {
     await loadStudentDashboard();
   } else if (currentUser.role === 'professor' || currentUser.role === 'admin') {
+    if (viewingAsStudent) {
+      await loadStudentDashboard();
+    } else {
+      await loadProfessorDashboard();
+    }
+  }
+}
+
+function updateViewToggleButton() {
+  const isProfessor = currentUser.role === 'professor' || currentUser.role === 'admin';
+  let toggleBtn = document.getElementById('view-toggle-btn');
+  
+  if (!isProfessor) {
+    if (toggleBtn) toggleBtn.remove();
+    return;
+  }
+  
+  const navActions = document.querySelector('#dashboard-screen nav .flex.items-center.space-x-6');
+  if (!navActions) return;
+  
+  if (!toggleBtn) {
+    toggleBtn = document.createElement('button');
+    toggleBtn.id = 'view-toggle-btn';
+    toggleBtn.className = 'px-3 py-1.5 rounded-lg text-sm font-semibold transition';
+    toggleBtn.addEventListener('click', toggleStudentView);
+    navActions.insertBefore(toggleBtn, navActions.firstChild);
+  }
+  
+  if (viewingAsStudent) {
+    toggleBtn.innerHTML = '<i class="fas fa-chalkboard-teacher mr-1"></i>Back to Professor';
+    toggleBtn.className = 'px-3 py-1.5 rounded-lg text-sm font-semibold transition bg-amber-100 text-amber-700 hover:bg-amber-200';
+  } else {
+    toggleBtn.innerHTML = '<i class="fas fa-user-graduate mr-1"></i>View as Student';
+    toggleBtn.className = 'px-3 py-1.5 rounded-lg text-sm font-semibold transition bg-indigo-100 text-indigo-700 hover:bg-indigo-200';
+  }
+}
+
+async function toggleStudentView() {
+  viewingAsStudent = !viewingAsStudent;
+  updateViewToggleButton();
+  
+  if (viewingAsStudent) {
+    await loadStudentDashboard();
+  } else {
     await loadProfessorDashboard();
   }
 }
+window.viewToggle = toggleStudentView;
 
 // Load student dashboard
 async function loadStudentDashboard() {
@@ -211,7 +263,21 @@ function renderStudentDashboard(data, unreadData = { unreadAnnouncements: 0, una
     ? Math.round((data.completedLessons / data.totalLessons) * 100) 
     : 0;
   
+  const studentViewBanner = viewingAsStudent ? `
+    <div class="mb-4 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <i class="fas fa-eye text-amber-600"></i>
+        <span class="text-amber-800 font-semibold text-sm">Viewing as Student</span>
+        <span class="text-amber-600 text-sm">— This is how students see the dashboard</span>
+      </div>
+      <button onclick="window.viewToggle()" class="px-3 py-1 bg-amber-600 text-white text-sm rounded-lg hover:bg-amber-700">
+        <i class="fas fa-chalkboard-teacher mr-1"></i>Back to Professor
+      </button>
+    </div>
+  ` : '';
+  
   const html = `
+    ${studentViewBanner}
     <div class="mb-8 flex items-center gap-5">
       <img src="/api/users/${data.user.id}/photo?token=${authToken}" alt="" class="w-20 h-20 rounded-full object-cover bg-gray-200 border-2 border-indigo-200 shadow-sm" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
       <div class="w-20 h-20 rounded-full bg-indigo-100 text-indigo-600 items-center justify-center text-2xl font-bold shadow-sm" style="display:none">${data.user.full_name.split(' ').map(n => n[0]).join('').substring(0,2)}</div>
@@ -539,8 +605,13 @@ function renderLessonsList(lessons) {
 function handleLogout() {
   localStorage.removeItem('authToken');
   localStorage.removeItem('currentUser');
+  localStorage.removeItem('viewAsStudent');
   authToken = null;
   currentUser = null;
+  viewingAsStudent = false;
+  
+  const toggleBtn = document.getElementById('view-toggle-btn');
+  if (toggleBtn) toggleBtn.remove();
   
   document.getElementById('dashboard-screen').classList.add('hidden');
   document.getElementById('login-screen').classList.remove('hidden');
@@ -666,8 +737,23 @@ async function openLessonViewer(lessonId) {
     const contentDiv = document.querySelector('.lesson-viewer-content');
     
     if (lesson.content_html) {
+      let announcementBanner = '';
+      if (lesson.announcement_html && lesson.announcement_html.trim()) {
+        announcementBanner = `
+          <div class="lesson-announcement-banner" style="background: linear-gradient(135deg, #fef3c7, #fde68a); border: 1px solid #f59e0b; border-radius: 12px; padding: 20px 24px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(245,158,11,0.15);">
+            <div style="display: flex; align-items: flex-start; gap: 12px;">
+              <i class="fas fa-bullhorn" style="color: #d97706; font-size: 1.25rem; margin-top: 2px; flex-shrink: 0;"></i>
+              <div>
+                <h4 style="margin: 0 0 8px 0; font-weight: 700; color: #92400e; font-size: 1rem;">Announcement / Discussion Points</h4>
+                <div style="color: #78350f; line-height: 1.6; font-size: 0.95rem;">${lesson.announcement_html}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      
       // Display HTML content
-      contentDiv.innerHTML = lesson.content_html;
+      contentDiv.innerHTML = announcementBanner + lesson.content_html;
       
       // Count slides
       const slides = contentDiv.querySelectorAll('.lesson-slide');
@@ -693,7 +779,21 @@ async function openLessonViewer(lessonId) {
       }
     } else {
       // No HTML content, show message with download link
-      let html = `
+      let html = '';
+      if (lesson.announcement_html && lesson.announcement_html.trim()) {
+        html += `
+          <div class="lesson-announcement-banner" style="background: linear-gradient(135deg, #fef3c7, #fde68a); border: 1px solid #f59e0b; border-radius: 12px; padding: 20px 24px; margin: 20px 20px 0 20px; box-shadow: 0 2px 8px rgba(245,158,11,0.15);">
+            <div style="display: flex; align-items: flex-start; gap: 12px;">
+              <i class="fas fa-bullhorn" style="color: #d97706; font-size: 1.25rem; margin-top: 2px; flex-shrink: 0;"></i>
+              <div>
+                <h4 style="margin: 0 0 8px 0; font-weight: 700; color: #92400e; font-size: 1rem;">Announcement / Discussion Points</h4>
+                <div style="color: #78350f; line-height: 1.6; font-size: 0.95rem;">${lesson.announcement_html}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      html += `
         <div style="text-align: center; padding: 60px 20px;">
           <i class="fas fa-file-powerpoint" style="font-size: 4rem; color: #667eea; margin-bottom: 20px;"></i>
           <h3 style="color: #1f2937; margin-bottom: 15px;">Lesson Content Available for Download</h3>
@@ -2080,12 +2180,14 @@ async function openSubmissionModal(assignmentId) {
               `;
             }).join('')}
           </div>
-        ` : `
-          <!-- File Upload Area -->
+        ` : ''}
+        
+          <!-- File Upload Area (always shown) -->
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-2">
-              Upload Files <span class="text-red-500">*</span>
+              ${hasQuestions ? 'Attach Files (Optional)' : 'Upload Files <span class="text-red-500">*</span>'}
             </label>
+            <p class="text-sm text-gray-500 mb-3">${hasQuestions ? 'Upload screenshots or supporting documents for your answers' : 'Upload your assignment files'}</p>
             <div id="file-drop-zone" 
                  class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-indigo-500 transition-colors cursor-pointer"
                  ondragover="handleDragOver(event)" 
@@ -2111,7 +2213,6 @@ async function openSubmissionModal(assignmentId) {
                       class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                       placeholder="Add any comments or explanations for your submission..."></textarea>
           </div>
-        `}
       </div>
       
       <div class="p-6 border-t bg-gray-50 flex justify-end gap-3">
@@ -2567,10 +2668,23 @@ async function submitQuestionAnswers(assignmentId, questions) {
   }
   
   try {
-    const response = await axios.post(`${API_BASE}/assignments/${assignmentId}/submit-answers`, {
-      answers: answers
-    }, {
-      headers: { Authorization: `Bearer ${authToken}` }
+    const formData = new FormData();
+    formData.append('answers', JSON.stringify(answers));
+    
+    const notes = document.getElementById('submission-notes')?.value || '';
+    if (notes) formData.append('notes', notes);
+    
+    if (uploadedFiles.length > 0) {
+      for (const file of uploadedFiles) {
+        formData.append('files', file);
+      }
+    }
+    
+    const response = await axios.post(`${API_BASE}/assignments/${assignmentId}/submit-answers`, formData, {
+      headers: { 
+        Authorization: `Bearer ${authToken}`,
+        'Content-Type': 'multipart/form-data'
+      }
     });
     
     if (response.data.success) {

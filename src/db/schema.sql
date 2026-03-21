@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS lessons (
   title TEXT NOT NULL,
   description TEXT,
   content_html TEXT,
+  announcement_html TEXT,
   module TEXT,
   order_index INTEGER,
   is_published BOOLEAN DEFAULT true,

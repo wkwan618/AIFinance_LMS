@@ -27,16 +27,16 @@ admin.get('/lessons', async (c: AuthContext) => {
 
 admin.post('/lessons', async (c: AuthContext) => {
   try {
-    const { lesson_number, title, description, content_html, module, order_index, is_published } = await c.req.json();
+    const { lesson_number, title, description, content_html, announcement_html, module, order_index, is_published } = await c.req.json();
     
     if (!lesson_number || !title) {
       return c.json<ApiResponse>({ success: false, error: 'Lesson number and title are required' }, 400);
     }
     
     const result = await execute(`
-      INSERT INTO lessons (lesson_number, title, description, content_html, module, order_index, is_published)
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
-    `, [lesson_number, title, description || null, content_html || null, module || null, order_index || null, is_published ? true : false]);
+      INSERT INTO lessons (lesson_number, title, description, content_html, announcement_html, module, order_index, is_published)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    `, [lesson_number, title, description || null, content_html || null, announcement_html || null, module || null, order_index || null, is_published ? true : false]);
     
     return c.json<ApiResponse>({
       success: true,
@@ -52,14 +52,14 @@ admin.post('/lessons', async (c: AuthContext) => {
 admin.put('/lessons/:id', async (c: AuthContext) => {
   try {
     const id = parseInt(c.req.param('id'));
-    const { lesson_number, title, description, content_html, module, order_index, is_published } = await c.req.json();
+    const { lesson_number, title, description, content_html, announcement_html, module, order_index, is_published } = await c.req.json();
     
     await execute(`
       UPDATE lessons 
       SET lesson_number = $1, title = $2, description = $3, content_html = $4, 
-          module = $5, order_index = $6, is_published = $7, updated_at = NOW()
-      WHERE id = $8
-    `, [lesson_number, title, description, content_html, module, order_index, is_published ? true : false, id]);
+          announcement_html = $5, module = $6, order_index = $7, is_published = $8, updated_at = NOW()
+      WHERE id = $9
+    `, [lesson_number, title, description, content_html, announcement_html || null, module, order_index, is_published ? true : false, id]);
     
     return c.json<ApiResponse>({
       success: true,

@@ -737,8 +737,23 @@ async function openLessonViewer(lessonId) {
     const contentDiv = document.querySelector('.lesson-viewer-content');
     
     if (lesson.content_html) {
+      let announcementBanner = '';
+      if (lesson.announcement_html && lesson.announcement_html.trim()) {
+        announcementBanner = `
+          <div class="lesson-announcement-banner" style="background: linear-gradient(135deg, #fef3c7, #fde68a); border: 1px solid #f59e0b; border-radius: 12px; padding: 20px 24px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(245,158,11,0.15);">
+            <div style="display: flex; align-items: flex-start; gap: 12px;">
+              <i class="fas fa-bullhorn" style="color: #d97706; font-size: 1.25rem; margin-top: 2px; flex-shrink: 0;"></i>
+              <div>
+                <h4 style="margin: 0 0 8px 0; font-weight: 700; color: #92400e; font-size: 1rem;">Announcement / Discussion Points</h4>
+                <div style="color: #78350f; line-height: 1.6; font-size: 0.95rem;">${lesson.announcement_html}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      
       // Display HTML content
-      contentDiv.innerHTML = lesson.content_html;
+      contentDiv.innerHTML = announcementBanner + lesson.content_html;
       
       // Count slides
       const slides = contentDiv.querySelectorAll('.lesson-slide');
@@ -764,7 +779,21 @@ async function openLessonViewer(lessonId) {
       }
     } else {
       // No HTML content, show message with download link
-      let html = `
+      let html = '';
+      if (lesson.announcement_html && lesson.announcement_html.trim()) {
+        html += `
+          <div class="lesson-announcement-banner" style="background: linear-gradient(135deg, #fef3c7, #fde68a); border: 1px solid #f59e0b; border-radius: 12px; padding: 20px 24px; margin: 20px 20px 0 20px; box-shadow: 0 2px 8px rgba(245,158,11,0.15);">
+            <div style="display: flex; align-items: flex-start; gap: 12px;">
+              <i class="fas fa-bullhorn" style="color: #d97706; font-size: 1.25rem; margin-top: 2px; flex-shrink: 0;"></i>
+              <div>
+                <h4 style="margin: 0 0 8px 0; font-weight: 700; color: #92400e; font-size: 1rem;">Announcement / Discussion Points</h4>
+                <div style="color: #78350f; line-height: 1.6; font-size: 0.95rem;">${lesson.announcement_html}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      html += `
         <div style="text-align: center; padding: 60px 20px;">
           <i class="fas fa-file-powerpoint" style="font-size: 4rem; color: #667eea; margin-bottom: 20px;"></i>
           <h3 style="color: #1f2937; margin-bottom: 15px;">Lesson Content Available for Download</h3>
