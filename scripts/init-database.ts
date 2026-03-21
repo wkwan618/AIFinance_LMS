@@ -28,6 +28,27 @@ async function initDatabase() {
     await pool.query(schemaSql);
     console.log('Schema created/verified.');
 
+    console.log('Running column migrations...');
+    const migrations = [
+      'ALTER TABLE lesson_materials ADD COLUMN IF NOT EXISTS local_path TEXT',
+      'ALTER TABLE lesson_materials ADD COLUMN IF NOT EXISTS file_data BYTEA',
+      'ALTER TABLE lessons ADD COLUMN IF NOT EXISTS announcement_html TEXT',
+      'ALTER TABLE users ADD COLUMN IF NOT EXISTS company TEXT',
+      'ALTER TABLE users ADD COLUMN IF NOT EXISTS department TEXT',
+      'ALTER TABLE users ADD COLUMN IF NOT EXISTS job_title TEXT',
+      'ALTER TABLE users ADD COLUMN IF NOT EXISTS work_experience_years NUMERIC',
+      'ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_data BYTEA',
+      'ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_mime TEXT',
+      'ALTER TABLE users ADD COLUMN IF NOT EXISTS notes TEXT',
+      'ALTER TABLE submissions ADD COLUMN IF NOT EXISTS answers_json TEXT',
+      'ALTER TABLE submissions ADD COLUMN IF NOT EXISTS notes TEXT',
+      'ALTER TABLE submission_files ADD COLUMN IF NOT EXISTS file_data BYTEA',
+    ];
+    for (const m of migrations) {
+      await pool.query(m);
+    }
+    console.log('Column migrations applied.');
+
     const userCount = await pool.query('SELECT COUNT(*) as cnt FROM users');
     if (parseInt(userCount.rows[0].cnt) > 0) {
       console.log('Database already has users, skipping seed. Loading lesson content only...');
