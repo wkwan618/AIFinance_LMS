@@ -195,8 +195,25 @@ function openLessonModal(lesson = null) {
       
       <div>
         <label class="block text-sm font-medium mb-1">Lesson Announcement / Points to Discuss</label>
-        <textarea id="lesson-announcement" rows="12" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 font-mono text-sm" placeholder="Add announcements or discussion points for this lesson (supports HTML)...">${lesson?.announcement_html || ''}</textarea>
-        <p class="text-xs text-gray-500 mt-1">This will appear as a banner at the top of the lesson for students. Leave empty to show nothing. Supports HTML.</p>
+        <div class="border rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-indigo-500">
+          <div id="announcement-toolbar" class="flex flex-wrap items-center gap-1 p-2 bg-gray-100 border-b">
+            <button type="button" onclick="announcementFormat('bold')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm font-bold" title="Bold">B</button>
+            <button type="button" onclick="announcementFormat('italic')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm italic" title="Italic">I</button>
+            <button type="button" onclick="announcementFormat('underline')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm underline" title="Underline">U</button>
+            <span class="w-px h-5 bg-gray-300 mx-1"></span>
+            <button type="button" onclick="announcementFormat('h3')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm font-bold" title="Heading">H</button>
+            <button type="button" onclick="announcementFormat('ul')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Bullet List"><i class="fas fa-list-ul"></i></button>
+            <button type="button" onclick="announcementFormat('ol')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Numbered List"><i class="fas fa-list-ol"></i></button>
+            <span class="w-px h-5 bg-gray-300 mx-1"></span>
+            <button type="button" onclick="announcementFormat('link')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Insert Link"><i class="fas fa-link"></i></button>
+            <button type="button" onclick="announcementFormat('highlight')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Highlight"><i class="fas fa-highlighter"></i></button>
+            <span class="w-px h-5 bg-gray-300 mx-1"></span>
+            <button type="button" onclick="toggleAnnouncementPreview()" class="px-2 py-1 rounded hover:bg-gray-200 text-sm text-indigo-600 font-medium" title="Preview"><i class="fas fa-eye mr-1"></i>Preview</button>
+          </div>
+          <textarea id="lesson-announcement" rows="12" class="w-full px-3 py-2 border-0 focus:ring-0 font-mono text-sm" placeholder="Add announcements or discussion points for this lesson...">${lesson?.announcement_html || ''}</textarea>
+          <div id="announcement-preview" class="hidden px-4 py-3 bg-white min-h-[200px] prose max-w-none text-sm" style="color: #78350f; line-height: 1.6;"></div>
+        </div>
+        <p class="text-xs text-gray-500 mt-1">This will appear as a banner at the top of the lesson for students. Leave empty to show nothing.</p>
       </div>
       
       <div class="flex items-center">
@@ -3018,6 +3035,71 @@ async function finalizeGrade(submissionId) {
   } catch (error) {
     console.error('Finalize grade error:', error);
     alert('Failed to save grade: ' + (error.response?.data?.error || error.message));
+  }
+}
+
+function announcementFormat(type) {
+  const ta = document.getElementById('lesson-announcement');
+  const start = ta.selectionStart;
+  const end = ta.selectionEnd;
+  const selected = ta.value.substring(start, end);
+  let before = '', after = '';
+
+  switch (type) {
+    case 'bold':
+      before = '<strong>'; after = '</strong>'; break;
+    case 'italic':
+      before = '<em>'; after = '</em>'; break;
+    case 'underline':
+      before = '<u>'; after = '</u>'; break;
+    case 'h3':
+      before = '<h3>'; after = '</h3>'; break;
+    case 'ul':
+      const ulItems = selected ? selected.split('\n').map(l => `  <li>${l.trim()}</li>`).join('\n') : '  <li></li>';
+      before = '<ul>\n'; after = '\n</ul>';
+      ta.value = ta.value.substring(0, start) + before + ulItems + after + ta.value.substring(end);
+      ta.focus();
+      return;
+    case 'ol':
+      const olItems = selected ? selected.split('\n').map(l => `  <li>${l.trim()}</li>`).join('\n') : '  <li></li>';
+      before = '<ol>\n'; after = '\n</ol>';
+      ta.value = ta.value.substring(0, start) + before + olItems + after + ta.value.substring(end);
+      ta.focus();
+      return;
+    case 'link':
+      const url = prompt('Enter URL:');
+      if (!url) return;
+      before = `<a href="${url}" target="_blank" style="color:#2563eb;text-decoration:underline;">`;
+      after = '</a>';
+      if (!selected) {
+        const linkText = prompt('Enter link text:', url) || url;
+        ta.value = ta.value.substring(0, start) + before + linkText + after + ta.value.substring(end);
+        ta.focus();
+        return;
+      }
+      break;
+    case 'highlight':
+      before = '<span style="background:#fef08a;padding:0 4px;border-radius:3px;">'; after = '</span>'; break;
+  }
+
+  ta.value = ta.value.substring(0, start) + before + selected + after + ta.value.substring(end);
+  ta.focus();
+  ta.selectionStart = start + before.length;
+  ta.selectionEnd = start + before.length + selected.length;
+}
+
+function toggleAnnouncementPreview() {
+  const ta = document.getElementById('lesson-announcement');
+  const preview = document.getElementById('announcement-preview');
+  const isPreview = !preview.classList.contains('hidden');
+
+  if (isPreview) {
+    preview.classList.add('hidden');
+    ta.classList.remove('hidden');
+  } else {
+    preview.innerHTML = ta.value || '<span class="text-gray-400">Nothing to preview</span>';
+    preview.classList.remove('hidden');
+    ta.classList.add('hidden');
   }
 }
 
