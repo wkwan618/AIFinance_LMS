@@ -4338,25 +4338,39 @@ function previewEmail() {
     alert('Please fill in both subject and body first.');
     return;
   }
-  const preview = window.open('', '_blank', 'width=700,height=600');
-  preview.document.write(`
-    <!DOCTYPE html><html><head><title>Email Preview</title>
-    <style>body { font-family: Arial, sans-serif; max-width: 650px; margin: 20px auto; padding: 20px; }</style>
-    </head><body>
-    <div style="background: #f3f4f6; padding: 10px 20px; border-radius: 8px; margin-bottom: 20px;">
-      <p style="margin:5px 0;"><strong>Subject:</strong> ${subject.replace(/</g,'&lt;')}</p>
-      <p style="margin:5px 0;"><strong>From:</strong> Professor (via SendGrid)</p>
-    </div>
-    <div style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px;">
-      <div style="background: linear-gradient(135deg, #667eea, #764ba2); padding: 15px 20px; border-radius: 8px 8px 0 0; margin: -20px -20px 20px -20px;">
-        <h1 style="color: white; margin: 0; font-size: 18px;">Finance Course LMS</h1>
-        <p style="color: rgba(255,255,255,0.8); margin: 4px 0 0 0; font-size: 13px;">Advanced Derivatives & AI in Finance</p>
+
+  let existing = document.getElementById('email-preview-modal');
+  if (existing) existing.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'email-preview-modal';
+  modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+  modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+  modal.innerHTML = `
+    <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full mx-4 max-h-[90vh] flex flex-col">
+      <div class="flex justify-between items-center p-4 border-b">
+        <h3 class="text-lg font-bold text-gray-800"><i class="fas fa-eye mr-2"></i>Email Preview</h3>
+        <button onclick="document.getElementById('email-preview-modal').remove()" class="text-gray-400 hover:text-gray-600 text-xl"><i class="fas fa-times"></i></button>
       </div>
-      ${body}
+      <div class="overflow-y-auto p-6" style="font-family: Arial, sans-serif;">
+        <div style="background: #f3f4f6; padding: 10px 20px; border-radius: 8px; margin-bottom: 20px;">
+          <p style="margin:5px 0;"><strong>Subject:</strong> ${subject.replace(/</g,'&lt;')}</p>
+          <p style="margin:5px 0;"><strong>From:</strong> Professor (via SendGrid)</p>
+        </div>
+        <div style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px;">
+          <div style="background: linear-gradient(135deg, #667eea, #764ba2); padding: 15px 20px; border-radius: 8px 8px 0 0; margin: -20px -20px 20px -20px;">
+            <h1 style="color: white; margin: 0; font-size: 18px;">Finance Course LMS</h1>
+            <p style="color: rgba(255,255,255,0.8); margin: 4px 0 0 0; font-size: 13px;">Advanced Derivatives & AI in Finance</p>
+          </div>
+          ${body}
+        </div>
+      </div>
+      <div class="p-4 border-t flex justify-end">
+        <button onclick="document.getElementById('email-preview-modal').remove()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">Close</button>
+      </div>
     </div>
-    </body></html>
-  `);
-  preview.document.close();
+  `;
+  document.body.appendChild(modal);
 }
 
 async function sendEmail() {
