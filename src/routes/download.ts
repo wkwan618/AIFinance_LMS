@@ -2,6 +2,34 @@ import { Hono } from 'hono';
 import type { ApiResponse } from '../types';
 import { query, queryOne } from '../utils/pg';
 
+const MIME_TO_EXT: Record<string, string> = {
+  'application/pdf': '.pdf',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+  'application/vnd.ms-powerpoint': '.ppt',
+  'application/vnd.ms-excel': '.xls',
+  'application/msword': '.doc',
+  'text/markdown': '.md',
+  'text/plain': '.txt',
+  'text/csv': '.csv',
+  'application/zip': '.zip',
+  'image/png': '.png',
+  'image/jpeg': '.jpg',
+  'application/json': '.json',
+  'text/yaml': '.yaml',
+  'application/x-yaml': '.yaml',
+};
+
+function ensureExtension(fileName: string, mimeType: string): string {
+  const lastDot = fileName.lastIndexOf('.');
+  if (lastDot > 0 && lastDot > fileName.length - 6) {
+    return fileName;
+  }
+  const ext = MIME_TO_EXT[mimeType];
+  return ext ? `${fileName}${ext}` : fileName;
+}
+
 const download = new Hono();
 
 // Lesson materials are public - access controlled by is_downloadable flag
@@ -27,7 +55,7 @@ download.get('/download/:id', async (c) => {
       return c.json<ApiResponse>({ success: false, error: 'File data not available' }, 404);
     }
     
-    const fileName = file.file_name || 'download';
+    const fileName = ensureExtension(file.file_name || 'download', file.file_type || '');
     
     return new Response(file.file_data, {
       headers: {
@@ -62,7 +90,7 @@ download.get('/view/:id', async (c) => {
     return new Response(file.file_data, {
       headers: {
         'Content-Type': file.file_type || 'application/octet-stream',
-        'Content-Disposition': `inline; filename="${file.file_name || 'file'}"`,
+        'Content-Disposition': `inline; filename="${ensureExtension(file.file_name || 'file', file.file_type || '')}"`,
         'Content-Length': String(file.file_data.length)
       }
     });
