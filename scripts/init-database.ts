@@ -49,9 +49,35 @@ async function initDatabase() {
     }
     console.log('Column migrations applied.');
 
+    const badHashes = await pool.query(
+      `SELECT id, password_hash FROM users WHERE password_hash NOT LIKE '%:%'`
+    );
+    if (badHashes.rows.length > 0) {
+      console.log(`Fixing ${badHashes.rows.length} unsalted password hashes...`);
+      const defaultHash = await hashPassword('CityU2025!');
+      for (const row of badHashes.rows) {
+        await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [defaultHash, row.id]);
+      }
+      console.log('Password hashes fixed.');
+    }
+
     const userCount = await pool.query('SELECT COUNT(*) as cnt FROM users');
     if (parseInt(userCount.rows[0].cnt) > 0) {
       console.log('Database already has users, skipping seed. Loading lesson content only...');
+      const kelbCheck = await pool.query(`SELECT id FROM users WHERE email = 'kelbwongenz@gmail.com'`);
+      if (kelbCheck.rows.length === 0) {
+        const kelbHash = await hashPassword('CityU2025!');
+        const kelbResult = await pool.query(
+          `INSERT INTO users (email, password_hash, full_name, role) VALUES ('kelbwongenz@gmail.com', $1, 'Kelb Wong', 'student') RETURNING id`,
+          [kelbHash]
+        );
+        const kelbId = kelbResult.rows[0].id;
+        const cohortCheck = await pool.query(`SELECT id FROM cohorts LIMIT 1`);
+        if (cohortCheck.rows.length > 0) {
+          await pool.query(`INSERT INTO enrollments (student_id, cohort_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [kelbId, cohortCheck.rows[0].id]);
+        }
+        console.log('Added TA: kelbwongenz@gmail.com');
+      }
       await loadLessonContent(pool);
       return;
     }
