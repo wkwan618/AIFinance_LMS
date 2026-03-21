@@ -745,7 +745,7 @@ async function openLessonViewer(lessonId) {
               <i class="fas fa-bullhorn" style="color: #4f46e5; font-size: 1.25rem; margin-top: 2px; flex-shrink: 0;"></i>
               <div>
                 <h4 style="margin: 0 0 8px 0; font-weight: 700; color: #1f2937; font-size: 1rem;">Announcement / Discussion Points</h4>
-                <div style="color: #111827; line-height: 1.6; font-size: 0.95rem;">${lesson.announcement_html}</div>
+                <div class="announcement-content" style="color: #111827; line-height: 1.6; font-size: 0.95rem;">${lesson.announcement_html}</div>
               </div>
             </div>
           </div>
@@ -787,7 +787,7 @@ async function openLessonViewer(lessonId) {
               <i class="fas fa-bullhorn" style="color: #4f46e5; font-size: 1.25rem; margin-top: 2px; flex-shrink: 0;"></i>
               <div>
                 <h4 style="margin: 0 0 8px 0; font-weight: 700; color: #1f2937; font-size: 1rem;">Announcement / Discussion Points</h4>
-                <div style="color: #111827; line-height: 1.6; font-size: 0.95rem;">${lesson.announcement_html}</div>
+                <div class="announcement-content" style="color: #111827; line-height: 1.6; font-size: 0.95rem;">${lesson.announcement_html}</div>
               </div>
             </div>
           </div>
