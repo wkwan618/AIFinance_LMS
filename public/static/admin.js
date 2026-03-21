@@ -195,23 +195,46 @@ function openLessonModal(lesson = null) {
       
       <div>
         <label class="block text-sm font-medium mb-1">Lesson Announcement / Points to Discuss</label>
+        <style>
+          #announcement-editor:empty:before { content: attr(data-placeholder); color: #9ca3af; pointer-events: none; }
+          #announcement-editor h2 { font-size: 1.25rem; font-weight: 700; margin: 0.5rem 0; }
+          #announcement-editor h3 { font-size: 1.1rem; font-weight: 600; margin: 0.5rem 0; }
+          #announcement-editor p { margin: 0.4rem 0; }
+          #announcement-editor ul, #announcement-editor ol { padding-left: 1.5rem; margin: 0.4rem 0; }
+          #announcement-editor ul { list-style: disc; }
+          #announcement-editor ol { list-style: decimal; }
+          #announcement-editor a { color: #4f46e5; text-decoration: underline; }
+        </style>
         <div class="border rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-indigo-500">
-          <div id="announcement-toolbar" class="flex flex-wrap items-center gap-1 p-2 bg-gray-100 border-b">
-            <button type="button" onclick="announcementFormat('bold')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm font-bold" title="Bold">B</button>
-            <button type="button" onclick="announcementFormat('italic')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm italic" title="Italic">I</button>
-            <button type="button" onclick="announcementFormat('underline')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm underline" title="Underline">U</button>
-            <span class="w-px h-5 bg-gray-300 mx-1"></span>
-            <button type="button" onclick="announcementFormat('h3')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm font-bold" title="Heading">H</button>
-            <button type="button" onclick="announcementFormat('ul')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Bullet List"><i class="fas fa-list-ul"></i></button>
-            <button type="button" onclick="announcementFormat('ol')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Numbered List"><i class="fas fa-list-ol"></i></button>
-            <span class="w-px h-5 bg-gray-300 mx-1"></span>
-            <button type="button" onclick="announcementFormat('link')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Insert Link"><i class="fas fa-link"></i></button>
-            <button type="button" onclick="announcementFormat('highlight')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Highlight"><i class="fas fa-highlighter"></i></button>
-            <span class="w-px h-5 bg-gray-300 mx-1"></span>
-            <button type="button" onclick="toggleAnnouncementPreview()" class="px-2 py-1 rounded hover:bg-gray-200 text-sm text-indigo-600 font-medium" title="Preview"><i class="fas fa-eye mr-1"></i>Preview</button>
+          <div class="bg-gray-50 border-b px-2 py-1.5 flex items-center gap-1 flex-wrap">
+            <button type="button" onclick="annCmd('bold')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Bold"><i class="fas fa-bold"></i></button>
+            <button type="button" onclick="annCmd('italic')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Italic"><i class="fas fa-italic"></i></button>
+            <button type="button" onclick="annCmd('underline')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Underline"><i class="fas fa-underline"></i></button>
+            <span class="border-l border-gray-300 mx-1 h-5 inline-block"></span>
+            <select onmousedown="event.stopPropagation()" onchange="annCmd('fontSize',this.value);this.value=''" class="px-1 py-1 rounded hover:bg-gray-200 text-xs border-0 bg-transparent cursor-pointer" title="Font Size" style="width:auto">
+              <option value="" disabled selected>Size</option>
+              <option value="1">Small</option>
+              <option value="3">Normal</option>
+              <option value="4">Large</option>
+              <option value="5">X-Large</option>
+              <option value="6">XX-Large</option>
+              <option value="7">Huge</option>
+            </select>
+            <button type="button" onclick="annCmd('formatBlock','<h2>')" class="px-2 py-1 rounded hover:bg-gray-200 text-xs font-bold" title="Heading">H2</button>
+            <button type="button" onclick="annCmd('formatBlock','<h3>')" class="px-2 py-1 rounded hover:bg-gray-200 text-xs font-bold" title="Subheading">H3</button>
+            <button type="button" onclick="annCmd('formatBlock','<p>')" class="px-2 py-1 rounded hover:bg-gray-200 text-xs" title="Paragraph">P</button>
+            <span class="border-l border-gray-300 mx-1 h-5 inline-block"></span>
+            <button type="button" onclick="annCmd('insertUnorderedList')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Bullet List"><i class="fas fa-list-ul"></i></button>
+            <button type="button" onclick="annCmd('insertOrderedList')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Numbered List"><i class="fas fa-list-ol"></i></button>
+            <span class="border-l border-gray-300 mx-1 h-5 inline-block"></span>
+            <button type="button" onclick="annInsertLink()" class="px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Insert Link"><i class="fas fa-link"></i></button>
+            <button type="button" onclick="annCmd('removeFormat')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm text-gray-400" title="Clear Formatting"><i class="fas fa-eraser"></i></button>
+            <div class="flex-1"></div>
+            <button type="button" onclick="previewAnnouncement()" class="text-xs px-2 py-1 rounded hover:bg-gray-200 text-indigo-600 font-medium" title="Preview as student"><i class="fas fa-eye mr-1"></i>Preview</button>
+            <button type="button" onclick="toggleAnnouncementSource()" id="ann-source-toggle" class="text-xs px-2 py-1 rounded hover:bg-gray-200 text-gray-500" title="Toggle HTML source"><i class="fas fa-code mr-1"></i>HTML</button>
           </div>
-          <textarea id="lesson-announcement" rows="12" class="w-full px-3 py-2 border-0 focus:ring-0 font-mono text-sm" placeholder="Add announcements or discussion points for this lesson...">${lesson?.announcement_html || ''}</textarea>
-          <div id="announcement-preview" class="hidden px-4 py-3 bg-white min-h-[200px] prose max-w-none text-sm" style="color: #78350f; line-height: 1.6;"></div>
+          <div id="announcement-editor" contenteditable="true" class="w-full px-4 py-3 min-h-[250px] max-h-[400px] overflow-y-auto text-sm focus:outline-none" style="font-family: Arial, sans-serif;" data-placeholder="Write your announcement or discussion points here...">${lesson?.announcement_html || ''}</div>
+          <textarea id="announcement-source" class="w-full px-3 py-2 font-mono text-sm min-h-[250px] max-h-[400px] hidden border-0 focus:outline-none resize-y" placeholder="Edit raw HTML here...">${lesson?.announcement_html || ''}</textarea>
         </div>
         <p class="text-xs text-gray-500 mt-1">This will appear as a banner at the top of the lesson for students. Leave empty to show nothing.</p>
       </div>
@@ -266,7 +289,7 @@ async function saveLesson(id = null) {
     module: document.getElementById('lesson-module').value,
     description: document.getElementById('lesson-description').value,
     content_html: document.getElementById('lesson-content').value,
-    announcement_html: document.getElementById('lesson-announcement').value,
+    announcement_html: getAnnouncementHtml(),
     order_index: parseInt(document.getElementById('lesson-order').value) || null,
     is_published: document.getElementById('lesson-published').checked
   };
@@ -3038,69 +3061,133 @@ async function finalizeGrade(submissionId) {
   }
 }
 
-function announcementFormat(type) {
-  const ta = document.getElementById('lesson-announcement');
-  const start = ta.selectionStart;
-  const end = ta.selectionEnd;
-  const selected = ta.value.substring(start, end);
-  let before = '', after = '';
-
-  switch (type) {
-    case 'bold':
-      before = '<strong>'; after = '</strong>'; break;
-    case 'italic':
-      before = '<em>'; after = '</em>'; break;
-    case 'underline':
-      before = '<u>'; after = '</u>'; break;
-    case 'h3':
-      before = '<h3>'; after = '</h3>'; break;
-    case 'ul':
-      const ulItems = selected ? selected.split('\n').map(l => `  <li>${l.trim()}</li>`).join('\n') : '  <li></li>';
-      before = '<ul>\n'; after = '\n</ul>';
-      ta.value = ta.value.substring(0, start) + before + ulItems + after + ta.value.substring(end);
-      ta.focus();
-      return;
-    case 'ol':
-      const olItems = selected ? selected.split('\n').map(l => `  <li>${l.trim()}</li>`).join('\n') : '  <li></li>';
-      before = '<ol>\n'; after = '\n</ol>';
-      ta.value = ta.value.substring(0, start) + before + olItems + after + ta.value.substring(end);
-      ta.focus();
-      return;
-    case 'link':
-      const url = prompt('Enter URL:');
-      if (!url) return;
-      before = `<a href="${url}" target="_blank" style="color:#2563eb;text-decoration:underline;">`;
-      after = '</a>';
-      if (!selected) {
-        const linkText = prompt('Enter link text:', url) || url;
-        ta.value = ta.value.substring(0, start) + before + linkText + after + ta.value.substring(end);
-        ta.focus();
-        return;
-      }
-      break;
-    case 'highlight':
-      before = '<span style="background:#fef08a;padding:0 4px;border-radius:3px;">'; after = '</span>'; break;
+function getAnnouncementHtml() {
+  const editor = document.getElementById('announcement-editor');
+  const source = document.getElementById('announcement-source');
+  if (source && !source.classList.contains('hidden')) {
+    return source.value.trim();
   }
-
-  ta.value = ta.value.substring(0, start) + before + selected + after + ta.value.substring(end);
-  ta.focus();
-  ta.selectionStart = start + before.length;
-  ta.selectionEnd = start + before.length + selected.length;
+  return editor ? editor.innerHTML.trim() : '';
 }
 
-function toggleAnnouncementPreview() {
-  const ta = document.getElementById('lesson-announcement');
-  const preview = document.getElementById('announcement-preview');
-  const isPreview = !preview.classList.contains('hidden');
+function annCmd(command, value) {
+  const editor = document.getElementById('announcement-editor');
+  if (!editor) return;
+  editor.focus();
+  document.execCommand(command, false, value || null);
+}
 
-  if (isPreview) {
-    preview.classList.add('hidden');
-    ta.classList.remove('hidden');
+function annInsertLink() {
+  const editor = document.getElementById('announcement-editor');
+  if (!editor) return;
+
+  const selection = window.getSelection();
+  const hasSelection = selection && selection.rangeCount > 0 && !selection.isCollapsed && editor.contains(selection.anchorNode);
+  const selectedText = hasSelection ? selection.toString().trim() : '';
+  const savedRange = (selection && selection.rangeCount > 0) ? selection.getRangeAt(0).cloneRange() : null;
+
+  let existing = document.getElementById('ann-link-dialog');
+  if (existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'ann-link-dialog';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;z-index:9999';
+  overlay.innerHTML = `
+    <div style="background:#fff;border-radius:12px;padding:24px;width:400px;max-width:90vw;box-shadow:0 20px 60px rgba(0,0,0,0.3)">
+      <h3 style="margin:0 0 16px;font-size:16px;font-weight:600;color:#1f2937">Insert Link</h3>
+      <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:4px">URL</label>
+      <input id="ann-link-url" type="url" value="https://" style="width:100%;padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;margin-bottom:12px;box-sizing:border-box;outline:none" />
+      <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:4px">Display Text</label>
+      <input id="ann-link-text" type="text" value="${selectedText.replace(/"/g, '&quot;')}" placeholder="Leave blank to use URL" style="width:100%;padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;margin-bottom:16px;box-sizing:border-box;outline:none" />
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button id="ann-link-cancel" style="padding:8px 16px;border:1px solid #d1d5db;border-radius:8px;background:#fff;cursor:pointer;font-size:14px;color:#374151">Cancel</button>
+        <button id="ann-link-insert" style="padding:8px 16px;border:none;border-radius:8px;background:#4f46e5;color:#fff;cursor:pointer;font-size:14px;font-weight:500">Insert</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  overlay.querySelector('#ann-link-cancel').onclick = () => overlay.remove();
+  overlay.querySelector('#ann-link-insert').onclick = () => {
+    const url = document.getElementById('ann-link-url').value.trim();
+    const text = document.getElementById('ann-link-text').value.trim() || url;
+    overlay.remove();
+    if (!url) return;
+    editor.focus();
+    if (savedRange) {
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(savedRange);
+    }
+    if (hasSelection) {
+      document.execCommand('createLink', false, url);
+    } else {
+      const linkHtml = `<a href="${url}" target="_blank">${text}</a>`;
+      document.execCommand('insertHTML', false, linkHtml);
+    }
+  };
+  document.getElementById('ann-link-url').focus();
+}
+
+function toggleAnnouncementSource() {
+  const editor = document.getElementById('announcement-editor');
+  const source = document.getElementById('announcement-source');
+  const toggle = document.getElementById('ann-source-toggle');
+  if (!editor || !source) return;
+
+  const isSourceVisible = !source.classList.contains('hidden');
+  if (isSourceVisible) {
+    editor.innerHTML = source.value;
+    source.classList.add('hidden');
+    editor.classList.remove('hidden');
+    toggle.classList.remove('bg-gray-200', 'text-gray-800');
+    toggle.classList.add('text-gray-500');
   } else {
-    preview.innerHTML = ta.value || '<span class="text-gray-400">Nothing to preview</span>';
-    preview.classList.remove('hidden');
-    ta.classList.add('hidden');
+    source.value = editor.innerHTML;
+    editor.classList.add('hidden');
+    source.classList.remove('hidden');
+    toggle.classList.add('bg-gray-200', 'text-gray-800');
+    toggle.classList.remove('text-gray-500');
   }
+}
+
+function previewAnnouncement() {
+  const content = getAnnouncementHtml();
+  if (!content) {
+    alert('Nothing to preview. Write some content first.');
+    return;
+  }
+
+  let existing = document.getElementById('ann-preview-modal');
+  if (existing) existing.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'ann-preview-modal';
+  modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+  modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+  modal.innerHTML = `
+    <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full mx-4 max-h-[90vh] flex flex-col">
+      <div class="flex justify-between items-center p-4 border-b">
+        <h3 class="text-lg font-bold text-gray-800"><i class="fas fa-eye mr-2"></i>Student View Preview</h3>
+        <button onclick="document.getElementById('ann-preview-modal').remove()" class="text-gray-400 hover:text-gray-600 text-xl"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="overflow-y-auto p-6">
+        <div style="background: linear-gradient(135deg, #fef3c7, #fde68a); border: 1px solid #f59e0b; border-radius: 12px; padding: 20px 24px; box-shadow: 0 2px 8px rgba(245,158,11,0.15);">
+          <div style="display: flex; align-items: flex-start; gap: 12px;">
+            <i class="fas fa-bullhorn" style="color: #d97706; font-size: 1.25rem; margin-top: 2px; flex-shrink: 0;"></i>
+            <div>
+              <h4 style="margin: 0 0 8px 0; font-weight: 700; color: #92400e; font-size: 1rem;">Announcement / Discussion Points</h4>
+              <div style="color: #78350f; line-height: 1.6; font-size: 0.95rem;">${content}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="p-4 border-t flex justify-end">
+        <button onclick="document.getElementById('ann-preview-modal').remove()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">Close</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
 }
 
 function formatDateTimeLocal(dateString) {
