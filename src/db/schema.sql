@@ -61,8 +61,10 @@ CREATE TABLE IF NOT EXISTS lesson_materials (
   file_name TEXT NOT NULL,
   file_type TEXT,
   file_size INTEGER,
-  r2_key TEXT NOT NULL,
+  r2_key TEXT,
   download_url TEXT,
+  local_path TEXT,
+  file_data BYTEA,
   is_downloadable BOOLEAN DEFAULT true,
   uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (lesson_id) REFERENCES lessons(id) ON DELETE CASCADE

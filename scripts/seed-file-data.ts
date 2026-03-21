@@ -39,7 +39,10 @@ async function seedFileData() {
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )`);
-    console.log('Schema migration: profile fields, email_log, email_templates ensured');
+    await pool.query('ALTER TABLE lesson_materials ADD COLUMN IF NOT EXISTS local_path TEXT');
+    await pool.query('ALTER TABLE lesson_materials ADD COLUMN IF NOT EXISTS file_data BYTEA');
+    await pool.query('ALTER TABLE lessons ADD COLUMN IF NOT EXISTS announcement_html TEXT');
+    console.log('Schema migration: profile fields, email_log, email_templates, lesson_materials ensured');
 
     const result = await pool.query(
       `SELECT id, file_name, local_path FROM lesson_materials WHERE file_data IS NULL AND local_path IS NOT NULL`
