@@ -195,7 +195,7 @@ function openLessonModal(lesson = null) {
       
       <div>
         <label class="block text-sm font-medium mb-1">Lesson Announcement / Points to Discuss</label>
-        <textarea id="lesson-announcement" rows="4" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 font-mono text-sm" placeholder="Add announcements or discussion points for this lesson (supports HTML)...">${lesson?.announcement_html || ''}</textarea>
+        <textarea id="lesson-announcement" rows="12" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 font-mono text-sm" placeholder="Add announcements or discussion points for this lesson (supports HTML)...">${lesson?.announcement_html || ''}</textarea>
         <p class="text-xs text-gray-500 mt-1">This will appear as a banner at the top of the lesson for students. Leave empty to show nothing. Supports HTML.</p>
       </div>
       
