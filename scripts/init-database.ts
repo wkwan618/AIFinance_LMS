@@ -62,7 +62,11 @@ async function initDatabase() {
       'ALTER TABLE attendance_sessions ALTER COLUMN lesson_id DROP NOT NULL',
     ];
     for (const m of migrations) {
-      await pool.query(m);
+      try {
+        await pool.query(m);
+      } catch (e: any) {
+        console.log(`Migration note: ${e.message}`);
+      }
     }
     console.log('Column migrations applied.');
 
