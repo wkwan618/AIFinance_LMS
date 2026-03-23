@@ -3,6 +3,7 @@
 const API_BASE = '/api';
 let authToken = null;
 let currentTab = 'lessons';
+let adminNotificationPollInterval = null;
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
@@ -23,6 +24,9 @@ document.addEventListener('DOMContentLoaded', () => {
     localStorage.clear();
     window.location.href = '/';
   });
+  
+  loadAdminNotificationCount();
+  adminNotificationPollInterval = setInterval(loadAdminNotificationCount, 60000);
   
   // Load initial tab
   loadLessons();
@@ -3408,7 +3412,7 @@ async function deleteTemplate(id) {
 // ==================== Q&A ====================
 
 let qaQuestions = [];
-let qaFilters = { cohort_id: '', status: '' };
+let qaFilters = { cohort_id: '', status: '', visibility: '' };
 
 async function loadQA() {
   try {
@@ -3416,6 +3420,7 @@ async function loadQA() {
     const params = new URLSearchParams();
     if (qaFilters.cohort_id) params.append('cohort_id', qaFilters.cohort_id);
     if (qaFilters.status) params.append('status', qaFilters.status);
+    if (qaFilters.visibility) params.append('visibility', qaFilters.visibility);
     if (params.toString()) url += `?${params.toString()}`;
     
     const response = await axios.get(url, {
@@ -3452,6 +3457,11 @@ async function renderQA(questions) {
             <option value="open" ${qaFilters.status === 'open' ? 'selected' : ''}>Open</option>
             <option value="resolved" ${qaFilters.status === 'resolved' ? 'selected' : ''}>Resolved</option>
           </select>
+          <select id="qa-visibility-filter" onchange="filterQA()" class="px-3 py-2 border rounded-lg">
+            <option value="">All Visibility</option>
+            <option value="public" ${qaFilters.visibility === 'public' ? 'selected' : ''}>Public</option>
+            <option value="private" ${qaFilters.visibility === 'private' ? 'selected' : ''}>Private</option>
+          </select>
         </div>
       </div>
       
@@ -3471,6 +3481,9 @@ async function renderQA(questions) {
                     <span class="text-xs px-2 py-1 rounded ${q.status === 'open' ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'}">
                       ${q.status.toUpperCase()}
                     </span>
+                    ${q.is_public
+                      ? '<span class="text-xs px-2 py-1 rounded bg-blue-100 text-blue-700"><i class="fas fa-globe mr-1"></i>Public</span>'
+                      : '<span class="text-xs px-2 py-1 rounded bg-gray-100 text-gray-600"><i class="fas fa-lock mr-1"></i>Private</span>'}
                     ${q.reply_count > 0 ? `<span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">${q.reply_count} replies</span>` : ''}
                   </div>
                   <p class="text-sm text-gray-600">${escapeHtml(q.content.substring(0, 150))}${q.content.length > 150 ? '...' : ''}</p>
@@ -3498,6 +3511,7 @@ async function renderQA(questions) {
 function filterQA() {
   qaFilters.cohort_id = document.getElementById('qa-cohort-filter').value;
   qaFilters.status = document.getElementById('qa-status-filter').value;
+  qaFilters.visibility = document.getElementById('qa-visibility-filter').value;
   loadQA();
 }
 
@@ -3517,6 +3531,9 @@ async function showQuestionDetails(id) {
         <span class="text-xs px-2 py-1 rounded ${question.status === 'open' ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'}">
           ${question.status.toUpperCase()}
         </span>
+        ${question.is_public
+          ? '<span class="text-xs px-2 py-1 rounded bg-blue-100 text-blue-700"><i class="fas fa-globe mr-1"></i>Public</span>'
+          : '<span class="text-xs px-2 py-1 rounded bg-gray-100 text-gray-600"><i class="fas fa-lock mr-1"></i>Private</span>'}
         <span class="text-sm text-gray-500">
           Posted by ${escapeHtml(question.student_name || 'Unknown')} on ${new Date(question.created_at).toLocaleString()}
         </span>
@@ -4810,3 +4827,110 @@ async function loadEmailLog() {
     console.error('Load email log error:', e);
   }
 }
+
+async function loadAdminNotificationCount() {
+  try {
+    const response = await axios.get(`${API_BASE}/qa/notifications/unread-count`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    if (response.data.success) {
+      const count = response.data.data.unreadCount || 0;
+      const badge = document.getElementById('admin-notification-badge');
+      if (badge) {
+        if (count > 0) {
+          badge.textContent = count > 99 ? '99+' : count;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+    }
+  } catch (error) {
+    console.error('Error loading admin notification count:', error);
+  }
+}
+
+async function toggleAdminNotificationDropdown() {
+  const dropdown = document.getElementById('admin-notification-dropdown');
+  if (!dropdown) return;
+  
+  if (dropdown.classList.contains('hidden')) {
+    dropdown.classList.remove('hidden');
+    await loadAdminNotifications();
+  } else {
+    dropdown.classList.add('hidden');
+  }
+}
+
+async function loadAdminNotifications() {
+  try {
+    const response = await axios.get(`${API_BASE}/qa/notifications`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    if (response.data.success) {
+      const notifications = response.data.data.notifications || [];
+      const list = document.getElementById('admin-notification-list');
+      if (!list) return;
+      
+      if (notifications.length === 0) {
+        list.innerHTML = '<div class="p-4 text-center text-gray-500 text-sm">No notifications yet</div>';
+        return;
+      }
+      
+      list.innerHTML = notifications.slice(0, 20).map(n => `
+        <div class="p-3 hover:bg-gray-50 cursor-pointer ${n.is_read ? 'opacity-60' : ''}" 
+             onclick="event.stopPropagation(); handleAdminNotificationClick(${n.id}, ${n.reference_id}, '${n.reference_type || ''}')">
+          <div class="flex items-start gap-2">
+            <i class="fas ${n.type === 'new_question' ? 'fa-question-circle text-teal-500' : n.type === 'question_followup' ? 'fa-comment text-blue-500' : 'fa-bell text-gray-500'} mt-1"></i>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm text-gray-800 ${n.is_read ? '' : 'font-semibold'}">${escapeHtml(n.message)}</p>
+              <p class="text-xs text-gray-500 mt-1">${new Date(n.created_at).toLocaleDateString()} ${new Date(n.created_at).toLocaleTimeString()}</p>
+            </div>
+            ${!n.is_read ? '<span class="w-2 h-2 bg-blue-500 rounded-full mt-2 flex-shrink-0"></span>' : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+  } catch (error) {
+    console.error('Error loading admin notifications:', error);
+  }
+}
+
+async function handleAdminNotificationClick(notificationId, referenceId, referenceType) {
+  try {
+    await axios.post(`${API_BASE}/qa/notifications/${notificationId}/read`, {}, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    loadAdminNotificationCount();
+  } catch (error) {
+    console.error('Error marking admin notification as read:', error);
+  }
+  
+  const dropdown = document.getElementById('admin-notification-dropdown');
+  if (dropdown) dropdown.classList.add('hidden');
+  
+  if (referenceType === 'question' && referenceId) {
+    switchTab('qa');
+    setTimeout(() => showQuestionDetails(referenceId), 500);
+  }
+}
+
+async function markAllAdminNotificationsRead() {
+  try {
+    await axios.post(`${API_BASE}/qa/notifications/read-all`, {}, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    loadAdminNotificationCount();
+    await loadAdminNotifications();
+  } catch (error) {
+    console.error('Error marking all admin notifications as read:', error);
+  }
+}
+
+document.addEventListener('click', function(e) {
+  const bellContainer = document.getElementById('admin-notification-bell');
+  const dropdown = document.getElementById('admin-notification-dropdown');
+  if (bellContainer && dropdown && !bellContainer.contains(e.target)) {
+    dropdown.classList.add('hidden');
+  }
+});

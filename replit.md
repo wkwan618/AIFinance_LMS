@@ -18,7 +18,8 @@ Preferred communication style: Simple, everyday language.
     - **AI Grading**: Integration with OpenAI for automated or assisted grading of assignments using custom rubrics and prompts. Supports structured questions.
     - **File Uploads**: Local storage for lesson materials and assignment submissions.
     - **Downloadable Materials**: Professor-controlled release of course materials and sample answers.
-    - **Q&A System**: Students can ask questions, professors can reply and resolve them.
+    - **Q&A System**: Students can ask questions (public or private), professors can reply and resolve them. Public questions are visible to all cohort members; private questions are only visible to the student and professor. Visibility badges (Public/Private) displayed on question cards.
+    - **In-App Notifications**: Bell icon with unread badge count in both student and professor nav bars. Notifications created when questions are posted (notifies professors), replies are added (notifies students), and follow-ups are posted. Dropdown shows recent notifications with click-to-navigate. Polling every 60 seconds for new notifications.
     - **Announcements**: Professors can post global or cohort-specific announcements.
     - **Email System**: Professors can email students via SendGrid with customizable templates and logging.
 
@@ -30,7 +31,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Database
 - **Type**: PostgreSQL, accessed via the `pg` library.
-- **Schema**: Comprehensive schema covering users, cohorts, enrollments, lessons, assignments, submissions, attendance, feedback, Q&A, and announcements.
+- **Schema**: Comprehensive schema covering users, cohorts, enrollments, lessons, assignments, submissions, attendance, feedback, Q&A (with `is_public` visibility), announcements, and notifications.
 - **Development/Production Sync**: A defined workflow for syncing activity data from production to development and propagating new content from development to production.
 
 ### Key Technical Implementations

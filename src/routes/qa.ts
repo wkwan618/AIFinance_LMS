@@ -9,9 +9,27 @@ const qa = new Hono();
 
 qa.use('/*', requireAuth);
 
+async function createNotification(userId: number, type: string, message: string, referenceId?: number, referenceType?: string) {
+  try {
+    await execute(`
+      INSERT INTO notifications (user_id, type, message, reference_id, reference_type)
+      VALUES ($1, $2, $3, $4, $5)
+    `, [userId, type, message, referenceId || null, referenceType || null]);
+  } catch (err) {
+    console.error('Failed to create notification:', err);
+  }
+}
+
 qa.get('/questions', async (c: AuthContext) => {
   try {
     const user = c.get('user');
+    
+    const enrollment = await queryOne(
+      `SELECT cohort_id FROM enrollments WHERE student_id = $1 AND status = 'active' LIMIT 1`,
+      [user.userId]
+    );
+    
+    const cohortId = enrollment?.cohort_id || null;
     
     const questions = await query(`
       SELECT 
@@ -23,8 +41,9 @@ qa.get('/questions', async (c: AuthContext) => {
       LEFT JOIN users u ON q.student_id = u.id
       LEFT JOIN lessons l ON q.lesson_id = l.id
       WHERE q.student_id = $1
+         OR (q.is_public = true AND q.cohort_id = $2)
       ORDER BY q.created_at DESC
-    `, [user.userId]);
+    `, [user.userId, cohortId]);
     
     for (const question of questions) {
       const replies = await query(`
@@ -50,7 +69,7 @@ qa.get('/questions', async (c: AuthContext) => {
 qa.post('/questions', async (c: AuthContext) => {
   try {
     const user = c.get('user');
-    const { title, content, lesson_id } = await c.req.json();
+    const { title, content, lesson_id, is_public } = await c.req.json();
     
     if (!title || !content) {
       return c.json<ApiResponse>({ success: false, error: 'Title and content are required' }, 400);
@@ -66,13 +85,27 @@ qa.post('/questions', async (c: AuthContext) => {
     }
     
     const result = await execute(`
-      INSERT INTO questions (student_id, cohort_id, lesson_id, title, content, status)
-      VALUES ($1, $2, $3, $4, $5, 'open')
-    `, [user.userId, enrollment.cohort_id, lesson_id || null, title, content]);
+      INSERT INTO questions (student_id, cohort_id, lesson_id, title, content, status, is_public)
+      VALUES ($1, $2, $3, $4, $5, 'open', $6)
+    `, [user.userId, enrollment.cohort_id, lesson_id || null, title, content, is_public ? true : false]);
 
     const studentInfo = await queryOne<{ full_name: string; email: string }>(
       'SELECT full_name, email FROM users WHERE id = $1', [user.userId]
     );
+
+    const professors = await query<{ id: number }>(
+      `SELECT id FROM users WHERE role IN ('professor', 'admin') AND is_active = true`
+    );
+    for (const prof of professors) {
+      await createNotification(
+        prof.id,
+        'new_question',
+        `New question from ${studentInfo?.full_name || 'Student'}: "${title}"`,
+        result.insertedId,
+        'question'
+      );
+    }
+
     const notifyEmail = process.env.PROFESSOR_NOTIFICATION_EMAIL;
     if (notifyEmail) {
       try {
@@ -123,12 +156,13 @@ qa.post('/questions/:id/replies', async (c: AuthContext) => {
       return c.json<ApiResponse>({ success: false, error: 'Content is required' }, 400);
     }
     
-    const question = await queryOne('SELECT * FROM questions WHERE id = $1', [questionId]);
+    const question = await queryOne<{ id: number; student_id: number; title: string; status: string }>(
+      'SELECT * FROM questions WHERE id = $1', [questionId]
+    );
     if (!question) {
       return c.json<ApiResponse>({ success: false, error: 'Question not found' }, 404);
     }
     
-    // Students can only reply to their own questions; professors can reply to any
     if (user.role === 'student' && question.student_id !== user.userId) {
       return c.json<ApiResponse>({ success: false, error: 'You can only reply to your own questions' }, 403);
     }
@@ -139,6 +173,24 @@ qa.post('/questions/:id/replies', async (c: AuthContext) => {
     `, [questionId, user.userId, content]);
     
     await execute(`UPDATE questions SET updated_at = NOW() WHERE id = $1`, [questionId]);
+
+    if (user.role === 'student' && question.student_id === user.userId) {
+      const professors = await query<{ id: number }>(
+        `SELECT id FROM users WHERE role IN ('professor', 'admin') AND is_active = true`
+      );
+      const studentInfo = await queryOne<{ full_name: string }>(
+        'SELECT full_name FROM users WHERE id = $1', [user.userId]
+      );
+      for (const prof of professors) {
+        await createNotification(
+          prof.id,
+          'question_followup',
+          `${studentInfo?.full_name || 'Student'} added a follow-up to: "${question.title}"`,
+          questionId,
+          'question'
+        );
+      }
+    }
     
     return c.json<ApiResponse>({
       success: true,
@@ -260,12 +312,102 @@ qa.get('/unread-count', async (c: AuthContext) => {
   }
 });
 
+qa.get('/notifications', async (c: AuthContext) => {
+  try {
+    const user = c.get('user');
+    
+    const notifications = await query(`
+      SELECT * FROM notifications
+      WHERE user_id = $1
+      ORDER BY created_at DESC
+      LIMIT 50
+    `, [user.userId]);
+    
+    const unreadResult = await queryOne(`
+      SELECT COUNT(*)::int as count
+      FROM notifications
+      WHERE user_id = $1 AND is_read = false
+    `, [user.userId]);
+    
+    return c.json<ApiResponse>({
+      success: true,
+      data: {
+        notifications: notifications || [],
+        unreadCount: unreadResult?.count || 0
+      }
+    });
+  } catch (error) {
+    console.error('Get notifications error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to fetch notifications' }, 500);
+  }
+});
+
+qa.get('/notifications/unread-count', async (c: AuthContext) => {
+  try {
+    const user = c.get('user');
+    
+    const result = await queryOne(`
+      SELECT COUNT(*)::int as count
+      FROM notifications
+      WHERE user_id = $1 AND is_read = false
+    `, [user.userId]);
+    
+    return c.json<ApiResponse>({
+      success: true,
+      data: { unreadCount: result?.count || 0 }
+    });
+  } catch (error) {
+    console.error('Get notification unread count error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to fetch unread count' }, 500);
+  }
+});
+
+qa.post('/notifications/:id/read', async (c: AuthContext) => {
+  try {
+    const user = c.get('user');
+    const notificationId = parseInt(c.req.param('id'));
+    
+    await execute(`
+      UPDATE notifications SET is_read = true
+      WHERE id = $1 AND user_id = $2
+    `, [notificationId, user.userId]);
+    
+    return c.json<ApiResponse>({
+      success: true,
+      message: 'Notification marked as read'
+    });
+  } catch (error) {
+    console.error('Mark notification read error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to mark notification as read' }, 500);
+  }
+});
+
+qa.post('/notifications/read-all', async (c: AuthContext) => {
+  try {
+    const user = c.get('user');
+    
+    await execute(`
+      UPDATE notifications SET is_read = true
+      WHERE user_id = $1 AND is_read = false
+    `, [user.userId]);
+    
+    return c.json<ApiResponse>({
+      success: true,
+      message: 'All notifications marked as read'
+    });
+  } catch (error) {
+    console.error('Mark all notifications read error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to mark notifications as read' }, 500);
+  }
+});
+
 qa.use('/admin/*', requireProfessor);
 
 qa.get('/admin/questions', async (c: AuthContext) => {
   try {
     const cohortId = c.req.query('cohort_id');
     const status = c.req.query('status');
+    const visibility = c.req.query('visibility');
     
     let sql = `
       SELECT 
@@ -293,6 +435,12 @@ qa.get('/admin/questions', async (c: AuthContext) => {
       sql += ` AND q.status = $${paramIndex}`;
       params.push(status);
       paramIndex++;
+    }
+    
+    if (visibility === 'public') {
+      sql += ` AND q.is_public = true`;
+    } else if (visibility === 'private') {
+      sql += ` AND q.is_public = false`;
     }
     
     sql += ' ORDER BY q.created_at DESC';
@@ -330,7 +478,9 @@ qa.post('/admin/questions/:id/replies', async (c: AuthContext) => {
       return c.json<ApiResponse>({ success: false, error: 'Content is required' }, 400);
     }
     
-    const question = await queryOne('SELECT * FROM questions WHERE id = $1', [questionId]);
+    const question = await queryOne<{ id: number; student_id: number; title: string; status: string }>(
+      'SELECT * FROM questions WHERE id = $1', [questionId]
+    );
     if (!question) {
       return c.json<ApiResponse>({ success: false, error: 'Question not found' }, 404);
     }
@@ -341,6 +491,17 @@ qa.post('/admin/questions/:id/replies', async (c: AuthContext) => {
     `, [questionId, user.userId, content]);
     
     await execute(`UPDATE questions SET updated_at = NOW() WHERE id = $1`, [questionId]);
+
+    const profInfo = await queryOne<{ full_name: string }>(
+      'SELECT full_name FROM users WHERE id = $1', [user.userId]
+    );
+    await createNotification(
+      question.student_id,
+      'professor_reply',
+      `${profInfo?.full_name || 'Professor'} replied to your question: "${question.title}"`,
+      questionId,
+      'question'
+    );
     
     return c.json<ApiResponse>({
       success: true,
@@ -357,7 +518,7 @@ qa.put('/admin/questions/:id/resolve', async (c: AuthContext) => {
   try {
     const questionId = parseInt(c.req.param('id'));
     
-    const question = await queryOne('SELECT * FROM questions WHERE id = $1', [questionId]);
+    const question = await queryOne<{ id: number }>('SELECT id FROM questions WHERE id = $1', [questionId]);
     if (!question) {
       return c.json<ApiResponse>({ success: false, error: 'Question not found' }, 404);
     }

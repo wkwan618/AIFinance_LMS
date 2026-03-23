@@ -95,6 +95,19 @@ app.get('/admin', (c) => {
                         <h1 class="text-xl font-bold">Professor Admin Panel</h1>
                     </div>
                     <div class="flex items-center space-x-6">
+                        <div id="admin-notification-bell" class="relative cursor-pointer" onclick="toggleAdminNotificationDropdown()">
+                            <i class="fas fa-bell text-white text-xl hover:text-indigo-200 transition"></i>
+                            <span id="admin-notification-badge" class="hidden absolute -top-2 -right-2 bg-red-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold"></span>
+                            <div id="admin-notification-dropdown" class="hidden absolute right-0 top-10 w-80 bg-white rounded-lg shadow-xl border border-gray-200 z-50 max-h-96 overflow-y-auto">
+                                <div class="p-3 border-b flex justify-between items-center">
+                                    <h3 class="font-semibold text-gray-800">Notifications</h3>
+                                    <button onclick="event.stopPropagation(); markAllAdminNotificationsRead()" class="text-xs text-indigo-600 hover:text-indigo-800">Mark all read</button>
+                                </div>
+                                <div id="admin-notification-list" class="divide-y">
+                                    <div class="p-4 text-center text-gray-500 text-sm">Loading...</div>
+                                </div>
+                            </div>
+                        </div>
                         <a href="/" class="hover:text-indigo-200" onclick="localStorage.setItem('viewAsStudent','1')"><i class="fas fa-user-graduate mr-1"></i>View as Student</a>
                         <a href="/" class="hover:text-indigo-200"><i class="fas fa-home mr-1"></i>Dashboard</a>
                         <button id="admin-logout-btn" class="hover:text-red-200">
@@ -330,6 +343,19 @@ app.get('/', (c) => {
                                 <h1 class="text-xl font-bold text-gray-800">Finance Course LMS</h1>
                             </div>
                             <div class="flex items-center space-x-6">
+                                <div id="notification-bell-container" class="relative cursor-pointer" onclick="toggleNotificationDropdown()">
+                                    <i class="fas fa-bell text-gray-600 text-xl hover:text-indigo-600 transition"></i>
+                                    <span id="notification-badge" class="hidden absolute -top-2 -right-2 bg-red-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold"></span>
+                                    <div id="notification-dropdown" class="hidden absolute right-0 top-10 w-80 bg-white rounded-lg shadow-xl border border-gray-200 z-50 max-h-96 overflow-y-auto">
+                                        <div class="p-3 border-b flex justify-between items-center">
+                                            <h3 class="font-semibold text-gray-800">Notifications</h3>
+                                            <button onclick="event.stopPropagation(); markAllNotificationsRead()" class="text-xs text-indigo-600 hover:text-indigo-800">Mark all read</button>
+                                        </div>
+                                        <div id="notification-list" class="divide-y">
+                                            <div class="p-4 text-center text-gray-500 text-sm">Loading...</div>
+                                        </div>
+                                    </div>
+                                </div>
                                 <span id="user-name" class="text-gray-700"></span>
                                 <button id="logout-btn" class="text-red-600 hover:text-red-800">
                                     <i class="fas fa-sign-out-alt mr-1"></i>Logout
