@@ -14,7 +14,7 @@ Preferred communication style: Simple, everyday language.
 - **Core Features**:
     - **Bulk Student Import**: Supports Excel/CSV upload for student data.
     - **Student Profiles**: Enhanced with financial industry-specific fields (company, department, job title, work experience).
-    - **Attendance System**: QR code generation and self-service check-in, with manual recording options.
+    - **Attendance System**: Date-based attendance tracking with calendar view, QR code generation for student self-check-in (scoped by date and cohort), and manual recording for any date (including past dates).
     - **AI Grading**: Integration with OpenAI for automated or assisted grading of assignments using custom rubrics and prompts. Supports structured questions.
     - **File Uploads**: Local storage for lesson materials and assignment submissions.
     - **Downloadable Materials**: Professor-controlled release of course materials and sample answers.

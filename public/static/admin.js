@@ -1443,16 +1443,18 @@ async function deleteFile(fileId, lessonId) {
 
 // ==================== ATTENDANCE MANAGEMENT ====================
 
+let currentAttendanceCohortId = null;
+let currentCalendarMonth = null;
+let currentCalendarYear = null;
+
 async function loadAttendance() {
   try {
-    // First load cohorts to select from
     const cohortsRes = await axios.get(`${API_BASE}/admin/cohorts`, {
       headers: { Authorization: `Bearer ${authToken}` }
     });
     
     if (!cohortsRes.data.success) throw new Error('Failed to load cohorts');
     
-    // FIX: cohorts are nested under data.cohorts, not data directly
     const cohorts = cohortsRes.data.data.cohorts || [];
     const activeCohort = cohorts.find(c => c.is_active) || cohorts[0];
     
@@ -1464,112 +1466,111 @@ async function loadAttendance() {
       `;
       return;
     }
-    
-    // Load attendance summary
-    const summaryRes = await axios.get(`${API_BASE}/attendance/summary/${activeCohort.id}`, {
-      headers: { Authorization: `Bearer ${authToken}` }
-    });
+
+    if (!currentAttendanceCohortId) currentAttendanceCohortId = activeCohort.id;
+    const selectedCohort = cohorts.find(c => c.id === currentAttendanceCohortId) || activeCohort;
+    currentAttendanceCohortId = selectedCohort.id;
+    const now = new Date();
+    if (!currentCalendarMonth) currentCalendarMonth = now.getMonth();
+    if (!currentCalendarYear) currentCalendarYear = now.getFullYear();
+
+    const [summaryRes, datesRes, sessionsRes] = await Promise.all([
+      axios.get(`${API_BASE}/attendance/summary/${selectedCohort.id}`, { headers: { Authorization: `Bearer ${authToken}` } }),
+      axios.get(`${API_BASE}/attendance/dates/${selectedCohort.id}`, { headers: { Authorization: `Bearer ${authToken}` } }),
+      axios.get(`${API_BASE}/attendance/sessions`, { headers: { Authorization: `Bearer ${authToken}` } })
+    ]);
     
     const students = summaryRes.data.success ? summaryRes.data.data : [];
-    
-    // Load lessons for dropdown
-    const lessonsRes = await axios.get(`${API_BASE}/admin/lessons`, {
-      headers: { Authorization: `Bearer ${authToken}` }
-    });
-    const lessons = lessonsRes.data.success ? (lessonsRes.data.data.lessons || lessonsRes.data.data) : [];
-    
-    // Load active sessions
-    const sessionsRes = await axios.get(`${API_BASE}/attendance/sessions`, {
-      headers: { Authorization: `Bearer ${authToken}` }
-    });
+    const totalDates = summaryRes.data.totalDates || 0;
+    const attendanceDates = datesRes.data.success ? datesRes.data.data : [];
     const activeSessions = sessionsRes.data.success ? sessionsRes.data.data : [];
+
+    const dateMap = {};
+    attendanceDates.forEach(d => {
+      const dateStr = typeof d.attendance_date === 'string' ? d.attendance_date.split('T')[0] : new Date(d.attendance_date).toISOString().split('T')[0];
+      dateMap[dateStr] = d;
+    });
+
+    const calendarHtml = buildCalendar(currentCalendarYear, currentCalendarMonth, dateMap);
     
     document.getElementById('attendance-panel').innerHTML = `
       <div class="space-y-6">
-        <!-- Cohort Selector -->
         <div class="bg-white rounded-lg shadow p-6">
-          <label class="block text-sm font-medium text-gray-700 mb-2">Select Cohort</label>
-          <select id="attendance-cohort-select" class="w-full px-3 py-2 border rounded-lg">
-            ${cohorts.map(c => `
-              <option value="${c.id}" ${c.id === activeCohort.id ? 'selected' : ''}>
-                ${c.name} (${c.year}) ${c.is_active ? '- Active' : ''}
-              </option>
-            `).join('')}
-          </select>
-        </div>
-        
-        <!-- Active Sessions -->
-        <div class="bg-white rounded-lg shadow p-6">
-          <div class="flex justify-between items-center mb-4">
-            <h2 class="text-xl font-bold flex items-center">
-              <i class="fas fa-qrcode mr-2 text-indigo-600"></i>
-              Active Check-In Sessions
-            </h2>
-            <button onclick="createAttendanceSession()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg">
-              <i class="fas fa-plus mr-2"></i>New Session
-            </button>
-          </div>
-          
-          ${activeSessions.length === 0 ? `
-            <p class="text-gray-600">No active sessions. Create a session to allow students to check in.</p>
-          ` : `
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              ${activeSessions.map(s => {
-                const expiresAt = new Date(s.expires_at);
-                const now = new Date();
-                const minutesLeft = Math.round((expiresAt - now) / 60000);
-                return `
-                  <div class="border rounded-lg p-4 ${minutesLeft < 5 ? 'border-red-500' : 'border-green-500'}">
-                    <div class="flex justify-between items-start mb-2">
-                      <div>
-                        <h3 class="font-semibold">Lesson ${s.lesson_number}: ${s.lesson_title}</h3>
-                        <p class="text-sm text-gray-600">Created by ${s.created_by_name}</p>
-                      </div>
-                      <span class="text-2xl font-bold text-indigo-600">${s.session_code}</span>
-                    </div>
-                    <p class="text-sm ${minutesLeft < 5 ? 'text-red-600' : 'text-green-600'}">
-                      <i class="fas fa-clock mr-1"></i>
-                      ${minutesLeft > 0 ? `Expires in ${minutesLeft} minutes` : 'Expired'}
-                    </p>
-                    <div class="mt-2 flex justify-between">
-                      <a href="/checkin?code=${s.session_code}" target="_blank" class="text-sm text-blue-600 hover:underline">
-                        <i class="fas fa-external-link-alt mr-1"></i>Check-in Page
-                      </a>
-                      <button onclick="showQRCode('${s.session_code}')" class="text-sm text-indigo-600 hover:underline">
-                        <i class="fas fa-qrcode mr-1"></i>Show QR
-                      </button>
-                    </div>
-                  </div>
-                `;
-              }).join('')}
+          <div class="flex justify-between items-center">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Select Cohort</label>
+              <select id="attendance-cohort-select" class="w-full px-3 py-2 border rounded-lg">
+                ${cohorts.map(c => `
+                  <option value="${c.id}" ${c.id === selectedCohort.id ? 'selected' : ''}>
+                    ${c.name} (${c.year}) ${c.is_active ? '- Active' : ''}
+                  </option>
+                `).join('')}
+              </select>
             </div>
-          `}
-        </div>
-        
-        <!-- Quick Actions -->
-        <div class="bg-white rounded-lg shadow p-6">
-          <h2 class="text-xl font-bold mb-4 flex items-center">
-            <i class="fas fa-bolt mr-2 text-indigo-600"></i>
-            Quick Actions
-          </h2>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <button onclick="takeAttendanceManual()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-3 rounded-lg">
-              <i class="fas fa-clipboard-check mr-2"></i>Take Attendance Manually
-            </button>
-            <button onclick="viewAttendanceByLesson()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-3 rounded-lg">
-              <i class="fas fa-book mr-2"></i>View by Lesson
-            </button>
-            <button onclick="exportAttendance(${activeCohort.id})" class="bg-green-600 hover:bg-green-700 text-white px-4 py-3 rounded-lg">
-              <i class="fas fa-download mr-2"></i>Export to CSV
-            </button>
+            <div class="flex gap-3">
+              <button onclick="createAttendanceSession()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg h-fit">
+                <i class="fas fa-qrcode mr-2"></i>Generate QR Code
+              </button>
+              <button onclick="exportAttendance(${selectedCohort.id})" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg h-fit">
+                <i class="fas fa-download mr-2"></i>Export CSV
+              </button>
+            </div>
           </div>
         </div>
-        
-        <!-- Attendance Summary -->
+
+        ${activeSessions.length > 0 ? `
         <div class="bg-white rounded-lg shadow p-6">
-          <h2 class="text-xl font-bold mb-4 flex items-center">
+          <h2 class="text-lg font-bold mb-3 flex items-center">
+            <i class="fas fa-qrcode mr-2 text-indigo-600"></i>
+            Active QR Sessions
+          </h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${activeSessions.map(s => {
+              const expiresAt = new Date(s.expires_at);
+              const now2 = new Date();
+              const minutesLeft = Math.round((expiresAt - now2) / 60000);
+              const sessionDateStr = s.session_date ? (typeof s.session_date === 'string' ? s.session_date.split('T')[0] : new Date(s.session_date).toISOString().split('T')[0]) : 'Today';
+              return `
+                <div class="border rounded-lg p-4 ${minutesLeft < 5 ? 'border-red-500 bg-red-50' : 'border-green-500 bg-green-50'}">
+                  <div class="flex justify-between items-start mb-2">
+                    <div>
+                      <h3 class="font-semibold">Attendance for ${sessionDateStr}</h3>
+                      <p class="text-sm text-gray-600">Created by ${s.created_by_name}</p>
+                    </div>
+                    <span class="text-2xl font-bold text-indigo-600">${s.session_code}</span>
+                  </div>
+                  <p class="text-sm ${minutesLeft < 5 ? 'text-red-600' : 'text-green-600'}">
+                    <i class="fas fa-clock mr-1"></i>
+                    ${minutesLeft > 0 ? `Expires in ${minutesLeft} minutes` : 'Expired'}
+                  </p>
+                  <div class="mt-2 flex justify-between">
+                    <a href="/checkin?code=${s.session_code}" target="_blank" class="text-sm text-blue-600 hover:underline">
+                      <i class="fas fa-external-link-alt mr-1"></i>Check-in Link
+                    </a>
+                    <button onclick="showQRCode('${s.session_code}')" class="text-sm text-indigo-600 hover:underline">
+                      <i class="fas fa-qrcode mr-1"></i>Show QR
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+        ` : ''}
+
+        <div class="bg-white rounded-lg shadow p-6">
+          <h2 class="text-lg font-bold mb-4 flex items-center">
+            <i class="fas fa-calendar-alt mr-2 text-indigo-600"></i>
+            Attendance Calendar - ${selectedCohort.name}
+          </h2>
+          <p class="text-sm text-gray-500 mb-4">Click on any date to take or view attendance for that day. Green dates have attendance records.</p>
+          ${calendarHtml}
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6">
+          <h2 class="text-lg font-bold mb-4 flex items-center">
             <i class="fas fa-chart-bar mr-2 text-indigo-600"></i>
-            Attendance Summary - ${activeCohort.name}
+            Student Summary (${totalDates} class${totalDates !== 1 ? 'es' : ''} recorded)
           </h2>
           
           ${students.length === 0 ? `
@@ -1579,14 +1580,12 @@ async function loadAttendance() {
               <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
                   <tr>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Student ID</th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                    <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Present</th>
-                    <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Absent</th>
-                    <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Late</th>
-                    <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Excused</th>
-                    <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Rate</th>
-                    <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Actions</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Present</th>
+                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Absent</th>
+                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Late</th>
+                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Rate</th>
+                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Details</th>
                   </tr>
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">
@@ -1598,20 +1597,18 @@ async function loadAttendance() {
                     
                     return `
                       <tr class="hover:bg-gray-50">
-                        <td class="px-6 py-4 whitespace-nowrap text-sm">${s.student_id || 'N/A'}</td>
-                        <td class="px-6 py-4 whitespace-nowrap">
+                        <td class="px-4 py-3 whitespace-nowrap">
                           <div class="text-sm font-medium text-gray-900">${s.full_name}</div>
-                          <div class="text-sm text-gray-500">${s.email}</div>
+                          <div class="text-xs text-gray-500">${s.student_id || ''} ${s.email}</div>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-green-600">${s.present_count || 0}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-red-600">${s.absent_count || 0}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-yellow-600">${s.late_count || 0}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-blue-600">${s.excused_count || 0}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-center">
-                          <span class="text-sm font-bold ${rateColor}">${rate.toFixed(1)}%</span>
+                        <td class="px-4 py-3 text-center text-sm text-green-600 font-medium">${s.present_count || 0}</td>
+                        <td class="px-4 py-3 text-center text-sm text-red-600 font-medium">${s.absent_count || 0}</td>
+                        <td class="px-4 py-3 text-center text-sm text-yellow-600 font-medium">${s.late_count || 0}</td>
+                        <td class="px-4 py-3 text-center">
+                          <span class="text-sm font-bold ${rateColor}">${rate > 0 ? rate.toFixed(0) + '%' : '-'}</span>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-center text-sm">
-                          <button onclick="viewStudentAttendance(${s.student_id})" class="text-indigo-600 hover:text-indigo-900">
+                        <td class="px-4 py-3 text-center">
+                          <button onclick="viewStudentAttendance(${s.user_id})" class="text-indigo-600 hover:text-indigo-900">
                             <i class="fas fa-eye"></i>
                           </button>
                         </td>
@@ -1626,8 +1623,8 @@ async function loadAttendance() {
       </div>
     `;
     
-    // Add cohort change listener
     document.getElementById('attendance-cohort-select').addEventListener('change', (e) => {
+      currentAttendanceCohortId = parseInt(e.target.value);
       loadAttendance();
     });
     
@@ -1637,45 +1634,161 @@ async function loadAttendance() {
   }
 }
 
-async function createAttendanceSession() {
+function buildCalendar(year, month, dateMap) {
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const today = new Date().toISOString().split('T')[0];
+
+  let html = `
+    <div class="flex justify-between items-center mb-4">
+      <button onclick="changeCalendarMonth(-1)" class="px-3 py-1 border rounded hover:bg-gray-100">
+        <i class="fas fa-chevron-left"></i>
+      </button>
+      <h3 class="text-lg font-semibold">${monthNames[month]} ${year}</h3>
+      <button onclick="changeCalendarMonth(1)" class="px-3 py-1 border rounded hover:bg-gray-100">
+        <i class="fas fa-chevron-right"></i>
+      </button>
+    </div>
+    <div class="grid grid-cols-7 gap-1">
+  `;
+
+  dayNames.forEach(d => {
+    html += `<div class="text-center text-xs font-medium text-gray-500 py-2">${d}</div>`;
+  });
+
+  for (let i = 0; i < firstDay; i++) {
+    html += `<div class="p-2"></div>`;
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const hasRecord = dateMap[dateStr];
+    const isToday = dateStr === today;
+    
+    let bgClass = 'bg-white hover:bg-gray-50';
+    let textExtra = '';
+    if (hasRecord) {
+      bgClass = 'bg-green-100 hover:bg-green-200 border-green-400';
+      textExtra = `<div class="text-xs text-green-700 mt-1">${hasRecord.present_count}P${hasRecord.late_count > 0 ? ' ' + hasRecord.late_count + 'L' : ''}${hasRecord.absent_count > 0 ? ' ' + hasRecord.absent_count + 'A' : ''}</div>`;
+    }
+    if (isToday) {
+      bgClass += ' ring-2 ring-indigo-500';
+    }
+    
+    html += `
+      <div onclick="openDateAttendance('${dateStr}')" 
+           class="p-2 border rounded-lg cursor-pointer text-center min-h-[60px] ${bgClass} transition-colors">
+        <div class="text-sm font-medium ${isToday ? 'text-indigo-600' : 'text-gray-700'}">${day}</div>
+        ${textExtra}
+      </div>
+    `;
+  }
+
+  html += `</div>`;
+  return html;
+}
+
+window.changeCalendarMonth = function(delta) {
+  currentCalendarMonth += delta;
+  if (currentCalendarMonth > 11) { currentCalendarMonth = 0; currentCalendarYear++; }
+  if (currentCalendarMonth < 0) { currentCalendarMonth = 11; currentCalendarYear--; }
+  loadAttendance();
+};
+
+window.openDateAttendance = async function(dateStr) {
   try {
-    // Load lessons
-    const lessonsRes = await axios.get(`${API_BASE}/admin/lessons`, {
-      headers: { Authorization: `Bearer ${authToken}` }
-    });
-    
-    if (!lessonsRes.data.success) throw new Error('Failed to load lessons');
-    
-    const lessons = lessonsRes.data.data.lessons || lessonsRes.data.data;
-    
+    const cohortId = currentAttendanceCohortId;
+    const [recordsRes, studentsRes] = await Promise.all([
+      axios.get(`${API_BASE}/attendance/date/${cohortId}/${dateStr}`, { headers: { Authorization: `Bearer ${authToken}` } }),
+      axios.get(`${API_BASE}/admin/students`, { headers: { Authorization: `Bearer ${authToken}` } })
+    ]);
+
+    const records = recordsRes.data.success ? recordsRes.data.data : [];
+    const studentsData = studentsRes.data.success ? studentsRes.data.data : {};
+    const allStudents = studentsData.students || studentsData || [];
+    const cohortStudents = allStudents.filter(s => s.cohort_id === cohortId);
+
+    const recordMap = {};
+    records.forEach(r => { recordMap[r.student_id] = r; });
+
+    const displayDate = new Date(dateStr + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
     const modal = document.createElement('div');
     modal.className = 'modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
     modal.innerHTML = `
-      <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-        <h2 class="text-2xl font-bold mb-4">Create Check-In Session</h2>
-        
-        <div class="space-y-4">
+      <div class="bg-white rounded-lg p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex justify-between items-center mb-4">
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">Select Lesson *</label>
-            <select id="session-lesson" class="w-full px-3 py-2 border rounded-lg" required>
-              <option value="">-- Select Lesson --</option>
-              ${lessons.map(l => `<option value="${l.id}">Lesson ${l.lesson_number}: ${l.title}</option>`).join('')}
-            </select>
+            <h2 class="text-2xl font-bold">Attendance</h2>
+            <p class="text-gray-600">${displayDate}</p>
           </div>
-          
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">Session Duration (minutes) *</label>
-            <input type="number" id="session-duration" class="w-full px-3 py-2 border rounded-lg" value="30" min="5" max="180" required>
-            <p class="text-xs text-gray-500 mt-1">Students can check in within this time period</p>
+          <div class="flex gap-2">
+            <button onclick="createQRForDate('${dateStr}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-lg text-sm">
+              <i class="fas fa-qrcode mr-1"></i>Generate QR
+            </button>
           </div>
         </div>
         
-        <div class="mt-6 flex justify-end space-x-3">
-          <button onclick="this.closest('.modal').remove()" class="px-4 py-2 border rounded-lg hover:bg-gray-100">
-            Cancel
-          </button>
-          <button onclick="submitAttendanceSession()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg">
-            <i class="fas fa-plus mr-2"></i>Create Session
+        <div class="mb-4 flex justify-between items-center">
+          <div class="flex gap-2">
+            <span class="text-sm text-gray-600">${cohortStudents.length} students</span>
+            <span class="text-sm text-green-600">${records.filter(r => r.status === 'present').length} present</span>
+            <span class="text-sm text-red-600">${records.filter(r => r.status === 'absent').length} absent</span>
+          </div>
+          <div class="space-x-2">
+            <button onclick="markAllDate('present')" class="text-xs bg-green-600 text-white px-3 py-1 rounded">All Present</button>
+            <button onclick="markAllDate('absent')" class="text-xs bg-red-600 text-white px-3 py-1 rounded">All Absent</button>
+          </div>
+        </div>
+        
+        <div class="border rounded-lg max-h-96 overflow-y-auto">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50 sticky top-0">
+              <tr>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500">Student</th>
+                <th class="px-4 py-3 text-center text-xs font-medium text-gray-500">Status</th>
+                <th class="px-4 py-3 text-center text-xs font-medium text-gray-500">Check-In</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500">Notes</th>
+              </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200" id="date-attendance-list">
+              ${cohortStudents.map(s => {
+                const rec = recordMap[s.id];
+                const status = rec ? rec.status : '';
+                const notes = rec ? (rec.notes || '') : '';
+                const checkIn = rec && rec.check_in_time ? new Date(rec.check_in_time).toLocaleTimeString() : '';
+                return `
+                  <tr data-student-id="${s.id}">
+                    <td class="px-4 py-3">
+                      <div class="text-sm font-medium text-gray-900">${s.full_name}</div>
+                      <div class="text-xs text-gray-500">${s.student_id || ''}</div>
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                      <select class="attendance-status px-2 py-1 border rounded text-sm">
+                        <option value="" ${!status ? 'selected' : ''}>--</option>
+                        <option value="present" ${status === 'present' ? 'selected' : ''}>Present</option>
+                        <option value="absent" ${status === 'absent' ? 'selected' : ''}>Absent</option>
+                        <option value="late" ${status === 'late' ? 'selected' : ''}>Late</option>
+                        <option value="excused" ${status === 'excused' ? 'selected' : ''}>Excused</option>
+                      </select>
+                    </td>
+                    <td class="px-4 py-3 text-center text-xs text-gray-500">${checkIn || '-'}</td>
+                    <td class="px-4 py-3">
+                      <input type="text" class="attendance-notes w-full px-2 py-1 border rounded text-sm" value="${notes}" placeholder="Notes">
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+        
+        <div class="flex justify-end space-x-3 mt-4">
+          <button onclick="this.closest('.modal').remove()" class="px-4 py-2 border rounded-lg hover:bg-gray-100">Cancel</button>
+          <button onclick="saveDateAttendance('${dateStr}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg">
+            <i class="fas fa-save mr-2"></i>Save Attendance
           </button>
         </div>
       </div>
@@ -1684,28 +1797,127 @@ async function createAttendanceSession() {
     document.body.appendChild(modal);
   } catch (error) {
     console.error('Error:', error);
-    showError('Failed to create session form');
+    alert('Failed to load attendance for this date');
   }
-}
+};
 
-async function submitAttendanceSession() {
+window.markAllDate = function(status) {
+  document.querySelectorAll('#date-attendance-list .attendance-status').forEach(select => {
+    select.value = status;
+  });
+};
+
+window.saveDateAttendance = async function(dateStr) {
   try {
-    const lessonId = parseInt(document.getElementById('session-lesson').value);
-    const duration = parseInt(document.getElementById('session-duration').value);
+    const cohortId = currentAttendanceCohortId;
+    const rows = document.querySelectorAll('#date-attendance-list tr');
+    const attendanceRecords = [];
     
-    if (!lessonId || !duration) {
-      alert('Please fill all required fields');
+    rows.forEach(row => {
+      const studentId = parseInt(row.dataset.studentId);
+      const status = row.querySelector('.attendance-status').value;
+      const notes = row.querySelector('.attendance-notes').value;
+      if (status) {
+        attendanceRecords.push({ studentId, status, notes });
+      }
+    });
+
+    if (attendanceRecords.length === 0) {
+      alert('Please set status for at least one student');
       return;
     }
     
-    const response = await axios.post(`${API_BASE}/attendance/session`, 
-      { lessonId, duration },
+    const response = await axios.post(`${API_BASE}/attendance/record-bulk`,
+      { cohortId, attendanceDate: dateStr, attendanceRecords },
       { headers: { Authorization: `Bearer ${authToken}` } }
     );
     
     if (response.data.success) {
-      alert(`Session created successfully!\n\nSession Code: ${response.data.data.sessionCode}\n\nStudents can use this code to check in at:\n${window.location.origin}/checkin?code=${response.data.data.sessionCode}`);
+      alert(`Attendance saved for ${dateStr}! (${attendanceRecords.length} records)`);
       document.querySelector('.modal').remove();
+      loadAttendance();
+    } else {
+      alert('Error: ' + (response.data.error || 'Failed to save attendance'));
+    }
+  } catch (error) {
+    console.error('Error:', error);
+    alert('Failed to save attendance');
+  }
+};
+
+window.createQRForDate = async function(dateStr) {
+  try {
+    const response = await axios.post(`${API_BASE}/attendance/session`, 
+      { sessionDate: dateStr, duration: 30, cohortId: currentAttendanceCohortId },
+      { headers: { Authorization: `Bearer ${authToken}` } }
+    );
+    
+    if (response.data.success) {
+      document.querySelector('.modal')?.remove();
+      showQRCode(response.data.data.sessionCode);
+    } else {
+      alert('Error: ' + (response.data.error || 'Failed to create session'));
+    }
+  } catch (error) {
+    console.error('Error:', error);
+    alert('Failed to create QR session');
+  }
+};
+
+async function createAttendanceSession() {
+  const today = new Date().toISOString().split('T')[0];
+  
+  const modal = document.createElement('div');
+  modal.className = 'modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+  modal.innerHTML = `
+    <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+      <h2 class="text-2xl font-bold mb-4">
+        <i class="fas fa-qrcode mr-2 text-indigo-600"></i>Generate QR Check-In
+      </h2>
+      
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Date *</label>
+          <input type="date" id="session-date" class="w-full px-3 py-2 border rounded-lg" value="${today}">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Session Duration (minutes)</label>
+          <input type="number" id="session-duration" class="w-full px-3 py-2 border rounded-lg" value="30" min="5" max="180">
+          <p class="text-xs text-gray-500 mt-1">Students can scan the QR code within this time window</p>
+        </div>
+      </div>
+      
+      <div class="mt-6 flex justify-end space-x-3">
+        <button onclick="this.closest('.modal').remove()" class="px-4 py-2 border rounded-lg hover:bg-gray-100">Cancel</button>
+        <button onclick="submitAttendanceSession()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg">
+          <i class="fas fa-qrcode mr-2"></i>Generate QR Code
+        </button>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+}
+
+async function submitAttendanceSession() {
+  try {
+    const sessionDate = document.getElementById('session-date').value;
+    const duration = parseInt(document.getElementById('session-duration').value);
+    
+    if (!sessionDate) {
+      alert('Please select a date');
+      return;
+    }
+    
+    const response = await axios.post(`${API_BASE}/attendance/session`, 
+      { sessionDate, duration, cohortId: currentAttendanceCohortId },
+      { headers: { Authorization: `Bearer ${authToken}` } }
+    );
+    
+    if (response.data.success) {
+      document.querySelector('.modal').remove();
+      showQRCode(response.data.data.sessionCode);
       loadAttendance();
     } else {
       alert('Error: ' + (response.data.error || 'Failed to create session'));
@@ -1716,286 +1928,6 @@ async function submitAttendanceSession() {
   }
 }
 
-async function takeAttendanceManual() {
-  try {
-    // Load cohorts and lessons
-    const [cohortsRes, lessonsRes] = await Promise.all([
-      axios.get(`${API_BASE}/admin/cohorts`, { headers: { Authorization: `Bearer ${authToken}` } }),
-      axios.get(`${API_BASE}/admin/lessons`, { headers: { Authorization: `Bearer ${authToken}` } })
-    ]);
-    
-    const cohorts = cohortsRes.data.success ? cohortsRes.data.data : [];
-    const lessons = lessonsRes.data.success ? (lessonsRes.data.data.lessons || lessonsRes.data.data) : [];
-    const activeCohort = cohorts.find(c => c.is_active) || cohorts[0];
-    
-    if (!activeCohort) {
-      alert('Please create a cohort first');
-      return;
-    }
-    
-    // Load students in cohort
-    const studentsRes = await axios.get(`${API_BASE}/admin/students`, {
-      headers: { Authorization: `Bearer ${authToken}` }
-    });
-    const allStudents = studentsRes.data.success ? studentsRes.data.data : [];
-    const students = allStudents.filter(s => s.cohort_id === activeCohort.id);
-    
-    const modal = document.createElement('div');
-    modal.className = 'modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
-    modal.innerHTML = `
-      <div class="bg-white rounded-lg p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-        <h2 class="text-2xl font-bold mb-4">Take Attendance Manually</h2>
-        
-        <div class="mb-4 grid grid-cols-2 gap-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">Cohort</label>
-            <select id="manual-cohort" class="w-full px-3 py-2 border rounded-lg">
-              ${cohorts.map(c => `<option value="${c.id}" ${c.id === activeCohort.id ? 'selected' : ''}>${c.name}</option>`).join('')}
-            </select>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">Lesson *</label>
-            <select id="manual-lesson" class="w-full px-3 py-2 border rounded-lg" required>
-              <option value="">-- Select Lesson --</option>
-              ${lessons.map(l => `<option value="${l.id}">Lesson ${l.lesson_number}: ${l.title}</option>`).join('')}
-            </select>
-          </div>
-        </div>
-        
-        <div class="mb-4">
-          <div class="flex justify-between items-center mb-2">
-            <label class="block text-sm font-medium text-gray-700">Mark All:</label>
-            <div class="space-x-2">
-              <button onclick="markAll('present')" class="text-sm bg-green-600 text-white px-3 py-1 rounded">Present</button>
-              <button onclick="markAll('absent')" class="text-sm bg-red-600 text-white px-3 py-1 rounded">Absent</button>
-              <button onclick="markAll('late')" class="text-sm bg-yellow-600 text-white px-3 py-1 rounded">Late</button>
-            </div>
-          </div>
-          
-          <div class="border rounded-lg max-h-96 overflow-y-auto">
-            <table class="min-w-full divide-y divide-gray-200">
-              <thead class="bg-gray-50 sticky top-0">
-                <tr>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500">Student</th>
-                  <th class="px-4 py-3 text-center text-xs font-medium text-gray-500">Status</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500">Notes</th>
-                </tr>
-              </thead>
-              <tbody class="bg-white divide-y divide-gray-200" id="attendance-list">
-                ${students.map(s => `
-                  <tr data-student-id="${s.id}">
-                    <td class="px-4 py-3">
-                      <div class="text-sm font-medium text-gray-900">${s.full_name}</div>
-                      <div class="text-xs text-gray-500">${s.student_id || 'N/A'}</div>
-                    </td>
-                    <td class="px-4 py-3 text-center">
-                      <select class="attendance-status px-2 py-1 border rounded text-sm">
-                        <option value="present">Present</option>
-                        <option value="absent">Absent</option>
-                        <option value="late">Late</option>
-                        <option value="excused">Excused</option>
-                      </select>
-                    </td>
-                    <td class="px-4 py-3">
-                      <input type="text" class="attendance-notes w-full px-2 py-1 border rounded text-sm" placeholder="Optional notes">
-                    </td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-        
-        <div class="flex justify-end space-x-3">
-          <button onclick="this.closest('.modal').remove()" class="px-4 py-2 border rounded-lg hover:bg-gray-100">
-            Cancel
-          </button>
-          <button onclick="submitManualAttendance()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg">
-            <i class="fas fa-save mr-2"></i>Save Attendance
-          </button>
-        </div>
-      </div>
-    `;
-    
-    document.body.appendChild(modal);
-  } catch (error) {
-    console.error('Error:', error);
-    alert('Failed to load attendance form');
-  }
-}
-
-window.markAll = function(status) {
-  document.querySelectorAll('.attendance-status').forEach(select => {
-    select.value = status;
-  });
-};
-
-async function submitManualAttendance() {
-  try {
-    const cohortId = parseInt(document.getElementById('manual-cohort').value);
-    const lessonId = parseInt(document.getElementById('manual-lesson').value);
-    
-    if (!lessonId) {
-      alert('Please select a lesson');
-      return;
-    }
-    
-    const rows = document.querySelectorAll('#attendance-list tr');
-    const attendanceRecords = [];
-    
-    rows.forEach(row => {
-      const studentId = parseInt(row.dataset.studentId);
-      const status = row.querySelector('.attendance-status').value;
-      const notes = row.querySelector('.attendance-notes').value;
-      
-      attendanceRecords.push({ studentId, status, notes });
-    });
-    
-    const response = await axios.post(`${API_BASE}/attendance/record-bulk`,
-      { lessonId, cohortId, attendanceRecords },
-      { headers: { Authorization: `Bearer ${authToken}` } }
-    );
-    
-    if (response.data.success) {
-      alert('Attendance recorded successfully!');
-      document.querySelector('.modal').remove();
-      loadAttendance();
-    } else {
-      alert('Error: ' + (response.data.error || 'Failed to record attendance'));
-    }
-  } catch (error) {
-    console.error('Error:', error);
-    alert('Failed to submit attendance');
-  }
-}
-
-async function viewAttendanceByLesson() {
-  try {
-    const lessonsRes = await axios.get(`${API_BASE}/admin/lessons`, {
-      headers: { Authorization: `Bearer ${authToken}` }
-    });
-    
-    const lessons = lessonsRes.data.success ? (lessonsRes.data.data.lessons || lessonsRes.data.data) : [];
-    
-    const modal = document.createElement('div');
-    modal.className = 'modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
-    modal.innerHTML = `
-      <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-        <h2 class="text-2xl font-bold mb-4">Select Lesson</h2>
-        
-        <div class="space-y-2 max-h-96 overflow-y-auto">
-          ${lessons.map(l => `
-            <button onclick="showLessonAttendance(${l.id}, '${l.title.replace(/'/g, "\\'")}', ${l.lesson_number})" 
-                    class="w-full text-left px-4 py-3 border rounded-lg hover:bg-gray-50 flex justify-between items-center">
-              <span>
-                <span class="font-semibold">Lesson ${l.lesson_number}</span>
-                <span class="text-sm text-gray-600 ml-2">${l.title}</span>
-              </span>
-              <i class="fas fa-chevron-right text-gray-400"></i>
-            </button>
-          `).join('')}
-        </div>
-        
-        <div class="mt-4 flex justify-end">
-          <button onclick="this.closest('.modal').remove()" class="px-4 py-2 border rounded-lg hover:bg-gray-100">
-            Close
-          </button>
-        </div>
-      </div>
-    `;
-    
-    document.body.appendChild(modal);
-  } catch (error) {
-    console.error('Error:', error);
-    alert('Failed to load lessons');
-  }
-}
-
-async function showLessonAttendance(lessonId, lessonTitle, lessonNumber) {
-  try {
-    // Close previous modal
-    document.querySelector('.modal').remove();
-    
-    const response = await axios.get(`${API_BASE}/attendance/lesson/${lessonId}`, {
-      headers: { Authorization: `Bearer ${authToken}` }
-    });
-    
-    const records = response.data.success ? response.data.data : [];
-    
-    const modal = document.createElement('div');
-    modal.className = 'modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
-    modal.innerHTML = `
-      <div class="bg-white rounded-lg p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-        <h2 class="text-2xl font-bold mb-4">Lesson ${lessonNumber}: ${lessonTitle}</h2>
-        
-        ${records.length === 0 ? `
-          <p class="text-gray-600">No attendance records for this lesson yet.</p>
-        ` : `
-          <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200">
-              <thead class="bg-gray-50">
-                <tr>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500">Student</th>
-                  <th class="px-4 py-3 text-center text-xs font-medium text-gray-500">Date</th>
-                  <th class="px-4 py-3 text-center text-xs font-medium text-gray-500">Status</th>
-                  <th class="px-4 py-3 text-center text-xs font-medium text-gray-500">Check-In</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500">Notes</th>
-                  <th class="px-4 py-3 text-center text-xs font-medium text-gray-500">Actions</th>
-                </tr>
-              </thead>
-              <tbody class="bg-white divide-y divide-gray-200">
-                ${records.map(r => {
-                  let statusColor = 'bg-gray-100 text-gray-800';
-                  if (r.status === 'present') statusColor = 'bg-green-100 text-green-800';
-                  else if (r.status === 'absent') statusColor = 'bg-red-100 text-red-800';
-                  else if (r.status === 'late') statusColor = 'bg-yellow-100 text-yellow-800';
-                  else if (r.status === 'excused') statusColor = 'bg-blue-100 text-blue-800';
-                  
-                  return `
-                    <tr class="hover:bg-gray-50">
-                      <td class="px-4 py-3">
-                        <div class="text-sm font-medium text-gray-900">${r.full_name}</div>
-                        <div class="text-xs text-gray-500">${r.student_id || 'N/A'}</div>
-                      </td>
-                      <td class="px-4 py-3 text-center text-sm">${r.attendance_date}</td>
-                      <td class="px-4 py-3 text-center">
-                        <span class="px-2 py-1 text-xs font-medium rounded-full ${statusColor}">
-                          ${r.status.charAt(0).toUpperCase() + r.status.slice(1)}
-                        </span>
-                      </td>
-                      <td class="px-4 py-3 text-center text-sm">${r.check_in_time || '-'}</td>
-                      <td class="px-4 py-3 text-sm text-gray-600">${r.notes || '-'}</td>
-                      <td class="px-4 py-3 text-center">
-                        <button onclick="editAttendanceRecord(${r.id})" class="text-indigo-600 hover:text-indigo-900 mr-2">
-                          <i class="fas fa-edit"></i>
-                        </button>
-                        <button onclick="deleteAttendanceRecord(${r.id})" class="text-red-600 hover:text-red-900">
-                          <i class="fas fa-trash"></i>
-                        </button>
-                      </td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-        `}
-        
-        <div class="mt-4 flex justify-end">
-          <button onclick="this.closest('.modal').remove()" class="px-4 py-2 border rounded-lg hover:bg-gray-100">
-            Close
-          </button>
-        </div>
-      </div>
-    `;
-    
-    document.body.appendChild(modal);
-  } catch (error) {
-    console.error('Error:', error);
-    alert('Failed to load lesson attendance');
-  }
-}
-
 async function viewStudentAttendance(studentId) {
   try {
     const response = await axios.get(`${API_BASE}/attendance/student/${studentId}`, {
@@ -2003,12 +1935,11 @@ async function viewStudentAttendance(studentId) {
     });
     
     const records = response.data.success ? response.data.data : [];
-    const student = records[0] || {};
     
     const modal = document.createElement('div');
     modal.className = 'modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
     modal.innerHTML = `
-      <div class="bg-white rounded-lg p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+      <div class="bg-white rounded-lg p-6 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
         <h2 class="text-2xl font-bold mb-4">Attendance History</h2>
         
         ${records.length === 0 ? `
@@ -2019,7 +1950,6 @@ async function viewStudentAttendance(studentId) {
               <thead class="bg-gray-50">
                 <tr>
                   <th class="px-4 py-3 text-left text-xs font-medium text-gray-500">Date</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500">Lesson</th>
                   <th class="px-4 py-3 text-center text-xs font-medium text-gray-500">Status</th>
                   <th class="px-4 py-3 text-center text-xs font-medium text-gray-500">Check-In</th>
                   <th class="px-4 py-3 text-left text-xs font-medium text-gray-500">Notes</th>
@@ -2032,20 +1962,17 @@ async function viewStudentAttendance(studentId) {
                   else if (r.status === 'absent') statusColor = 'bg-red-100 text-red-800';
                   else if (r.status === 'late') statusColor = 'bg-yellow-100 text-yellow-800';
                   else if (r.status === 'excused') statusColor = 'bg-blue-100 text-blue-800';
+                  const dateDisplay = r.attendance_date ? new Date(r.attendance_date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '-';
                   
                   return `
                     <tr class="hover:bg-gray-50">
-                      <td class="px-4 py-3 text-sm">${r.attendance_date}</td>
-                      <td class="px-4 py-3">
-                        <div class="text-sm font-medium">Lesson ${r.lesson_number}</div>
-                        <div class="text-xs text-gray-500">${r.lesson_title}</div>
-                      </td>
+                      <td class="px-4 py-3 text-sm">${dateDisplay}</td>
                       <td class="px-4 py-3 text-center">
                         <span class="px-2 py-1 text-xs font-medium rounded-full ${statusColor}">
                           ${r.status.charAt(0).toUpperCase() + r.status.slice(1)}
                         </span>
                       </td>
-                      <td class="px-4 py-3 text-center text-sm">${r.check_in_time || '-'}</td>
+                      <td class="px-4 py-3 text-center text-sm">${r.check_in_time ? new Date(r.check_in_time).toLocaleTimeString() : '-'}</td>
                       <td class="px-4 py-3 text-sm text-gray-600">${r.notes || '-'}</td>
                     </tr>
                   `;
@@ -2056,9 +1983,7 @@ async function viewStudentAttendance(studentId) {
         `}
         
         <div class="mt-4 flex justify-end">
-          <button onclick="this.closest('.modal').remove()" class="px-4 py-2 border rounded-lg hover:bg-gray-100">
-            Close
-          </button>
+          <button onclick="this.closest('.modal').remove()" class="px-4 py-2 border rounded-lg hover:bg-gray-100">Close</button>
         </div>
       </div>
     `;
@@ -2067,33 +1992,6 @@ async function viewStudentAttendance(studentId) {
   } catch (error) {
     console.error('Error:', error);
     alert('Failed to load student attendance');
-  }
-}
-
-async function editAttendanceRecord(id) {
-  // Implementation for editing a single attendance record
-  alert('Edit functionality coming soon');
-}
-
-async function deleteAttendanceRecord(id) {
-  if (!confirm('Are you sure you want to delete this attendance record?')) return;
-  
-  try {
-    const response = await axios.delete(`${API_BASE}/attendance/${id}`, {
-      headers: { Authorization: `Bearer ${authToken}` }
-    });
-    
-    if (response.data.success) {
-      alert('Attendance record deleted');
-      // Reload the current view
-      document.querySelector('.modal').remove();
-      loadAttendance();
-    } else {
-      alert('Error: ' + (response.data.error || 'Failed to delete record'));
-    }
-  } catch (error) {
-    console.error('Error:', error);
-    alert('Failed to delete attendance record');
   }
 }
 
@@ -2107,14 +2005,11 @@ async function exportAttendance(cohortId) {
     
     const data = response.data.data;
     
-    // Convert to CSV
-    const headers = ['Student ID', 'Full Name', 'Email', 'Lesson', 'Lesson Title', 'Date', 'Status', 'Check-In Time', 'Notes'];
+    const headers = ['Student ID', 'Full Name', 'Email', 'Date', 'Status', 'Check-In Time', 'Notes'];
     const rows = data.map(r => [
       r.student_id || '',
       r.full_name,
       r.email,
-      r.lesson_number,
-      r.lesson_title,
       r.attendance_date,
       r.status,
       r.check_in_time || '',
@@ -2126,7 +2021,6 @@ async function exportAttendance(cohortId) {
       csv += row.map(cell => `"${cell}"`).join(',') + '\n';
     });
     
-    // Download
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');

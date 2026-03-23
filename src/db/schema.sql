@@ -72,12 +72,15 @@ CREATE TABLE IF NOT EXISTS lesson_materials (
 
 CREATE TABLE IF NOT EXISTS attendance_sessions (
   id SERIAL PRIMARY KEY,
-  lesson_id INTEGER NOT NULL,
+  lesson_id INTEGER,
   session_code TEXT NOT NULL UNIQUE,
+  session_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  cohort_id INTEGER,
   created_by INTEGER NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   expires_at TIMESTAMP NOT NULL,
-  FOREIGN KEY (lesson_id) REFERENCES lessons(id) ON DELETE CASCADE,
+  FOREIGN KEY (lesson_id) REFERENCES lessons(id) ON DELETE SET NULL,
+  FOREIGN KEY (cohort_id) REFERENCES cohorts(id) ON DELETE SET NULL,
   FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE
 );
 

@@ -57,6 +57,9 @@ async function initDatabase() {
       'CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id)',
       'CREATE INDEX IF NOT EXISTS idx_notifications_unread ON notifications(user_id, is_read)',
       'CREATE INDEX IF NOT EXISTS idx_questions_public ON questions(cohort_id, is_public)',
+      'ALTER TABLE attendance_sessions ADD COLUMN IF NOT EXISTS session_date DATE DEFAULT CURRENT_DATE',
+      'ALTER TABLE attendance_sessions ADD COLUMN IF NOT EXISTS cohort_id INTEGER REFERENCES cohorts(id) ON DELETE SET NULL',
+      'ALTER TABLE attendance_sessions ALTER COLUMN lesson_id DROP NOT NULL',
     ];
     for (const m of migrations) {
       await pool.query(m);

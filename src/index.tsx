@@ -461,7 +461,7 @@ app.get('/checkin', (c) => {
               const token = loginResponse.data.data.token;
               
               const checkinResponse = await axios.post('/api/attendance/checkin',
-                { code: code },
+                { sessionCode: code },
                 { headers: { Authorization: \`Bearer \${token}\` }}
               );
               
