@@ -2041,8 +2041,17 @@ async function exportAttendance(cohortId) {
 
 // ==================== QR CODE GENERATION ====================
 
+function getCheckinBaseUrl() {
+  const host = window.location.hostname;
+  if (host.endsWith('.replit.app') || host.endsWith('.repl.co')) {
+    return window.location.origin;
+  }
+  return 'https://ai-finance-lms.replit.app';
+}
+
 function showQRCode(sessionCode) {
-  const checkinUrl = `${window.location.origin}/checkin?code=${sessionCode}`;
+  const baseUrl = getCheckinBaseUrl();
+  const checkinUrl = `${baseUrl}/checkin?code=${sessionCode}`;
   
   const modal = document.createElement('div');
   modal.id = 'qr-modal';
