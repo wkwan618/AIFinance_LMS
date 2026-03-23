@@ -3,6 +3,7 @@
 const API_BASE = '/api';
 let authToken = null;
 let currentTab = 'lessons';
+let adminNotificationPollInterval = null;
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
@@ -23,6 +24,9 @@ document.addEventListener('DOMContentLoaded', () => {
     localStorage.clear();
     window.location.href = '/';
   });
+  
+  loadAdminNotificationCount();
+  adminNotificationPollInterval = setInterval(loadAdminNotificationCount, 60000);
   
   // Load initial tab
   loadLessons();
@@ -195,8 +199,48 @@ function openLessonModal(lesson = null) {
       
       <div>
         <label class="block text-sm font-medium mb-1">Lesson Announcement / Points to Discuss</label>
-        <textarea id="lesson-announcement" rows="4" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 font-mono text-sm" placeholder="Add announcements or discussion points for this lesson (supports HTML)...">${lesson?.announcement_html || ''}</textarea>
-        <p class="text-xs text-gray-500 mt-1">This will appear as a banner at the top of the lesson for students. Leave empty to show nothing. Supports HTML.</p>
+        <style>
+          #announcement-editor:empty:before { content: attr(data-placeholder); color: #9ca3af; pointer-events: none; }
+          #announcement-editor h2 { font-size: 1.25rem; font-weight: 700; margin: 0.5rem 0; }
+          #announcement-editor h3 { font-size: 1.1rem; font-weight: 600; margin: 0.5rem 0; }
+          #announcement-editor p { margin: 0.4rem 0; }
+          #announcement-editor ul, #announcement-editor ol { padding-left: 1.5rem; margin: 0.4rem 0; }
+          #announcement-editor ul { list-style: disc; }
+          #announcement-editor ol { list-style: decimal; }
+          #announcement-editor a { color: #4f46e5; text-decoration: underline; }
+        </style>
+        <div class="border rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-indigo-500">
+          <div class="bg-gray-50 border-b px-2 py-1.5 flex items-center gap-1 flex-wrap">
+            <button type="button" onclick="annCmd('bold')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Bold"><i class="fas fa-bold"></i></button>
+            <button type="button" onclick="annCmd('italic')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Italic"><i class="fas fa-italic"></i></button>
+            <button type="button" onclick="annCmd('underline')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Underline"><i class="fas fa-underline"></i></button>
+            <span class="border-l border-gray-300 mx-1 h-5 inline-block"></span>
+            <select onmousedown="event.stopPropagation()" onchange="annCmd('fontSize',this.value);this.value=''" class="px-1 py-1 rounded hover:bg-gray-200 text-xs border-0 bg-transparent cursor-pointer" title="Font Size" style="width:auto">
+              <option value="" disabled selected>Size</option>
+              <option value="1">Small</option>
+              <option value="3">Normal</option>
+              <option value="4">Large</option>
+              <option value="5">X-Large</option>
+              <option value="6">XX-Large</option>
+              <option value="7">Huge</option>
+            </select>
+            <button type="button" onclick="annCmd('formatBlock','<h2>')" class="px-2 py-1 rounded hover:bg-gray-200 text-xs font-bold" title="Heading">H2</button>
+            <button type="button" onclick="annCmd('formatBlock','<h3>')" class="px-2 py-1 rounded hover:bg-gray-200 text-xs font-bold" title="Subheading">H3</button>
+            <button type="button" onclick="annCmd('formatBlock','<p>')" class="px-2 py-1 rounded hover:bg-gray-200 text-xs" title="Paragraph">P</button>
+            <span class="border-l border-gray-300 mx-1 h-5 inline-block"></span>
+            <button type="button" onclick="annCmd('insertUnorderedList')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Bullet List"><i class="fas fa-list-ul"></i></button>
+            <button type="button" onclick="annCmd('insertOrderedList')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Numbered List"><i class="fas fa-list-ol"></i></button>
+            <span class="border-l border-gray-300 mx-1 h-5 inline-block"></span>
+            <button type="button" onclick="annInsertLink()" class="px-2 py-1 rounded hover:bg-gray-200 text-sm" title="Insert Link"><i class="fas fa-link"></i></button>
+            <button type="button" onclick="annCmd('removeFormat')" class="px-2 py-1 rounded hover:bg-gray-200 text-sm text-gray-400" title="Clear Formatting"><i class="fas fa-eraser"></i></button>
+            <div class="flex-1"></div>
+            <button type="button" onclick="previewAnnouncement()" class="text-xs px-2 py-1 rounded hover:bg-gray-200 text-indigo-600 font-medium" title="Preview as student"><i class="fas fa-eye mr-1"></i>Preview</button>
+            <button type="button" onclick="toggleAnnouncementSource()" id="ann-source-toggle" class="text-xs px-2 py-1 rounded hover:bg-gray-200 text-gray-500" title="Toggle HTML source"><i class="fas fa-code mr-1"></i>HTML</button>
+          </div>
+          <div id="announcement-editor" contenteditable="true" class="w-full px-4 py-3 min-h-[250px] max-h-[400px] overflow-y-auto text-sm focus:outline-none" style="font-family: Arial, sans-serif;" data-placeholder="Write your announcement or discussion points here...">${lesson?.announcement_html || ''}</div>
+          <textarea id="announcement-source" class="w-full px-3 py-2 font-mono text-sm min-h-[250px] max-h-[400px] hidden border-0 focus:outline-none resize-y" placeholder="Edit raw HTML here...">${lesson?.announcement_html || ''}</textarea>
+        </div>
+        <p class="text-xs text-gray-500 mt-1">This will appear as a banner at the top of the lesson for students. Leave empty to show nothing.</p>
       </div>
       
       <div class="flex items-center">
@@ -249,7 +293,7 @@ async function saveLesson(id = null) {
     module: document.getElementById('lesson-module').value,
     description: document.getElementById('lesson-description').value,
     content_html: document.getElementById('lesson-content').value,
-    announcement_html: document.getElementById('lesson-announcement').value,
+    announcement_html: getAnnouncementHtml(),
     order_index: parseInt(document.getElementById('lesson-order').value) || null,
     is_published: document.getElementById('lesson-published').checked
   };
@@ -3021,6 +3065,135 @@ async function finalizeGrade(submissionId) {
   }
 }
 
+function getAnnouncementHtml() {
+  const editor = document.getElementById('announcement-editor');
+  const source = document.getElementById('announcement-source');
+  if (source && !source.classList.contains('hidden')) {
+    return source.value.trim();
+  }
+  return editor ? editor.innerHTML.trim() : '';
+}
+
+function annCmd(command, value) {
+  const editor = document.getElementById('announcement-editor');
+  if (!editor) return;
+  editor.focus();
+  document.execCommand(command, false, value || null);
+}
+
+function annInsertLink() {
+  const editor = document.getElementById('announcement-editor');
+  if (!editor) return;
+
+  const selection = window.getSelection();
+  const hasSelection = selection && selection.rangeCount > 0 && !selection.isCollapsed && editor.contains(selection.anchorNode);
+  const selectedText = hasSelection ? selection.toString().trim() : '';
+  const savedRange = (selection && selection.rangeCount > 0) ? selection.getRangeAt(0).cloneRange() : null;
+
+  let existing = document.getElementById('ann-link-dialog');
+  if (existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'ann-link-dialog';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;z-index:9999';
+  overlay.innerHTML = `
+    <div style="background:#fff;border-radius:12px;padding:24px;width:400px;max-width:90vw;box-shadow:0 20px 60px rgba(0,0,0,0.3)">
+      <h3 style="margin:0 0 16px;font-size:16px;font-weight:600;color:#1f2937">Insert Link</h3>
+      <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:4px">URL</label>
+      <input id="ann-link-url" type="url" value="https://" style="width:100%;padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;margin-bottom:12px;box-sizing:border-box;outline:none" />
+      <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:4px">Display Text</label>
+      <input id="ann-link-text" type="text" value="${selectedText.replace(/"/g, '&quot;')}" placeholder="Leave blank to use URL" style="width:100%;padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;margin-bottom:16px;box-sizing:border-box;outline:none" />
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button id="ann-link-cancel" style="padding:8px 16px;border:1px solid #d1d5db;border-radius:8px;background:#fff;cursor:pointer;font-size:14px;color:#374151">Cancel</button>
+        <button id="ann-link-insert" style="padding:8px 16px;border:none;border-radius:8px;background:#4f46e5;color:#fff;cursor:pointer;font-size:14px;font-weight:500">Insert</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  overlay.querySelector('#ann-link-cancel').onclick = () => overlay.remove();
+  overlay.querySelector('#ann-link-insert').onclick = () => {
+    const url = document.getElementById('ann-link-url').value.trim();
+    const text = document.getElementById('ann-link-text').value.trim() || url;
+    overlay.remove();
+    if (!url) return;
+    editor.focus();
+    if (savedRange) {
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(savedRange);
+    }
+    if (hasSelection) {
+      document.execCommand('createLink', false, url);
+    } else {
+      const linkHtml = `<a href="${url}" target="_blank">${text}</a>`;
+      document.execCommand('insertHTML', false, linkHtml);
+    }
+  };
+  document.getElementById('ann-link-url').focus();
+}
+
+function toggleAnnouncementSource() {
+  const editor = document.getElementById('announcement-editor');
+  const source = document.getElementById('announcement-source');
+  const toggle = document.getElementById('ann-source-toggle');
+  if (!editor || !source) return;
+
+  const isSourceVisible = !source.classList.contains('hidden');
+  if (isSourceVisible) {
+    editor.innerHTML = source.value;
+    source.classList.add('hidden');
+    editor.classList.remove('hidden');
+    toggle.classList.remove('bg-gray-200', 'text-gray-800');
+    toggle.classList.add('text-gray-500');
+  } else {
+    source.value = editor.innerHTML;
+    editor.classList.add('hidden');
+    source.classList.remove('hidden');
+    toggle.classList.add('bg-gray-200', 'text-gray-800');
+    toggle.classList.remove('text-gray-500');
+  }
+}
+
+function previewAnnouncement() {
+  const content = getAnnouncementHtml();
+  if (!content) {
+    alert('Nothing to preview. Write some content first.');
+    return;
+  }
+
+  let existing = document.getElementById('ann-preview-modal');
+  if (existing) existing.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'ann-preview-modal';
+  modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+  modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+  modal.innerHTML = `
+    <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full mx-4 max-h-[90vh] flex flex-col">
+      <div class="flex justify-between items-center p-4 border-b">
+        <h3 class="text-lg font-bold text-gray-800"><i class="fas fa-eye mr-2"></i>Student View Preview</h3>
+        <button onclick="document.getElementById('ann-preview-modal').remove()" class="text-gray-400 hover:text-gray-600 text-xl"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="overflow-y-auto p-6">
+        <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+          <div style="display: flex; align-items: flex-start; gap: 12px;">
+            <i class="fas fa-bullhorn" style="color: #4f46e5; font-size: 1.25rem; margin-top: 2px; flex-shrink: 0;"></i>
+            <div>
+              <h4 style="margin: 0 0 8px 0; font-weight: 700; color: #1f2937; font-size: 1rem;">Announcement / Discussion Points</h4>
+              <div style="color: #111827; line-height: 1.6; font-size: 0.95rem;">${content}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="p-4 border-t flex justify-end">
+        <button onclick="document.getElementById('ann-preview-modal').remove()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">Close</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+}
+
 function formatDateTimeLocal(dateString) {
   if (!dateString) return '';
   const date = new Date(dateString);
@@ -3239,7 +3412,7 @@ async function deleteTemplate(id) {
 // ==================== Q&A ====================
 
 let qaQuestions = [];
-let qaFilters = { cohort_id: '', status: '' };
+let qaFilters = { cohort_id: '', status: '', visibility: '' };
 
 async function loadQA() {
   try {
@@ -3247,6 +3420,7 @@ async function loadQA() {
     const params = new URLSearchParams();
     if (qaFilters.cohort_id) params.append('cohort_id', qaFilters.cohort_id);
     if (qaFilters.status) params.append('status', qaFilters.status);
+    if (qaFilters.visibility) params.append('visibility', qaFilters.visibility);
     if (params.toString()) url += `?${params.toString()}`;
     
     const response = await axios.get(url, {
@@ -3283,6 +3457,11 @@ async function renderQA(questions) {
             <option value="open" ${qaFilters.status === 'open' ? 'selected' : ''}>Open</option>
             <option value="resolved" ${qaFilters.status === 'resolved' ? 'selected' : ''}>Resolved</option>
           </select>
+          <select id="qa-visibility-filter" onchange="filterQA()" class="px-3 py-2 border rounded-lg">
+            <option value="">All Visibility</option>
+            <option value="public" ${qaFilters.visibility === 'public' ? 'selected' : ''}>Public</option>
+            <option value="private" ${qaFilters.visibility === 'private' ? 'selected' : ''}>Private</option>
+          </select>
         </div>
       </div>
       
@@ -3302,6 +3481,9 @@ async function renderQA(questions) {
                     <span class="text-xs px-2 py-1 rounded ${q.status === 'open' ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'}">
                       ${q.status.toUpperCase()}
                     </span>
+                    ${q.is_public
+                      ? '<span class="text-xs px-2 py-1 rounded bg-blue-100 text-blue-700"><i class="fas fa-globe mr-1"></i>Public</span>'
+                      : '<span class="text-xs px-2 py-1 rounded bg-gray-100 text-gray-600"><i class="fas fa-lock mr-1"></i>Private</span>'}
                     ${q.reply_count > 0 ? `<span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">${q.reply_count} replies</span>` : ''}
                   </div>
                   <p class="text-sm text-gray-600">${escapeHtml(q.content.substring(0, 150))}${q.content.length > 150 ? '...' : ''}</p>
@@ -3329,6 +3511,7 @@ async function renderQA(questions) {
 function filterQA() {
   qaFilters.cohort_id = document.getElementById('qa-cohort-filter').value;
   qaFilters.status = document.getElementById('qa-status-filter').value;
+  qaFilters.visibility = document.getElementById('qa-visibility-filter').value;
   loadQA();
 }
 
@@ -3348,6 +3531,9 @@ async function showQuestionDetails(id) {
         <span class="text-xs px-2 py-1 rounded ${question.status === 'open' ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'}">
           ${question.status.toUpperCase()}
         </span>
+        ${question.is_public
+          ? '<span class="text-xs px-2 py-1 rounded bg-blue-100 text-blue-700"><i class="fas fa-globe mr-1"></i>Public</span>'
+          : '<span class="text-xs px-2 py-1 rounded bg-gray-100 text-gray-600"><i class="fas fa-lock mr-1"></i>Private</span>'}
         <span class="text-sm text-gray-500">
           Posted by ${escapeHtml(question.student_name || 'Unknown')} on ${new Date(question.created_at).toLocaleString()}
         </span>
@@ -4256,25 +4442,39 @@ function previewEmail() {
     alert('Please fill in both subject and body first.');
     return;
   }
-  const preview = window.open('', '_blank', 'width=700,height=600');
-  preview.document.write(`
-    <!DOCTYPE html><html><head><title>Email Preview</title>
-    <style>body { font-family: Arial, sans-serif; max-width: 650px; margin: 20px auto; padding: 20px; }</style>
-    </head><body>
-    <div style="background: #f3f4f6; padding: 10px 20px; border-radius: 8px; margin-bottom: 20px;">
-      <p style="margin:5px 0;"><strong>Subject:</strong> ${subject.replace(/</g,'&lt;')}</p>
-      <p style="margin:5px 0;"><strong>From:</strong> Professor (via SendGrid)</p>
-    </div>
-    <div style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px;">
-      <div style="background: linear-gradient(135deg, #667eea, #764ba2); padding: 15px 20px; border-radius: 8px 8px 0 0; margin: -20px -20px 20px -20px;">
-        <h1 style="color: white; margin: 0; font-size: 18px;">Finance Course LMS</h1>
-        <p style="color: rgba(255,255,255,0.8); margin: 4px 0 0 0; font-size: 13px;">Advanced Derivatives & AI in Finance</p>
+
+  let existing = document.getElementById('email-preview-modal');
+  if (existing) existing.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'email-preview-modal';
+  modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+  modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+  modal.innerHTML = `
+    <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full mx-4 max-h-[90vh] flex flex-col">
+      <div class="flex justify-between items-center p-4 border-b">
+        <h3 class="text-lg font-bold text-gray-800"><i class="fas fa-eye mr-2"></i>Email Preview</h3>
+        <button onclick="document.getElementById('email-preview-modal').remove()" class="text-gray-400 hover:text-gray-600 text-xl"><i class="fas fa-times"></i></button>
       </div>
-      ${body}
+      <div class="overflow-y-auto p-6" style="font-family: Arial, sans-serif;">
+        <div style="background: #f3f4f6; padding: 10px 20px; border-radius: 8px; margin-bottom: 20px;">
+          <p style="margin:5px 0;"><strong>Subject:</strong> ${subject.replace(/</g,'&lt;')}</p>
+          <p style="margin:5px 0;"><strong>From:</strong> Professor (via SendGrid)</p>
+        </div>
+        <div style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px;">
+          <div style="background: linear-gradient(135deg, #667eea, #764ba2); padding: 15px 20px; border-radius: 8px 8px 0 0; margin: -20px -20px 20px -20px;">
+            <h1 style="color: white; margin: 0; font-size: 18px;">Finance Course LMS</h1>
+            <p style="color: rgba(255,255,255,0.8); margin: 4px 0 0 0; font-size: 13px;">Advanced Derivatives & AI in Finance</p>
+          </div>
+          ${body}
+        </div>
+      </div>
+      <div class="p-4 border-t flex justify-end">
+        <button onclick="document.getElementById('email-preview-modal').remove()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">Close</button>
+      </div>
     </div>
-    </body></html>
-  `);
-  preview.document.close();
+  `;
+  document.body.appendChild(modal);
 }
 
 async function sendEmail() {
@@ -4627,3 +4827,110 @@ async function loadEmailLog() {
     console.error('Load email log error:', e);
   }
 }
+
+async function loadAdminNotificationCount() {
+  try {
+    const response = await axios.get(`${API_BASE}/qa/notifications/unread-count`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    if (response.data.success) {
+      const count = response.data.data.unreadCount || 0;
+      const badge = document.getElementById('admin-notification-badge');
+      if (badge) {
+        if (count > 0) {
+          badge.textContent = count > 99 ? '99+' : count;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+    }
+  } catch (error) {
+    console.error('Error loading admin notification count:', error);
+  }
+}
+
+async function toggleAdminNotificationDropdown() {
+  const dropdown = document.getElementById('admin-notification-dropdown');
+  if (!dropdown) return;
+  
+  if (dropdown.classList.contains('hidden')) {
+    dropdown.classList.remove('hidden');
+    await loadAdminNotifications();
+  } else {
+    dropdown.classList.add('hidden');
+  }
+}
+
+async function loadAdminNotifications() {
+  try {
+    const response = await axios.get(`${API_BASE}/qa/notifications`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    if (response.data.success) {
+      const notifications = response.data.data.notifications || [];
+      const list = document.getElementById('admin-notification-list');
+      if (!list) return;
+      
+      if (notifications.length === 0) {
+        list.innerHTML = '<div class="p-4 text-center text-gray-500 text-sm">No notifications yet</div>';
+        return;
+      }
+      
+      list.innerHTML = notifications.slice(0, 20).map(n => `
+        <div class="p-3 hover:bg-gray-50 cursor-pointer ${n.is_read ? 'opacity-60' : ''}" 
+             onclick="event.stopPropagation(); handleAdminNotificationClick(${n.id}, ${n.reference_id}, '${n.reference_type || ''}')">
+          <div class="flex items-start gap-2">
+            <i class="fas ${n.type === 'new_question' ? 'fa-question-circle text-teal-500' : n.type === 'question_followup' ? 'fa-comment text-blue-500' : 'fa-bell text-gray-500'} mt-1"></i>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm text-gray-800 ${n.is_read ? '' : 'font-semibold'}">${escapeHtml(n.message)}</p>
+              <p class="text-xs text-gray-500 mt-1">${new Date(n.created_at).toLocaleDateString()} ${new Date(n.created_at).toLocaleTimeString()}</p>
+            </div>
+            ${!n.is_read ? '<span class="w-2 h-2 bg-blue-500 rounded-full mt-2 flex-shrink-0"></span>' : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+  } catch (error) {
+    console.error('Error loading admin notifications:', error);
+  }
+}
+
+async function handleAdminNotificationClick(notificationId, referenceId, referenceType) {
+  try {
+    await axios.post(`${API_BASE}/qa/notifications/${notificationId}/read`, {}, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    loadAdminNotificationCount();
+  } catch (error) {
+    console.error('Error marking admin notification as read:', error);
+  }
+  
+  const dropdown = document.getElementById('admin-notification-dropdown');
+  if (dropdown) dropdown.classList.add('hidden');
+  
+  if (referenceType === 'question' && referenceId) {
+    switchTab('qa');
+    setTimeout(() => showQuestionDetails(referenceId), 500);
+  }
+}
+
+async function markAllAdminNotificationsRead() {
+  try {
+    await axios.post(`${API_BASE}/qa/notifications/read-all`, {}, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    loadAdminNotificationCount();
+    await loadAdminNotifications();
+  } catch (error) {
+    console.error('Error marking all admin notifications as read:', error);
+  }
+}
+
+document.addEventListener('click', function(e) {
+  const bellContainer = document.getElementById('admin-notification-bell');
+  const dropdown = document.getElementById('admin-notification-dropdown');
+  if (bellContainer && dropdown && !bellContainer.contains(e.target)) {
+    dropdown.classList.add('hidden');
+  }
+});

@@ -4,6 +4,7 @@ const API_BASE = '/api';
 let currentUser = null;
 let authToken = null;
 let viewingAsStudent = false;
+let notificationPollInterval = null;
 
 // Setup axios interceptor to handle expired tokens
 axios.interceptors.response.use(
@@ -153,8 +154,10 @@ async function showDashboard() {
   document.getElementById('user-name').textContent = currentUser.fullName;
   
   updateViewToggleButton();
+  loadNotificationCount();
+  if (notificationPollInterval) clearInterval(notificationPollInterval);
+  notificationPollInterval = setInterval(loadNotificationCount, 60000);
   
-  // Load dashboard based on role
   if (currentUser.role === 'student') {
     await loadStudentDashboard();
   } else if (currentUser.role === 'professor' || currentUser.role === 'admin') {
@@ -740,12 +743,12 @@ async function openLessonViewer(lessonId) {
       let announcementBanner = '';
       if (lesson.announcement_html && lesson.announcement_html.trim()) {
         announcementBanner = `
-          <div class="lesson-announcement-banner" style="background: linear-gradient(135deg, #fef3c7, #fde68a); border: 1px solid #f59e0b; border-radius: 12px; padding: 20px 24px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(245,158,11,0.15);">
+          <div class="lesson-announcement-banner" style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
             <div style="display: flex; align-items: flex-start; gap: 12px;">
-              <i class="fas fa-bullhorn" style="color: #d97706; font-size: 1.25rem; margin-top: 2px; flex-shrink: 0;"></i>
+              <i class="fas fa-bullhorn" style="color: #4f46e5; font-size: 1.25rem; margin-top: 2px; flex-shrink: 0;"></i>
               <div>
-                <h4 style="margin: 0 0 8px 0; font-weight: 700; color: #92400e; font-size: 1rem;">Announcement / Discussion Points</h4>
-                <div style="color: #78350f; line-height: 1.6; font-size: 0.95rem;">${lesson.announcement_html}</div>
+                <h4 style="margin: 0 0 8px 0; font-weight: 700; color: #1f2937; font-size: 1rem;">Announcement / Discussion Points</h4>
+                <div class="announcement-content" style="color: #111827; line-height: 1.6; font-size: 0.95rem;">${lesson.announcement_html}</div>
               </div>
             </div>
           </div>
@@ -782,12 +785,12 @@ async function openLessonViewer(lessonId) {
       let html = '';
       if (lesson.announcement_html && lesson.announcement_html.trim()) {
         html += `
-          <div class="lesson-announcement-banner" style="background: linear-gradient(135deg, #fef3c7, #fde68a); border: 1px solid #f59e0b; border-radius: 12px; padding: 20px 24px; margin: 20px 20px 0 20px; box-shadow: 0 2px 8px rgba(245,158,11,0.15);">
+          <div class="lesson-announcement-banner" style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin: 20px 20px 0 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
             <div style="display: flex; align-items: flex-start; gap: 12px;">
-              <i class="fas fa-bullhorn" style="color: #d97706; font-size: 1.25rem; margin-top: 2px; flex-shrink: 0;"></i>
+              <i class="fas fa-bullhorn" style="color: #4f46e5; font-size: 1.25rem; margin-top: 2px; flex-shrink: 0;"></i>
               <div>
-                <h4 style="margin: 0 0 8px 0; font-weight: 700; color: #92400e; font-size: 1rem;">Announcement / Discussion Points</h4>
-                <div style="color: #78350f; line-height: 1.6; font-size: 0.95rem;">${lesson.announcement_html}</div>
+                <h4 style="margin: 0 0 8px 0; font-weight: 700; color: #1f2937; font-size: 1rem;">Announcement / Discussion Points</h4>
+                <div class="announcement-content" style="color: #111827; line-height: 1.6; font-size: 0.95rem;">${lesson.announcement_html}</div>
               </div>
             </div>
           </div>
@@ -2739,15 +2742,20 @@ async function loadQuestions() {
   }
 }
 
+let questionsViewTab = 'my';
+
 function renderQuestionsView() {
-  const openQuestions = studentQuestions.filter(q => q.status === 'open');
-  const resolvedQuestions = studentQuestions.filter(q => q.status === 'resolved');
+  const myQuestions = studentQuestions.filter(q => q.student_id === currentUser.id);
+  const communityQuestions = studentQuestions.filter(q => q.is_public && q.student_id !== currentUser.id);
+  const displayQuestions = questionsViewTab === 'my' ? myQuestions : communityQuestions;
+  const openQuestions = displayQuestions.filter(q => q.status === 'open');
+  const resolvedQuestions = displayQuestions.filter(q => q.status === 'resolved');
   
   const html = `
     <div class="max-w-4xl mx-auto">
       <div class="flex justify-between items-center mb-6">
         <h2 class="text-2xl font-bold text-gray-800">
-          <i class="fas fa-question-circle text-teal-600 mr-2"></i>My Questions
+          <i class="fas fa-question-circle text-teal-600 mr-2"></i>Questions
         </h2>
         <div class="flex gap-3">
           <button onclick="showAskQuestionModal()" class="bg-teal-600 text-white px-4 py-2 rounded-lg hover:bg-teal-700 transition">
@@ -2759,7 +2767,17 @@ function renderQuestionsView() {
         </div>
       </div>
       
-      <!-- Stats -->
+      <div class="flex border-b mb-6">
+        <button onclick="questionsViewTab='my'; renderQuestionsView()" 
+                class="px-6 py-3 font-semibold text-sm ${questionsViewTab === 'my' ? 'border-b-2 border-teal-600 text-teal-600' : 'text-gray-500 hover:text-gray-700'}">
+          <i class="fas fa-user mr-2"></i>My Questions (${myQuestions.length})
+        </button>
+        <button onclick="questionsViewTab='community'; renderQuestionsView()" 
+                class="px-6 py-3 font-semibold text-sm ${questionsViewTab === 'community' ? 'border-b-2 border-teal-600 text-teal-600' : 'text-gray-500 hover:text-gray-700'}">
+          <i class="fas fa-users mr-2"></i>Community Questions (${communityQuestions.length})
+        </button>
+      </div>
+      
       <div class="grid grid-cols-2 gap-4 mb-8">
         <div class="bg-orange-50 border-l-4 border-orange-500 p-4 rounded-lg">
           <div class="text-3xl font-bold text-orange-600">${openQuestions.length}</div>
@@ -2771,7 +2789,6 @@ function renderQuestionsView() {
         </div>
       </div>
       
-      <!-- Open Questions -->
       ${openQuestions.length > 0 ? `
         <div class="mb-8">
           <h3 class="text-lg font-semibold text-orange-700 mb-4">
@@ -2783,7 +2800,6 @@ function renderQuestionsView() {
         </div>
       ` : ''}
       
-      <!-- Resolved Questions -->
       ${resolvedQuestions.length > 0 ? `
         <div class="mb-8">
           <h3 class="text-lg font-semibold text-green-700 mb-4">
@@ -2795,13 +2811,17 @@ function renderQuestionsView() {
         </div>
       ` : ''}
       
-      ${studentQuestions.length === 0 ? `
+      ${displayQuestions.length === 0 ? `
         <div class="text-center text-gray-500 py-12 bg-white rounded-lg shadow">
           <i class="fas fa-question-circle text-4xl mb-4 text-gray-300"></i>
-          <p class="mb-4">You haven't asked any questions yet.</p>
-          <button onclick="showAskQuestionModal()" class="bg-teal-600 text-white px-6 py-2 rounded-lg hover:bg-teal-700">
-            <i class="fas fa-plus mr-2"></i>Ask Your First Question
-          </button>
+          ${questionsViewTab === 'my' ? `
+            <p class="mb-4">You haven't asked any questions yet.</p>
+            <button onclick="showAskQuestionModal()" class="bg-teal-600 text-white px-6 py-2 rounded-lg hover:bg-teal-700">
+              <i class="fas fa-plus mr-2"></i>Ask Your First Question
+            </button>
+          ` : `
+            <p class="mb-4">No community questions yet from your cohort.</p>
+          `}
         </div>
       ` : ''}
     </div>
@@ -2810,11 +2830,22 @@ function renderQuestionsView() {
   document.getElementById('dashboard-content').innerHTML = html;
 }
 
+function escapeHtmlSafe(text) {
+  if (!text) return '';
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
 function renderQuestionCard(question) {
   const statusColor = question.status === 'open' ? 'border-orange-400' : 'border-green-400';
   const statusBadge = question.status === 'open' 
     ? '<span class="px-2 py-1 rounded text-xs font-semibold bg-orange-100 text-orange-800">Open</span>'
     : '<span class="px-2 py-1 rounded text-xs font-semibold bg-green-100 text-green-800">Resolved</span>';
+  const visibilityBadge = question.is_public
+    ? '<span class="px-2 py-1 rounded text-xs font-semibold bg-blue-100 text-blue-800"><i class="fas fa-globe mr-1"></i>Public</span>'
+    : '<span class="px-2 py-1 rounded text-xs font-semibold bg-gray-100 text-gray-600"><i class="fas fa-lock mr-1"></i>Private</span>';
+  const isOwnQuestion = question.student_id === currentUser.id;
   
   return `
     <div class="bg-white rounded-lg shadow-md border-l-4 ${statusColor} p-4 hover:shadow-lg transition-shadow cursor-pointer" onclick="viewQuestion(${question.id})">
@@ -2822,14 +2853,16 @@ function renderQuestionCard(question) {
         <div class="flex-1">
           <div class="flex items-center gap-2 mb-2">
             ${statusBadge}
+            ${visibilityBadge}
             ${question.lesson_title ? `
               <span class="px-2 py-1 rounded text-xs bg-indigo-100 text-indigo-800">
-                <i class="fas fa-book mr-1"></i>${question.lesson_title}
+                <i class="fas fa-book mr-1"></i>${escapeHtmlSafe(question.lesson_title)}
               </span>
             ` : ''}
           </div>
-          <h4 class="font-semibold text-gray-800 text-lg">${question.title}</h4>
-          <p class="text-gray-600 text-sm mt-2 line-clamp-2">${question.content}</p>
+          <h4 class="font-semibold text-gray-800 text-lg">${escapeHtmlSafe(question.title)}</h4>
+          ${!isOwnQuestion ? `<p class="text-xs text-gray-500 mt-1">Asked by ${escapeHtmlSafe(question.student_name || 'Student')}</p>` : ''}
+          <p class="text-gray-600 text-sm mt-2 line-clamp-2">${escapeHtmlSafe(question.content)}</p>
           <div class="flex items-center gap-4 mt-3 text-sm text-gray-500">
             <span><i class="fas fa-clock mr-1"></i>${new Date(question.created_at).toLocaleDateString()}</span>
             <span><i class="fas fa-comment mr-1"></i>${question.reply_count || 0} replies</span>
@@ -2887,6 +2920,25 @@ async function showAskQuestionModal() {
         </div>
         
         <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Visibility</label>
+          <div class="flex items-center gap-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="question-visibility" value="private" checked class="text-teal-600 focus:ring-teal-500">
+              <span class="flex items-center gap-1 text-sm">
+                <i class="fas fa-lock text-gray-500"></i> Private
+              </span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="question-visibility" value="public" class="text-teal-600 focus:ring-teal-500">
+              <span class="flex items-center gap-1 text-sm">
+                <i class="fas fa-globe text-blue-500"></i> Public
+              </span>
+            </label>
+            <span class="text-xs text-gray-500 ml-2">Public questions are visible to all classmates in your cohort</span>
+          </div>
+        </div>
+        
+        <div>
           <label class="block text-sm font-medium text-gray-700 mb-2">
             Question Title <span class="text-red-500">*</span>
           </label>
@@ -2930,6 +2982,8 @@ async function submitQuestionForm() {
   const title = document.getElementById('question-title').value.trim();
   const content = document.getElementById('question-content').value.trim();
   const lessonId = document.getElementById('question-lesson').value || null;
+  const visibilityRadio = document.querySelector('input[name="question-visibility"]:checked');
+  const isPublic = visibilityRadio ? visibilityRadio.value === 'public' : false;
   const errorDiv = document.getElementById('question-error');
   
   if (!title || !content) {
@@ -2938,10 +2992,10 @@ async function submitQuestionForm() {
     return;
   }
   
-  await submitQuestion(title, content, lessonId);
+  await submitQuestion(title, content, lessonId, isPublic);
 }
 
-async function submitQuestion(title, content, lessonId) {
+async function submitQuestion(title, content, lessonId, isPublic = false) {
   const submitBtn = document.querySelector('#ask-question-modal button[onclick="submitQuestionForm()"]');
   const errorDiv = document.getElementById('question-error');
   
@@ -2954,7 +3008,8 @@ async function submitQuestion(title, content, lessonId) {
     const response = await axios.post(`${API_BASE}/qa/questions`, {
       title,
       content,
-      lesson_id: lessonId ? parseInt(lessonId) : null
+      lesson_id: lessonId ? parseInt(lessonId) : null,
+      is_public: isPublic
     }, {
       headers: { Authorization: `Bearer ${authToken}` }
     });
@@ -3012,13 +3067,16 @@ async function viewQuestion(questionId) {
               ${question.status === 'open' 
                 ? '<span class="px-2 py-1 rounded text-xs font-semibold bg-orange-100 text-orange-800">Open</span>'
                 : '<span class="px-2 py-1 rounded text-xs font-semibold bg-green-100 text-green-800">Resolved</span>'}
+              ${question.is_public
+                ? '<span class="px-2 py-1 rounded text-xs font-semibold bg-blue-100 text-blue-800"><i class="fas fa-globe mr-1"></i>Public</span>'
+                : '<span class="px-2 py-1 rounded text-xs font-semibold bg-gray-100 text-gray-600"><i class="fas fa-lock mr-1"></i>Private</span>'}
               ${question.lesson_title ? `
                 <span class="px-2 py-1 rounded text-xs bg-indigo-100 text-indigo-800">
-                  <i class="fas fa-book mr-1"></i>${question.lesson_title}
+                  <i class="fas fa-book mr-1"></i>${escapeHtmlSafe(question.lesson_title)}
                 </span>
               ` : ''}
             </div>
-            <h2 class="text-xl font-bold text-gray-800">${question.title}</h2>
+            <h2 class="text-xl font-bold text-gray-800">${escapeHtmlSafe(question.title)}</h2>
             <p class="text-sm text-gray-500 mt-1">
               Asked on ${new Date(question.created_at).toLocaleDateString()} at ${new Date(question.created_at).toLocaleTimeString()}
             </p>
@@ -3031,7 +3089,7 @@ async function viewQuestion(questionId) {
       
       <div class="p-6">
         <div class="bg-gray-50 rounded-lg p-4 mb-6">
-          <p class="text-gray-700 whitespace-pre-wrap">${question.content}</p>
+          <p class="text-gray-700 whitespace-pre-wrap">${escapeHtmlSafe(question.content)}</p>
         </div>
         
         <!-- Replies Section -->
@@ -3046,16 +3104,16 @@ async function viewQuestion(questionId) {
                 <div class="border-l-4 ${reply.author_role === 'professor' || reply.author_role === 'admin' ? 'border-indigo-500 bg-indigo-50' : 'border-gray-300 bg-white'} rounded-lg p-4">
                   <div class="flex items-center justify-between mb-2">
                     <div class="flex items-center gap-2">
-                      <span class="font-semibold text-gray-800">${reply.author_name}</span>
+                      <span class="font-semibold text-gray-800">${escapeHtmlSafe(reply.author_name)}</span>
                       ${reply.author_role === 'professor' || reply.author_role === 'admin' ? `
                         <span class="px-2 py-0.5 rounded text-xs bg-indigo-200 text-indigo-800">
-                          <i class="fas fa-user-tie mr-1"></i>${reply.author_role}
+                          <i class="fas fa-user-tie mr-1"></i>${escapeHtmlSafe(reply.author_role)}
                         </span>
                       ` : ''}
                     </div>
                     <span class="text-sm text-gray-500">${new Date(reply.created_at).toLocaleDateString()}</span>
                   </div>
-                  <p class="text-gray-700 whitespace-pre-wrap">${reply.content}</p>
+                  <p class="text-gray-700 whitespace-pre-wrap">${escapeHtmlSafe(reply.content)}</p>
                 </div>
               `).join('')}
             </div>
@@ -3064,7 +3122,8 @@ async function viewQuestion(questionId) {
           `}
         </div>
         
-        <!-- Add Reply Form -->
+        ${question.student_id === currentUser.id ? `
+        <!-- Add Reply Form (only for own questions) -->
         <div class="border-t pt-6">
           <h4 class="font-semibold text-gray-800 mb-3">Add a Follow-up</h4>
           <textarea id="reply-content-${questionId}" rows="3" 
@@ -3075,6 +3134,7 @@ async function viewQuestion(questionId) {
             <i class="fas fa-reply mr-2"></i>Post Reply
           </button>
         </div>
+        ` : ''}
       </div>
       
       <div class="p-6 border-t bg-gray-50 flex justify-end">
@@ -3319,3 +3379,119 @@ async function markAnnouncementRead(announcementId) {
     console.error('Error marking announcement as read:', error);
   }
 }
+
+function escapeNotificationHtml(text) {
+  if (!text) return '';
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+async function loadNotificationCount() {
+  try {
+    const response = await axios.get(`${API_BASE}/qa/notifications/unread-count`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    if (response.data.success) {
+      const count = response.data.data.unreadCount || 0;
+      const badge = document.getElementById('notification-badge');
+      if (badge) {
+        if (count > 0) {
+          badge.textContent = count > 99 ? '99+' : count;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+    }
+  } catch (error) {
+    console.error('Error loading notification count:', error);
+  }
+}
+
+async function toggleNotificationDropdown() {
+  const dropdown = document.getElementById('notification-dropdown');
+  if (!dropdown) return;
+  
+  if (dropdown.classList.contains('hidden')) {
+    dropdown.classList.remove('hidden');
+    await loadNotifications();
+  } else {
+    dropdown.classList.add('hidden');
+  }
+}
+
+async function loadNotifications() {
+  try {
+    const response = await axios.get(`${API_BASE}/qa/notifications`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    if (response.data.success) {
+      const notifications = response.data.data.notifications || [];
+      const list = document.getElementById('notification-list');
+      if (!list) return;
+      
+      if (notifications.length === 0) {
+        list.innerHTML = '<div class="p-4 text-center text-gray-500 text-sm">No notifications yet</div>';
+        return;
+      }
+      
+      list.innerHTML = notifications.slice(0, 20).map(n => {
+        const safeMessage = escapeNotificationHtml(n.message);
+        return `
+        <div class="p-3 hover:bg-gray-50 cursor-pointer ${n.is_read ? 'opacity-60' : ''}" 
+             onclick="event.stopPropagation(); handleNotificationClick(${n.id}, ${n.reference_id}, '${n.reference_type || ''}')">
+          <div class="flex items-start gap-2">
+            <i class="fas ${n.type === 'professor_reply' ? 'fa-reply text-indigo-500' : n.type === 'new_question' ? 'fa-question-circle text-teal-500' : 'fa-comment text-blue-500'} mt-1"></i>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm text-gray-800 ${n.is_read ? '' : 'font-semibold'}">${safeMessage}</p>
+              <p class="text-xs text-gray-500 mt-1">${new Date(n.created_at).toLocaleDateString()} ${new Date(n.created_at).toLocaleTimeString()}</p>
+            </div>
+            ${!n.is_read ? '<span class="w-2 h-2 bg-blue-500 rounded-full mt-2 flex-shrink-0"></span>' : ''}
+          </div>
+        </div>
+      `;}).join('');
+    }
+  } catch (error) {
+    console.error('Error loading notifications:', error);
+  }
+}
+
+async function handleNotificationClick(notificationId, referenceId, referenceType) {
+  try {
+    await axios.post(`${API_BASE}/qa/notifications/${notificationId}/read`, {}, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    loadNotificationCount();
+  } catch (error) {
+    console.error('Error marking notification as read:', error);
+  }
+  
+  const dropdown = document.getElementById('notification-dropdown');
+  if (dropdown) dropdown.classList.add('hidden');
+  
+  if (referenceType === 'question' && referenceId) {
+    await loadQuestions();
+    viewQuestion(referenceId);
+  }
+}
+
+async function markAllNotificationsRead() {
+  try {
+    await axios.post(`${API_BASE}/qa/notifications/read-all`, {}, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    loadNotificationCount();
+    await loadNotifications();
+  } catch (error) {
+    console.error('Error marking all notifications as read:', error);
+  }
+}
+
+document.addEventListener('click', function(e) {
+  const bellContainer = document.getElementById('notification-bell-container');
+  const dropdown = document.getElementById('notification-dropdown');
+  if (bellContainer && dropdown && !bellContainer.contains(e.target)) {
+    dropdown.classList.add('hidden');
+  }
+});

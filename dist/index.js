@@ -2510,9 +2510,24 @@ async function getUncachableSendGridClient() {
 }
 const qa = new Hono();
 qa.use("/*", requireAuth);
+async function createNotification(userId, type, message, referenceId, referenceType) {
+  try {
+    await execute(`
+      INSERT INTO notifications (user_id, type, message, reference_id, reference_type)
+      VALUES ($1, $2, $3, $4, $5)
+    `, [userId, type, message, referenceId || null, referenceType || null]);
+  } catch (err) {
+    console.error("Failed to create notification:", err);
+  }
+}
 qa.get("/questions", async (c) => {
   try {
     const user = c.get("user");
+    const enrollment = await queryOne(
+      `SELECT cohort_id FROM enrollments WHERE student_id = $1 AND status = 'active' LIMIT 1`,
+      [user.userId]
+    );
+    const cohortId = (enrollment == null ? void 0 : enrollment.cohort_id) || null;
     const questions = await query(`
       SELECT 
         q.*,
@@ -2523,8 +2538,9 @@ qa.get("/questions", async (c) => {
       LEFT JOIN users u ON q.student_id = u.id
       LEFT JOIN lessons l ON q.lesson_id = l.id
       WHERE q.student_id = $1
+         OR (q.is_public = true AND q.cohort_id = $2)
       ORDER BY q.created_at DESC
-    `, [user.userId]);
+    `, [user.userId, cohortId]);
     for (const question of questions) {
       const replies = await query(`
         SELECT qr.*, u.full_name as author_name, u.role as author_role
@@ -2547,7 +2563,7 @@ qa.get("/questions", async (c) => {
 qa.post("/questions", async (c) => {
   try {
     const user = c.get("user");
-    const { title, content, lesson_id } = await c.req.json();
+    const { title, content, lesson_id, is_public } = await c.req.json();
     if (!title || !content) {
       return c.json({ success: false, error: "Title and content are required" }, 400);
     }
@@ -2559,13 +2575,25 @@ qa.post("/questions", async (c) => {
       return c.json({ success: false, error: "Student is not enrolled in any cohort" }, 400);
     }
     const result = await execute(`
-      INSERT INTO questions (student_id, cohort_id, lesson_id, title, content, status)
-      VALUES ($1, $2, $3, $4, $5, 'open')
-    `, [user.userId, enrollment.cohort_id, lesson_id || null, title, content]);
+      INSERT INTO questions (student_id, cohort_id, lesson_id, title, content, status, is_public)
+      VALUES ($1, $2, $3, $4, $5, 'open', $6)
+    `, [user.userId, enrollment.cohort_id, lesson_id || null, title, content, is_public ? true : false]);
     const studentInfo = await queryOne(
       "SELECT full_name, email FROM users WHERE id = $1",
       [user.userId]
     );
+    const professors = await query(
+      `SELECT id FROM users WHERE role IN ('professor', 'admin') AND is_active = true`
+    );
+    for (const prof of professors) {
+      await createNotification(
+        prof.id,
+        "new_question",
+        `New question from ${(studentInfo == null ? void 0 : studentInfo.full_name) || "Student"}: "${title}"`,
+        result.insertedId,
+        "question"
+      );
+    }
     const notifyEmail = process.env.PROFESSOR_NOTIFICATION_EMAIL;
     if (notifyEmail) {
       try {
@@ -2616,7 +2644,10 @@ qa.post("/questions/:id/replies", async (c) => {
     if (!content) {
       return c.json({ success: false, error: "Content is required" }, 400);
     }
-    const question = await queryOne("SELECT * FROM questions WHERE id = $1", [questionId]);
+    const question = await queryOne(
+      "SELECT * FROM questions WHERE id = $1",
+      [questionId]
+    );
     if (!question) {
       return c.json({ success: false, error: "Question not found" }, 404);
     }
@@ -2628,6 +2659,24 @@ qa.post("/questions/:id/replies", async (c) => {
       VALUES ($1, $2, $3)
     `, [questionId, user.userId, content]);
     await execute(`UPDATE questions SET updated_at = NOW() WHERE id = $1`, [questionId]);
+    if (user.role === "student" && question.student_id === user.userId) {
+      const professors = await query(
+        `SELECT id FROM users WHERE role IN ('professor', 'admin') AND is_active = true`
+      );
+      const studentInfo = await queryOne(
+        "SELECT full_name FROM users WHERE id = $1",
+        [user.userId]
+      );
+      for (const prof of professors) {
+        await createNotification(
+          prof.id,
+          "question_followup",
+          `${(studentInfo == null ? void 0 : studentInfo.full_name) || "Student"} added a follow-up to: "${question.title}"`,
+          questionId,
+          "question"
+        );
+      }
+    }
     return c.json({
       success: true,
       data: { id: result.insertedId },
@@ -2731,11 +2780,88 @@ qa.get("/unread-count", async (c) => {
     return c.json({ success: false, error: "Failed to fetch unread count" }, 500);
   }
 });
+qa.get("/notifications", async (c) => {
+  try {
+    const user = c.get("user");
+    const notifications = await query(`
+      SELECT * FROM notifications
+      WHERE user_id = $1
+      ORDER BY created_at DESC
+      LIMIT 50
+    `, [user.userId]);
+    const unreadResult = await queryOne(`
+      SELECT COUNT(*)::int as count
+      FROM notifications
+      WHERE user_id = $1 AND is_read = false
+    `, [user.userId]);
+    return c.json({
+      success: true,
+      data: {
+        notifications: notifications || [],
+        unreadCount: (unreadResult == null ? void 0 : unreadResult.count) || 0
+      }
+    });
+  } catch (error) {
+    console.error("Get notifications error:", error);
+    return c.json({ success: false, error: "Failed to fetch notifications" }, 500);
+  }
+});
+qa.get("/notifications/unread-count", async (c) => {
+  try {
+    const user = c.get("user");
+    const result = await queryOne(`
+      SELECT COUNT(*)::int as count
+      FROM notifications
+      WHERE user_id = $1 AND is_read = false
+    `, [user.userId]);
+    return c.json({
+      success: true,
+      data: { unreadCount: (result == null ? void 0 : result.count) || 0 }
+    });
+  } catch (error) {
+    console.error("Get notification unread count error:", error);
+    return c.json({ success: false, error: "Failed to fetch unread count" }, 500);
+  }
+});
+qa.post("/notifications/:id/read", async (c) => {
+  try {
+    const user = c.get("user");
+    const notificationId = parseInt(c.req.param("id"));
+    await execute(`
+      UPDATE notifications SET is_read = true
+      WHERE id = $1 AND user_id = $2
+    `, [notificationId, user.userId]);
+    return c.json({
+      success: true,
+      message: "Notification marked as read"
+    });
+  } catch (error) {
+    console.error("Mark notification read error:", error);
+    return c.json({ success: false, error: "Failed to mark notification as read" }, 500);
+  }
+});
+qa.post("/notifications/read-all", async (c) => {
+  try {
+    const user = c.get("user");
+    await execute(`
+      UPDATE notifications SET is_read = true
+      WHERE user_id = $1 AND is_read = false
+    `, [user.userId]);
+    return c.json({
+      success: true,
+      message: "All notifications marked as read"
+    });
+  } catch (error) {
+    console.error("Mark all notifications read error:", error);
+    return c.json({ success: false, error: "Failed to mark notifications as read" }, 500);
+  }
+});
 qa.use("/admin/*", requireProfessor);
 qa.get("/admin/questions", async (c) => {
   try {
     const cohortId = c.req.query("cohort_id");
     const status = c.req.query("status");
+    const visibility = c.req.query("visibility");
     let sql = `
       SELECT 
         q.*,
@@ -2760,6 +2886,11 @@ qa.get("/admin/questions", async (c) => {
       sql += ` AND q.status = $${paramIndex}`;
       params.push(status);
       paramIndex++;
+    }
+    if (visibility === "public") {
+      sql += ` AND q.is_public = true`;
+    } else if (visibility === "private") {
+      sql += ` AND q.is_public = false`;
     }
     sql += " ORDER BY q.created_at DESC";
     const questions = await query(sql, params);
@@ -2790,7 +2921,10 @@ qa.post("/admin/questions/:id/replies", async (c) => {
     if (!content) {
       return c.json({ success: false, error: "Content is required" }, 400);
     }
-    const question = await queryOne("SELECT * FROM questions WHERE id = $1", [questionId]);
+    const question = await queryOne(
+      "SELECT * FROM questions WHERE id = $1",
+      [questionId]
+    );
     if (!question) {
       return c.json({ success: false, error: "Question not found" }, 404);
     }
@@ -2799,6 +2933,17 @@ qa.post("/admin/questions/:id/replies", async (c) => {
       VALUES ($1, $2, $3)
     `, [questionId, user.userId, content]);
     await execute(`UPDATE questions SET updated_at = NOW() WHERE id = $1`, [questionId]);
+    const profInfo = await queryOne(
+      "SELECT full_name FROM users WHERE id = $1",
+      [user.userId]
+    );
+    await createNotification(
+      question.student_id,
+      "professor_reply",
+      `${(profInfo == null ? void 0 : profInfo.full_name) || "Professor"} replied to your question: "${question.title}"`,
+      questionId,
+      "question"
+    );
     return c.json({
       success: true,
       data: { id: result.insertedId },
@@ -2812,7 +2957,7 @@ qa.post("/admin/questions/:id/replies", async (c) => {
 qa.put("/admin/questions/:id/resolve", async (c) => {
   try {
     const questionId = parseInt(c.req.param("id"));
-    const question = await queryOne("SELECT * FROM questions WHERE id = $1", [questionId]);
+    const question = await queryOne("SELECT id FROM questions WHERE id = $1", [questionId]);
     if (!question) {
       return c.json({ success: false, error: "Question not found" }, 404);
     }
@@ -3255,6 +3400,19 @@ app.get("/admin", (c) => {
                         <h1 class="text-xl font-bold">Professor Admin Panel</h1>
                     </div>
                     <div class="flex items-center space-x-6">
+                        <div id="admin-notification-bell" class="relative cursor-pointer" onclick="toggleAdminNotificationDropdown()">
+                            <i class="fas fa-bell text-white text-xl hover:text-indigo-200 transition"></i>
+                            <span id="admin-notification-badge" class="hidden absolute -top-2 -right-2 bg-red-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold"></span>
+                            <div id="admin-notification-dropdown" class="hidden absolute right-0 top-10 w-80 bg-white rounded-lg shadow-xl border border-gray-200 z-50 max-h-96 overflow-y-auto">
+                                <div class="p-3 border-b flex justify-between items-center">
+                                    <h3 class="font-semibold text-gray-800">Notifications</h3>
+                                    <button onclick="event.stopPropagation(); markAllAdminNotificationsRead()" class="text-xs text-indigo-600 hover:text-indigo-800">Mark all read</button>
+                                </div>
+                                <div id="admin-notification-list" class="divide-y">
+                                    <div class="p-4 text-center text-gray-500 text-sm">Loading...</div>
+                                </div>
+                            </div>
+                        </div>
                         <a href="/" class="hover:text-indigo-200" onclick="localStorage.setItem('viewAsStudent','1')"><i class="fas fa-user-graduate mr-1"></i>View as Student</a>
                         <a href="/" class="hover:text-indigo-200"><i class="fas fa-home mr-1"></i>Dashboard</a>
                         <button id="admin-logout-btn" class="hover:text-red-200">
@@ -3489,6 +3647,19 @@ app.get("/", (c) => {
                                 <h1 class="text-xl font-bold text-gray-800">Finance Course LMS</h1>
                             </div>
                             <div class="flex items-center space-x-6">
+                                <div id="notification-bell-container" class="relative cursor-pointer" onclick="toggleNotificationDropdown()">
+                                    <i class="fas fa-bell text-gray-600 text-xl hover:text-indigo-600 transition"></i>
+                                    <span id="notification-badge" class="hidden absolute -top-2 -right-2 bg-red-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold"></span>
+                                    <div id="notification-dropdown" class="hidden absolute right-0 top-10 w-80 bg-white rounded-lg shadow-xl border border-gray-200 z-50 max-h-96 overflow-y-auto">
+                                        <div class="p-3 border-b flex justify-between items-center">
+                                            <h3 class="font-semibold text-gray-800">Notifications</h3>
+                                            <button onclick="event.stopPropagation(); markAllNotificationsRead()" class="text-xs text-indigo-600 hover:text-indigo-800">Mark all read</button>
+                                        </div>
+                                        <div id="notification-list" class="divide-y">
+                                            <div class="p-4 text-center text-gray-500 text-sm">Loading...</div>
+                                        </div>
+                                    </div>
+                                </div>
                                 <span id="user-name" class="text-gray-700"></span>
                                 <button id="logout-btn" class="text-red-600 hover:text-red-800">
                                     <i class="fas fa-sign-out-alt mr-1"></i>Logout
