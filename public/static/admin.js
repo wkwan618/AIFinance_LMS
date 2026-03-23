@@ -1590,7 +1590,7 @@ async function loadAttendance() {
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">
                   ${students.map(s => {
-                    const rate = s.attendance_rate || 0;
+                    const rate = parseFloat(s.attendance_rate) || 0;
                     let rateColor = 'text-red-600';
                     if (rate >= 90) rateColor = 'text-green-600';
                     else if (rate >= 75) rateColor = 'text-yellow-600';
@@ -1605,7 +1605,7 @@ async function loadAttendance() {
                         <td class="px-4 py-3 text-center text-sm text-red-600 font-medium">${s.absent_count || 0}</td>
                         <td class="px-4 py-3 text-center text-sm text-yellow-600 font-medium">${s.late_count || 0}</td>
                         <td class="px-4 py-3 text-center">
-                          <span class="text-sm font-bold ${rateColor}">${rate > 0 ? rate.toFixed(0) + '%' : '-'}</span>
+                          <span class="text-sm font-bold ${rateColor}">${rate > 0 ? Math.round(rate) + '%' : '-'}</span>
                         </td>
                         <td class="px-4 py-3 text-center">
                           <button onclick="viewStudentAttendance(${s.user_id})" class="text-indigo-600 hover:text-indigo-900">
