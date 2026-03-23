@@ -1630,7 +1630,16 @@ async function loadAttendance() {
     
   } catch (error) {
     console.error('Error loading attendance:', error);
-    showError('Failed to load attendance data');
+    const panel = document.getElementById('attendance-panel');
+    if (panel) {
+      panel.innerHTML = `
+        <div class="bg-red-50 border border-red-200 rounded-lg p-6">
+          <p class="text-red-700 font-medium">Failed to load attendance data</p>
+          <p class="text-red-600 text-sm mt-1">${error.message || 'Unknown error'}</p>
+          <button onclick="loadAttendance()" class="mt-3 bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 text-sm">Retry</button>
+        </div>
+      `;
+    }
   }
 }
 
