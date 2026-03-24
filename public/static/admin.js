@@ -2114,7 +2114,7 @@ function showQRCode(sessionCode) {
     text: checkinUrl,
     width: 256,
     height: 256,
-    colorDark: "#4f46e5",
+    colorDark: "#000000",
     colorLight: "#ffffff",
     correctLevel: QRCode.CorrectLevel.H
   });
