@@ -1860,19 +1860,18 @@ window.saveDateAttendance = async function(dateStr) {
 window.emailAbsentStudents = async function(dateStr) {
   try {
     const rows = document.querySelectorAll('#date-attendance-list tr');
-    const absentStudents = [];
+    const absentStudentIds = [];
     
     rows.forEach(row => {
       const status = row.querySelector('.attendance-status').value;
-      if (status === 'absent' || status === '') {
-        const name = row.querySelector('.text-sm.font-medium')?.textContent || '';
+      if (status === 'absent') {
         const studentId = row.dataset.studentId;
-        if (name) absentStudents.push({ id: parseInt(studentId), name });
+        if (studentId) absentStudentIds.push(parseInt(studentId));
       }
     });
     
-    if (absentStudents.length === 0) {
-      alert('No absent students found for this date.');
+    if (absentStudentIds.length === 0) {
+      alert('No students marked as "Absent" for this date.\n\nPlease mark absent students first, save the attendance, then use this button.');
       return;
     }
 
@@ -1880,190 +1879,45 @@ window.emailAbsentStudents = async function(dateStr) {
     
     document.querySelector('.modal')?.remove();
     
-    const emailModal = document.createElement('div');
-    emailModal.className = 'modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
-    emailModal.innerHTML = `
-      <div class="bg-white rounded-lg p-6 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-        <div class="flex justify-between items-center mb-4">
-          <h2 class="text-2xl font-bold">
-            <i class="fas fa-envelope mr-2 text-red-600"></i>Email Absent Students
-          </h2>
-          <button onclick="this.closest('.modal').remove()" class="text-gray-500 hover:text-gray-700">
-            <i class="fas fa-times text-xl"></i>
-          </button>
-        </div>
-        
-        <div class="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-          <p class="text-sm text-red-700">
-            <i class="fas fa-users mr-1"></i>
-            <strong>${absentStudents.length}</strong> absent/unmarked student${absentStudents.length > 1 ? 's' : ''} on <strong>${displayDate}</strong>
-          </p>
-          <p class="text-xs text-red-600 mt-1">${absentStudents.map(s => s.name).join(', ')}</p>
-        </div>
-        
-        <div class="space-y-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Subject</label>
-            <input type="text" id="absent-email-subject" class="w-full px-3 py-2 border rounded-lg" 
-              value="Absence Notice - FB6783 Applications of Advanced Derivatives & AI in Finance (${dateStr})">
-          </div>
-          
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Email Body</label>
-            <div id="absent-email-body" contenteditable="true" class="w-full px-4 py-3 border rounded-lg min-h-[200px] focus:ring-2 focus:ring-indigo-500 prose prose-sm max-w-none" style="outline: none;">
-              <p>Dear {{first_name}},</p>
-              <p>I noticed that you were absent from our class on <strong>${displayDate}</strong>.</p>
-              <p>Attendance is an important component of this course, and I wanted to reach out to ensure everything is okay. If there were extenuating circumstances, please let me know so we can discuss any accommodations.</p>
-              <p>Please also note that any materials or announcements covered during the session are available on the <a href="https://ai-finance-lms.replit.app">course LMS platform</a>.</p>
-              <p>Best regards,<br>Professor</p>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <input type="checkbox" id="absent-only-marked" checked class="rounded">
-            <label for="absent-only-marked" class="text-sm text-gray-700">Only email students marked as "Absent" (exclude unmarked)</label>
-          </div>
-        </div>
-        
-        <div class="flex justify-end space-x-3 mt-6">
-          <button onclick="this.closest('.modal').remove()" class="px-4 py-2 border rounded-lg hover:bg-gray-100">Cancel</button>
-          <button onclick="previewAbsentEmail('${dateStr}')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">
-            <i class="fas fa-eye mr-2"></i>Preview
-          </button>
-          <button onclick="sendAbsentEmail('${dateStr}')" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg" id="send-absent-btn">
-            <i class="fas fa-paper-plane mr-2"></i>Send to ${absentStudents.length} Students
-          </button>
-        </div>
-      </div>
-    `;
+    window._pendingAbsentEmail = {
+      studentIds: absentStudentIds,
+      dateStr: dateStr,
+      displayDate: displayDate
+    };
     
-    document.body.appendChild(emailModal);
+    switchTab('email');
+    
+    setTimeout(() => {
+      const pending = window._pendingAbsentEmail;
+      if (!pending) return;
+      
+      const selectedRadio = document.querySelector('input[name="email-recipient"][value="selected"]');
+      if (selectedRadio) {
+        selectedRadio.checked = true;
+        toggleEmailRecipientOptions();
+      }
+      
+      setTimeout(() => {
+        const checkboxes = document.querySelectorAll('#email-student-list input[type="checkbox"]');
+        checkboxes.forEach(cb => {
+          cb.checked = pending.studentIds.includes(parseInt(cb.value));
+        });
+        
+        document.getElementById('email-subject').value = `Absence Notice - FB6783 Applications of Advanced Derivatives & AI in Finance (${pending.dateStr})`;
+        
+        setEmailBodyHtml(`<p>Dear {{first_name}},</p>
+<p>I noticed that you were absent from our class on <strong>${pending.displayDate}</strong>.</p>
+<p>Attendance is an important component of this course, and I wanted to reach out to ensure everything is okay. If there were extenuating circumstances, please let me know so we can discuss any accommodations.</p>
+<p>Please also note that any materials or announcements covered during the session are available on the <a href="https://ai-finance-lms.replit.app">course LMS platform</a>.</p>
+<p>Best regards,<br>Professor</p>`);
+        
+        window._pendingAbsentEmail = null;
+      }, 500);
+    }, 300);
     
   } catch (error) {
     console.error('Error:', error);
     alert('Failed to prepare absent email');
-  }
-};
-
-window.previewAbsentEmail = function(dateStr) {
-  const subject = document.getElementById('absent-email-subject').value;
-  const body = document.getElementById('absent-email-body').innerHTML;
-  
-  const previewHtml = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-      <div style="background: linear-gradient(135deg, #667eea, #764ba2); padding: 20px; border-radius: 8px 8px 0 0;">
-        <h1 style="color: white; margin: 0; font-size: 18px;">Finance Course LMS</h1>
-        <p style="color: rgba(255,255,255,0.8); margin: 5px 0 0 0; font-size: 13px;">CityU MBA Program</p>
-      </div>
-      <div style="padding: 24px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px;">
-        ${body.replace(/\{\{first_name\}\}/g, 'Student').replace(/\{\{surname\}\}/g, '').replace(/\{\{full_name\}\}/g, 'Student Name').replace(/\{\{email\}\}/g, 'student@cityu.edu.hk')}
-      </div>
-    </div>
-  `;
-  
-  const previewModal = document.createElement('div');
-  previewModal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4';
-  previewModal.innerHTML = `
-    <div class="bg-white rounded-lg p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto">
-      <div class="flex justify-between items-center mb-4">
-        <h3 class="text-lg font-bold">Email Preview</h3>
-        <button onclick="this.closest('.fixed').remove()" class="text-gray-500 hover:text-gray-700">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-      <div class="mb-3 p-2 bg-gray-50 rounded">
-        <p class="text-sm"><strong>Subject:</strong> ${subject}</p>
-      </div>
-      <div class="border rounded-lg p-4">
-        ${previewHtml}
-      </div>
-      <div class="mt-4 text-right">
-        <button onclick="this.closest('.fixed').remove()" class="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300">Close Preview</button>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(previewModal);
-};
-
-window.sendAbsentEmail = async function(dateStr) {
-  try {
-    const sendBtn = document.getElementById('send-absent-btn');
-    sendBtn.disabled = true;
-    sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Sending...';
-    
-    const onlyMarked = document.getElementById('absent-only-marked').checked;
-    
-    const cohortId = currentAttendanceCohortId;
-    const [recordsRes, studentsRes] = await Promise.all([
-      axios.get(`${API_BASE}/attendance/date/${cohortId}/${dateStr}`, { headers: { Authorization: `Bearer ${authToken}` } }),
-      axios.get(`${API_BASE}/admin/students`, { headers: { Authorization: `Bearer ${authToken}` } })
-    ]);
-    
-    const records = recordsRes.data.success ? recordsRes.data.data : [];
-    const studentsData = studentsRes.data.success ? studentsRes.data.data : {};
-    const allStudents = studentsData.students || studentsData || [];
-    const cohortStudents = allStudents.filter(s => s.cohort_id === cohortId);
-    
-    const recordMap = {};
-    records.forEach(r => { recordMap[r.student_id] = r; });
-    
-    const absentIds = cohortStudents
-      .filter(s => {
-        const rec = recordMap[s.id];
-        if (onlyMarked) {
-          return rec && rec.status === 'absent';
-        }
-        return !rec || rec.status === 'absent';
-      })
-      .map(s => s.id);
-    
-    if (absentIds.length === 0) {
-      alert('No absent students to email.');
-      sendBtn.disabled = false;
-      sendBtn.innerHTML = '<i class="fas fa-paper-plane mr-2"></i>Send';
-      return;
-    }
-    
-    const subject = document.getElementById('absent-email-subject').value;
-    const bodyHtml = document.getElementById('absent-email-body').innerHTML;
-    
-    const wrappedHtml = `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <div style="background: linear-gradient(135deg, #667eea, #764ba2); padding: 20px; border-radius: 8px 8px 0 0;">
-          <h1 style="color: white; margin: 0; font-size: 18px;">Finance Course LMS</h1>
-          <p style="color: rgba(255,255,255,0.8); margin: 5px 0 0 0; font-size: 13px;">CityU MBA Program</p>
-        </div>
-        <div style="padding: 24px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px; line-height: 1.6;">
-          ${bodyHtml}
-        </div>
-      </div>
-    `;
-    
-    const response = await axios.post(`${API_BASE}/admin/email/send`, {
-      subject,
-      html_body: wrappedHtml,
-      text_body: bodyHtml.replace(/<[^>]+>/g, ''),
-      recipient_type: 'selected',
-      student_ids: absentIds
-    }, { headers: { Authorization: `Bearer ${authToken}` } });
-    
-    if (response.data.success) {
-      const d = response.data.data;
-      alert(`Absence notification sent!\n\nSent: ${d.sent}\nFailed: ${d.failed}\nSkipped (no real email): ${d.skipped_placeholder || 0}`);
-      document.querySelector('.modal')?.remove();
-    } else {
-      alert('Error: ' + (response.data.error || 'Failed to send emails'));
-      sendBtn.disabled = false;
-      sendBtn.innerHTML = '<i class="fas fa-paper-plane mr-2"></i>Send';
-    }
-  } catch (error) {
-    console.error('Error:', error);
-    alert('Failed to send absence emails: ' + (error.response?.data?.error || error.message));
-    const sendBtn = document.getElementById('send-absent-btn');
-    if (sendBtn) {
-      sendBtn.disabled = false;
-      sendBtn.innerHTML = '<i class="fas fa-paper-plane mr-2"></i>Send';
-    }
   }
 };
 
@@ -4216,6 +4070,7 @@ async function loadEmailPanel() {
               <button onclick="insertEmailTemplate('announcement')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200">Announcement</button>
               <button onclick="insertEmailTemplate('reminder')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200">Reminder</button>
               <button onclick="insertEmailTemplate('assignment')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200">Assignment</button>
+              <button onclick="insertEmailTemplate('absence')" class="text-xs bg-red-100 text-red-700 px-2 py-1 rounded hover:bg-red-200">Absence</button>
               <span class="border-l border-gray-300 mx-1"></span>
               <select onchange="if(this.value){emailInsertText(this.value);this.value='';}" class="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded hover:bg-blue-100 border-0 cursor-pointer" style="width:auto">
                 <option value="" disabled selected>+ Insert Name</option>
@@ -4549,6 +4404,14 @@ function insertEmailTemplate(type) {
   <li><strong>Instructions:</strong> [Brief description]</li>
 </ul>
 <p>Please log in to the LMS to view the full details and submit your work.</p>
+<p>Best regards,<br>Professor</p>`
+    },
+    absence: {
+      subject: 'Absence Notice - FB6783 Applications of Advanced Derivatives & AI in Finance',
+      body: `<p>Dear {{first_name}},</p>
+<p>I noticed that you were absent from our class on <strong>[Date]</strong>.</p>
+<p>Attendance is an important component of this course, and I wanted to reach out to ensure everything is okay. If there were extenuating circumstances, please let me know so we can discuss any accommodations.</p>
+<p>Please also note that any materials or announcements covered during the session are available on the <a href="https://ai-finance-lms.replit.app">course LMS platform</a>.</p>
 <p>Best regards,<br>Professor</p>`
     }
   };
