@@ -358,7 +358,7 @@ app.get('/summary/:cohortId', requireAuth, requireProfessor, async (c) => {
       FROM users u
       INNER JOIN enrollments e ON u.id = e.student_id
       LEFT JOIN attendance a ON u.id = a.student_id AND a.cohort_id = $1
-      WHERE e.cohort_id = $1 AND e.status = 'active' AND u.role = 'student'
+      WHERE e.cohort_id = $1 AND e.status = 'active' AND u.role = 'student' AND u.is_active = true
       GROUP BY u.id, u.full_name, u.student_id, u.email
       ORDER BY u.full_name
     `, [cohortId]);

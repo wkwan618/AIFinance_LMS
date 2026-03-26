@@ -1717,7 +1717,7 @@ window.openDateAttendance = async function(dateStr) {
     const records = recordsRes.data.success ? recordsRes.data.data : [];
     const studentsData = studentsRes.data.success ? studentsRes.data.data : {};
     const allStudents = studentsData.students || studentsData || [];
-    const cohortStudents = allStudents.filter(s => s.cohort_id === cohortId);
+    const cohortStudents = allStudents.filter(s => s.cohort_id === cohortId && s.is_active !== false);
 
     const recordMap = {};
     records.forEach(r => { recordMap[r.student_id] = r; });
