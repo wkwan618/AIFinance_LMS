@@ -4,9 +4,11 @@ import app from './index'
 
 app.use('/static/*', serveStatic({ root: './dist' }))
 
+const port = parseInt(process.env.PORT || '5000', 10)
+
 serve({
   fetch: app.fetch,
-  port: 5000,
+  port,
   hostname: '0.0.0.0',
 }, (info) => {
   console.log(`Server running on http://${info.address}:${info.port}`)

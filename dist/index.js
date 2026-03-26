@@ -899,6 +899,42 @@ admin.put("/students/:id", async (c) => {
     return c.json({ success: false, error: "Failed to update student" }, 500);
   }
 });
+admin.post("/students/:id/photo", async (c) => {
+  try {
+    const id = parseInt(c.req.param("id"));
+    const body = await c.req.parseBody();
+    const file = body["photo"];
+    if (!file || typeof file === "string") {
+      return c.json({ success: false, error: "No photo file provided" }, 400);
+    }
+    const mime = file.type;
+    if (!mime.startsWith("image/")) {
+      return c.json({ success: false, error: "File must be an image" }, 400);
+    }
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    if (buffer.length > 5 * 1024 * 1024) {
+      return c.json({ success: false, error: "Photo must be under 5MB" }, 400);
+    }
+    await execute(
+      "UPDATE users SET photo_data = $1, photo_mime = $2 WHERE id = $3",
+      [buffer, mime, id]
+    );
+    return c.json({ success: true, message: "Photo uploaded successfully" });
+  } catch (error) {
+    console.error("Photo upload error:", error);
+    return c.json({ success: false, error: error.message || "Failed to upload photo" }, 500);
+  }
+});
+admin.delete("/students/:id/photo", async (c) => {
+  try {
+    const id = parseInt(c.req.param("id"));
+    await execute("UPDATE users SET photo_data = NULL, photo_mime = NULL WHERE id = $1", [id]);
+    return c.json({ success: true, message: "Photo removed" });
+  } catch (error) {
+    return c.json({ success: false, error: error.message }, 500);
+  }
+});
 admin.delete("/students/:id", async (c) => {
   try {
     const id = parseInt(c.req.param("id"));
@@ -1583,15 +1619,16 @@ app$2.get("/dates/:cohortId", requireAuth, requireProfessor, async (c) => {
     const cohortId = parseInt(c.req.param("cohortId"));
     const dates = await query(`
       SELECT 
-        attendance_date,
-        COUNT(CASE WHEN status = 'present' THEN 1 END)::int as present_count,
-        COUNT(CASE WHEN status = 'absent' THEN 1 END)::int as absent_count,
-        COUNT(CASE WHEN status = 'late' THEN 1 END)::int as late_count,
+        a.attendance_date,
+        COUNT(CASE WHEN a.status = 'present' THEN 1 END)::int as present_count,
+        COUNT(CASE WHEN a.status = 'absent' THEN 1 END)::int as absent_count,
+        COUNT(CASE WHEN a.status = 'late' THEN 1 END)::int as late_count,
         COUNT(*)::int as total_count
-      FROM attendance
-      WHERE cohort_id = $1
-      GROUP BY attendance_date
-      ORDER BY attendance_date DESC
+      FROM attendance a
+      INNER JOIN users u ON a.student_id = u.id
+      WHERE a.cohort_id = $1 AND u.is_active = true
+      GROUP BY a.attendance_date
+      ORDER BY a.attendance_date DESC
     `, [cohortId]);
     return c.json({ success: true, data: dates });
   } catch (error) {
@@ -1696,7 +1733,7 @@ app$2.get("/summary/:cohortId", requireAuth, requireProfessor, async (c) => {
       FROM users u
       INNER JOIN enrollments e ON u.id = e.student_id
       LEFT JOIN attendance a ON u.id = a.student_id AND a.cohort_id = $1
-      WHERE e.cohort_id = $1 AND e.status = 'active' AND u.role = 'student'
+      WHERE e.cohort_id = $1 AND e.status = 'active' AND u.role = 'student' AND u.is_active = true
       GROUP BY u.id, u.full_name, u.student_id, u.email
       ORDER BY u.full_name
     `, [cohortId]);
@@ -3744,118 +3781,156 @@ app.get("/checkin", (c) => {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Check-in - Finance Course LMS</title>
-        <script src="https://cdn.tailwindcss.com"><\/script>
-        <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+        <style>
+          * { margin: 0; padding: 0; box-sizing: border-box; }
+          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #6366f1, #9333ea); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+          .card { background: #fff; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); padding: 32px; width: 100%; max-width: 400px; }
+          .header { text-align: center; margin-bottom: 24px; }
+          .header .icon { font-size: 48px; margin-bottom: 12px; }
+          .header h1 { font-size: 24px; font-weight: 700; color: #1f2937; margin-bottom: 4px; }
+          .header p { color: #6b7280; font-size: 14px; }
+          .code-box { background: #eef2ff; border-radius: 8px; padding: 16px; text-align: center; margin-bottom: 20px; }
+          .code-box .label { font-size: 13px; color: #6b7280; margin-bottom: 4px; }
+          .code-box .code { font-size: 28px; font-weight: 700; color: #4f46e5; letter-spacing: 2px; }
+          .form-group { margin-bottom: 16px; }
+          .form-group label { display: block; font-size: 14px; font-weight: 500; color: #374151; margin-bottom: 6px; }
+          .form-group input { width: 100%; padding: 12px 16px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 16px; outline: none; transition: border-color 0.2s; }
+          .form-group input:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
+          .btn { width: 100%; padding: 14px; background: #4f46e5; color: #fff; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+          .btn:hover { background: #4338ca; }
+          .btn:disabled { background: #9ca3af; cursor: not-allowed; }
+          .back-link { display: block; text-align: center; margin-top: 20px; color: #4f46e5; text-decoration: none; font-size: 14px; }
+          .back-link:hover { color: #4338ca; }
+          .msg { padding: 14px; border-radius: 8px; margin-bottom: 16px; display: flex; align-items: center; gap: 12px; }
+          .msg.success { background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d; }
+          .msg.error { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+          .msg .msg-icon { font-size: 24px; flex-shrink: 0; }
+          .msg .msg-text p { margin: 0; }
+          .msg .msg-text .title { font-weight: 600; }
+          .msg .msg-text .detail { font-size: 13px; margin-top: 2px; }
+          .hidden { display: none; }
+          .spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid #fff; border-top-color: transparent; border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-right: 8px; }
+          @keyframes spin { to { transform: rotate(360deg); } }
+        </style>
     </head>
-    <body class="bg-gradient-to-br from-indigo-500 to-purple-600 min-h-screen flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
-            <div class="text-center mb-8">
-                <i class="fas fa-qrcode text-6xl text-indigo-600 mb-4"></i>
-                <h1 class="text-3xl font-bold text-gray-800 mb-2">Attendance Check-in</h1>
-                <p class="text-gray-600">Finance Course LMS</p>
+    <body>
+        <div class="card">
+            <div class="header">
+                <div class="icon">📋</div>
+                <h1>Attendance Check-in</h1>
+                <p>Finance Course LMS</p>
             </div>
             
-            <div id="checkin-form">
-                ${code ? `
-                <div class="mb-6 p-4 bg-indigo-50 rounded-lg text-center">
-                    <p class="text-sm text-gray-600 mb-2">Session Code:</p>
-                    <p class="text-2xl font-bold text-indigo-600">${code}</p>
-                </div>
-                ` : ""}
-                
-                <div id="message" class="hidden mb-4 p-4 rounded-lg"></div>
-                
-                <form id="login-checkin-form" class="space-y-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
-                        <input type="email" id="checkin-email" required 
-                               class="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-indigo-500"
-                               placeholder="your.email@cityu.edu.hk">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
-                        <input type="password" id="checkin-password" required 
-                               class="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-indigo-500"
-                               placeholder="Your password">
-                    </div>
-                    <button type="submit" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700">
-                        <i class="fas fa-check-circle mr-2"></i>Check In
-                    </button>
-                </form>
-                
-                <div class="mt-6 text-center">
-                    <a href="/" class="text-sm text-indigo-600 hover:text-indigo-800">
-                        <i class="fas fa-arrow-left mr-1"></i>Back to Dashboard
-                    </a>
-                </div>
+            ${code ? `
+            <div class="code-box">
+                <div class="label">Session Code</div>
+                <div class="code">${code}</div>
             </div>
+            ` : ""}
+            
+            <div id="message" class="hidden"></div>
+            
+            <form id="login-checkin-form">
+                <div class="form-group">
+                    <label for="checkin-email">Email</label>
+                    <input type="email" id="checkin-email" required autocomplete="email" placeholder="your.email@cityu.edu.hk">
+                </div>
+                <div class="form-group">
+                    <label for="checkin-password">Password</label>
+                    <input type="password" id="checkin-password" required autocomplete="current-password" placeholder="Your password">
+                </div>
+                <button type="submit" class="btn" id="submit-btn">✓ Check In</button>
+            </form>
+            
+            <a href="/" class="back-link">← Back to Dashboard</a>
         </div>
 
-        <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"><\/script>
         <script>
-          const code = '${code || ""}';
+          var code = '${code || ""}';
+          var form = document.getElementById('login-checkin-form');
+          var messageDiv = document.getElementById('message');
+          var submitBtn = document.getElementById('submit-btn');
           
-          document.getElementById('login-checkin-form').addEventListener('submit', async (e) => {
+          form.addEventListener('submit', function(e) {
             e.preventDefault();
             
-            const email = document.getElementById('checkin-email').value;
-            const password = document.getElementById('checkin-password').value;
-            const messageDiv = document.getElementById('message');
+            var email = document.getElementById('checkin-email').value;
+            var password = document.getElementById('checkin-password').value;
             
-            try {
-              const loginResponse = await axios.post('/api/auth/login', { email, password });
-              
-              if (!loginResponse.data.success) {
-                throw new Error(loginResponse.data.error || 'Login failed');
-              }
-              
-              const token = loginResponse.data.data.token;
-              
-              const checkinResponse = await axios.post('/api/attendance/checkin',
-                { sessionCode: code },
-                { headers: { Authorization: \`Bearer \${token}\` }}
-              );
-              
-              if (checkinResponse.data.success) {
-                messageDiv.className = 'block mb-4 p-4 rounded-lg bg-green-50 border border-green-200';
-                messageDiv.innerHTML = \`
-                  <div class="flex items-center text-green-700">
-                    <i class="fas fa-check-circle text-2xl mr-3"></i>
-                    <div>
-                      <p class="font-semibold">Check-in Successful!</p>
-                      <p class="text-sm">Your attendance has been recorded.</p>
-                    </div>
-                  </div>
-                \`;
-                document.getElementById('login-checkin-form').style.display = 'none';
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner"></span>Checking in...';
+            
+            var xhr1 = new XMLHttpRequest();
+            xhr1.open('POST', '/api/auth/login');
+            xhr1.setRequestHeader('Content-Type', 'application/json');
+            xhr1.onload = function() {
+              try {
+                var loginData = JSON.parse(xhr1.responseText);
+                if (!loginData.success) {
+                  showMsg('error', 'Login Failed', loginData.error || 'Invalid credentials');
+                  resetBtn();
+                  return;
+                }
                 
-                setTimeout(() => { window.location.href = '/'; }, 3000);
-              } else {
-                throw new Error(checkinResponse.data.error || 'Check-in failed');
+                var token = loginData.data.token;
+                
+                var xhr2 = new XMLHttpRequest();
+                xhr2.open('POST', '/api/attendance/checkin');
+                xhr2.setRequestHeader('Content-Type', 'application/json');
+                xhr2.setRequestHeader('Authorization', 'Bearer ' + token);
+                xhr2.onload = function() {
+                  try {
+                    var checkinData = JSON.parse(xhr2.responseText);
+                    if (checkinData.success) {
+                      showMsg('success', 'Check-in Successful!', 'Your attendance has been recorded.');
+                      form.style.display = 'none';
+                      setTimeout(function() { window.location.href = '/'; }, 3000);
+                    } else {
+                      showMsg('error', 'Check-in Failed', checkinData.error || 'Unknown error');
+                      resetBtn();
+                    }
+                  } catch(err) {
+                    showMsg('error', 'Check-in Failed', 'Server error');
+                    resetBtn();
+                  }
+                };
+                xhr2.onerror = function() {
+                  showMsg('error', 'Network Error', 'Could not connect to server');
+                  resetBtn();
+                };
+                xhr2.send(JSON.stringify({ sessionCode: code }));
+                
+              } catch(err) {
+                showMsg('error', 'Error', 'Server error');
+                resetBtn();
               }
-            } catch (error) {
-              console.error('Check-in error:', error);
-              messageDiv.className = 'block mb-4 p-4 rounded-lg bg-red-50 border border-red-200';
-              messageDiv.innerHTML = \`
-                <div class="flex items-center text-red-700">
-                  <i class="fas fa-exclamation-circle text-2xl mr-3"></i>
-                  <div>
-                    <p class="font-semibold">Check-in Failed</p>
-                    <p class="text-sm">\${error.response?.data?.error || error.message}</p>
-                  </div>
-                </div>
-              \`;
-            }
+            };
+            xhr1.onerror = function() {
+              showMsg('error', 'Network Error', 'Could not connect to server');
+              resetBtn();
+            };
+            xhr1.send(JSON.stringify({ email: email, password: password }));
           });
+          
+          function showMsg(type, title, detail) {
+            messageDiv.className = 'msg ' + type;
+            messageDiv.innerHTML = '<div class="msg-icon">' + (type === 'success' ? '✅' : '❌') + '</div><div class="msg-text"><p class="title">' + title + '</p><p class="detail">' + detail + '</p></div>';
+          }
+          
+          function resetBtn() {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '✓ Check In';
+          }
         <\/script>
     </body>
     </html>
   `);
 });
 app.use("/static/*", serveStatic({ root: "./dist" }));
+const port = parseInt(process.env.PORT || "5000", 10);
 serve({
   fetch: app.fetch,
-  port: 5e3,
+  port,
   hostname: "0.0.0.0"
 }, (info) => {
   console.log(`Server running on http://${info.address}:${info.port}`);

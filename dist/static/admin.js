@@ -547,8 +547,34 @@ async function openStudentModal(student = null) {
   
   title.textContent = student ? 'Edit Student' : 'Add New Student';
   
+  const initials = student ? (student.full_name || '').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() : '';
+  const photoUrl = student ? `/api/users/${student.id}/photo?t=${Date.now()}` : '';
+  
   form.innerHTML = `
     <div class="space-y-4">
+      ${student ? `
+      <div class="flex items-center gap-4">
+        <div id="student-photo-area" class="relative group cursor-pointer" onclick="document.getElementById('photo-file-input').click()">
+          <div id="student-photo-preview" class="w-20 h-20 rounded-full overflow-hidden border-2 border-gray-200 flex items-center justify-center bg-indigo-100 text-indigo-600 font-bold text-xl">
+            <img src="${photoUrl}" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            <span style="display:none" class="w-full h-full flex items-center justify-center">${initials}</span>
+          </div>
+          <div class="absolute inset-0 rounded-full bg-black bg-opacity-40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+            <i class="fas fa-camera text-white text-lg"></i>
+          </div>
+        </div>
+        <div class="flex-1">
+          <div id="photo-drop-zone" class="border-2 border-dashed border-gray-300 rounded-lg p-3 text-center hover:border-indigo-400 hover:bg-indigo-50 transition-colors cursor-pointer"
+               onclick="document.getElementById('photo-file-input').click()">
+            <p class="text-sm text-gray-500"><i class="fas fa-cloud-upload-alt mr-1"></i>Drag photo here or click to upload</p>
+            <p class="text-xs text-gray-400 mt-1">JPG, PNG up to 5MB</p>
+          </div>
+          <input type="file" id="photo-file-input" accept="image/*" class="hidden">
+          <div id="photo-upload-status" class="mt-1"></div>
+        </div>
+      </div>
+      ` : ''}
+      
       <div>
         <label class="block text-sm font-medium mb-1">Full Name *</label>
         <input type="text" id="student-name" value="${student?.full_name || ''}" required
@@ -638,6 +664,60 @@ async function openStudentModal(student = null) {
     e.preventDefault();
     saveStudent(student?.id);
   };
+  
+  if (student) {
+    const fileInput = document.getElementById('photo-file-input');
+    const dropZone = document.getElementById('photo-drop-zone');
+    
+    const handlePhotoFile = async (file) => {
+      if (!file || !file.type.startsWith('image/')) {
+        alert('Please select an image file');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Photo must be under 5MB');
+        return;
+      }
+      
+      const statusDiv = document.getElementById('photo-upload-status');
+      statusDiv.innerHTML = '<p class="text-xs text-indigo-600"><i class="fas fa-spinner fa-spin mr-1"></i>Uploading...</p>';
+      
+      const formData = new FormData();
+      formData.append('photo', file);
+      
+      try {
+        const res = await axios.post(`${API_BASE}/admin/students/${student.id}/photo`, formData, {
+          headers: { Authorization: `Bearer ${authToken}` }
+        });
+        if (res.data.success) {
+          statusDiv.innerHTML = '<p class="text-xs text-green-600"><i class="fas fa-check mr-1"></i>Photo uploaded!</p>';
+          const preview = document.querySelector('#student-photo-preview img');
+          preview.src = `/api/users/${student.id}/photo?t=${Date.now()}`;
+          preview.style.display = 'block';
+          preview.nextElementSibling.style.display = 'none';
+        } else {
+          statusDiv.innerHTML = `<p class="text-xs text-red-600"><i class="fas fa-times mr-1"></i>${res.data.error}</p>`;
+        }
+      } catch (err) {
+        statusDiv.innerHTML = `<p class="text-xs text-red-600"><i class="fas fa-times mr-1"></i>${err.response?.data?.error || 'Upload failed'}</p>`;
+      }
+    };
+    
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files[0]) handlePhotoFile(e.target.files[0]);
+    });
+    
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => { e.preventDefault(); e.stopPropagation(); dropZone.classList.add('border-indigo-500', 'bg-indigo-50'); });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => { e.preventDefault(); e.stopPropagation(); dropZone.classList.remove('border-indigo-500', 'bg-indigo-50'); });
+    });
+    dropZone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer.files[0];
+      if (file) handlePhotoFile(file);
+    });
+  }
   
   modal.classList.add('active');
 }
@@ -1568,10 +1648,27 @@ async function loadAttendance() {
         </div>
 
         <div class="bg-white rounded-lg shadow p-6">
-          <h2 class="text-lg font-bold mb-4 flex items-center">
-            <i class="fas fa-chart-bar mr-2 text-indigo-600"></i>
-            Student Summary (${totalDates} class${totalDates !== 1 ? 'es' : ''} recorded)
-          </h2>
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+            <h2 class="text-lg font-bold flex items-center">
+              <i class="fas fa-chart-bar mr-2 text-indigo-600"></i>
+              Student Summary (${students.length} students, ${totalDates} class${totalDates !== 1 ? 'es' : ''})
+            </h2>
+            <div class="flex gap-2 items-center">
+              <div class="relative">
+                <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                <input type="text" id="attendance-search" placeholder="Search students..." 
+                       class="pl-9 pr-3 py-2 border rounded-lg text-sm w-56 focus:ring-2 focus:ring-indigo-500"
+                       oninput="filterAttendanceTable()">
+              </div>
+              <select id="attendance-rate-filter" class="border rounded-lg px-3 py-2 text-sm" onchange="filterAttendanceTable()">
+                <option value="all">All</option>
+                <option value="low">Low attendance (&lt;75%)</option>
+                <option value="medium">75-89%</option>
+                <option value="high">90%+</option>
+                <option value="norecord">No records</option>
+              </select>
+            </div>
+          </div>
           
           ${students.length === 0 ? `
             <p class="text-gray-600">No students enrolled in this cohort.</p>
@@ -1588,24 +1685,32 @@ async function loadAttendance() {
                     <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Details</th>
                   </tr>
                 </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
+                <tbody class="bg-white divide-y divide-gray-200" id="attendance-summary-tbody">
                   ${students.map(s => {
-                    const rate = s.attendance_rate || 0;
+                    const rate = parseFloat(s.attendance_rate) || 0;
                     let rateColor = 'text-red-600';
                     if (rate >= 90) rateColor = 'text-green-600';
                     else if (rate >= 75) rateColor = 'text-yellow-600';
                     
                     return `
-                      <tr class="hover:bg-gray-50">
+                      <tr class="hover:bg-gray-50 attendance-row" data-name="${(s.full_name || '').toLowerCase()}" data-email="${(s.email || '').toLowerCase()}" data-sid="${(s.student_id || '').toLowerCase()}" data-rate="${rate}" data-records="${s.total_records || 0}">
                         <td class="px-4 py-3 whitespace-nowrap">
-                          <div class="text-sm font-medium text-gray-900">${s.full_name}</div>
-                          <div class="text-xs text-gray-500">${s.student_id || ''} ${s.email}</div>
+                          <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full overflow-hidden bg-indigo-100 flex-shrink-0 flex items-center justify-center">
+                              <img src="/api/users/${s.user_id}/photo" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                              <span style="display:none" class="text-xs font-bold text-indigo-600 w-full h-full flex items-center justify-center">${(s.full_name || '').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}</span>
+                            </div>
+                            <div>
+                              <div class="text-sm font-medium text-gray-900">${s.full_name}</div>
+                              <div class="text-xs text-gray-500">${s.student_id || ''}</div>
+                            </div>
+                          </div>
                         </td>
                         <td class="px-4 py-3 text-center text-sm text-green-600 font-medium">${s.present_count || 0}</td>
                         <td class="px-4 py-3 text-center text-sm text-red-600 font-medium">${s.absent_count || 0}</td>
                         <td class="px-4 py-3 text-center text-sm text-yellow-600 font-medium">${s.late_count || 0}</td>
                         <td class="px-4 py-3 text-center">
-                          <span class="text-sm font-bold ${rateColor}">${rate > 0 ? rate.toFixed(0) + '%' : '-'}</span>
+                          <span class="text-sm font-bold ${rateColor}">${rate > 0 ? Math.round(rate) + '%' : '-'}</span>
                         </td>
                         <td class="px-4 py-3 text-center">
                           <button onclick="viewStudentAttendance(${s.user_id})" class="text-indigo-600 hover:text-indigo-900">
@@ -1618,6 +1723,7 @@ async function loadAttendance() {
                 </tbody>
               </table>
             </div>
+            <div id="attendance-filter-count" class="mt-2 text-xs text-gray-500"></div>
           `}
         </div>
       </div>
@@ -1630,7 +1736,16 @@ async function loadAttendance() {
     
   } catch (error) {
     console.error('Error loading attendance:', error);
-    showError('Failed to load attendance data');
+    const panel = document.getElementById('attendance-panel');
+    if (panel) {
+      panel.innerHTML = `
+        <div class="bg-red-50 border border-red-200 rounded-lg p-6">
+          <p class="text-red-700 font-medium">Failed to load attendance data</p>
+          <p class="text-red-600 text-sm mt-1">${error.message || 'Unknown error'}</p>
+          <button onclick="loadAttendance()" class="mt-3 bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 text-sm">Retry</button>
+        </div>
+      `;
+    }
   }
 }
 
@@ -1690,6 +1805,45 @@ function buildCalendar(year, month, dateMap) {
   return html;
 }
 
+window.filterAttendanceTable = function() {
+  const search = (document.getElementById('attendance-search')?.value || '').toLowerCase().trim();
+  const rateFilter = document.getElementById('attendance-rate-filter')?.value || 'all';
+  const rows = document.querySelectorAll('.attendance-row');
+  let shown = 0;
+  
+  rows.forEach(row => {
+    const name = row.dataset.name || '';
+    const email = row.dataset.email || '';
+    const sid = row.dataset.sid || '';
+    const rate = parseFloat(row.dataset.rate) || 0;
+    const records = parseInt(row.dataset.records) || 0;
+    
+    let matchSearch = !search || name.includes(search) || email.includes(search) || sid.includes(search);
+    let matchRate = true;
+    
+    if (rateFilter === 'low') matchRate = records > 0 && rate < 75;
+    else if (rateFilter === 'medium') matchRate = rate >= 75 && rate < 90;
+    else if (rateFilter === 'high') matchRate = rate >= 90;
+    else if (rateFilter === 'norecord') matchRate = records === 0;
+    
+    if (matchSearch && matchRate) {
+      row.style.display = '';
+      shown++;
+    } else {
+      row.style.display = 'none';
+    }
+  });
+  
+  const countDiv = document.getElementById('attendance-filter-count');
+  if (countDiv) {
+    if (search || rateFilter !== 'all') {
+      countDiv.textContent = `Showing ${shown} of ${rows.length} students`;
+    } else {
+      countDiv.textContent = '';
+    }
+  }
+};
+
 window.changeCalendarMonth = function(delta) {
   currentCalendarMonth += delta;
   if (currentCalendarMonth > 11) { currentCalendarMonth = 0; currentCalendarYear++; }
@@ -1708,10 +1862,12 @@ window.openDateAttendance = async function(dateStr) {
     const records = recordsRes.data.success ? recordsRes.data.data : [];
     const studentsData = studentsRes.data.success ? studentsRes.data.data : {};
     const allStudents = studentsData.students || studentsData || [];
-    const cohortStudents = allStudents.filter(s => s.cohort_id === cohortId);
+    const cohortStudents = allStudents.filter(s => s.cohort_id === cohortId && s.is_active !== false);
 
+    const cohortStudentIds = new Set(cohortStudents.map(s => s.id));
+    const activeRecords = records.filter(r => cohortStudentIds.has(r.student_id));
     const recordMap = {};
-    records.forEach(r => { recordMap[r.student_id] = r; });
+    activeRecords.forEach(r => { recordMap[r.student_id] = r; });
 
     const displayDate = new Date(dateStr + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
@@ -1725,6 +1881,9 @@ window.openDateAttendance = async function(dateStr) {
             <p class="text-gray-600">${displayDate}</p>
           </div>
           <div class="flex gap-2">
+            <button onclick="emailAbsentStudents('${dateStr}')" class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg text-sm">
+              <i class="fas fa-envelope mr-1"></i>Email Absent
+            </button>
             <button onclick="createQRForDate('${dateStr}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-lg text-sm">
               <i class="fas fa-qrcode mr-1"></i>Generate QR
             </button>
@@ -1734,8 +1893,8 @@ window.openDateAttendance = async function(dateStr) {
         <div class="mb-4 flex justify-between items-center">
           <div class="flex gap-2">
             <span class="text-sm text-gray-600">${cohortStudents.length} students</span>
-            <span class="text-sm text-green-600">${records.filter(r => r.status === 'present').length} present</span>
-            <span class="text-sm text-red-600">${records.filter(r => r.status === 'absent').length} absent</span>
+            <span class="text-sm text-green-600">${activeRecords.filter(r => r.status === 'present').length} present</span>
+            <span class="text-sm text-red-600">${activeRecords.filter(r => r.status === 'absent').length} absent</span>
           </div>
           <div class="space-x-2">
             <button onclick="markAllDate('present')" class="text-xs bg-green-600 text-white px-3 py-1 rounded">All Present</button>
@@ -1842,6 +2001,70 @@ window.saveDateAttendance = async function(dateStr) {
   } catch (error) {
     console.error('Error:', error);
     alert('Failed to save attendance');
+  }
+};
+
+window.emailAbsentStudents = async function(dateStr) {
+  try {
+    const rows = document.querySelectorAll('#date-attendance-list tr');
+    const absentStudentIds = [];
+    
+    rows.forEach(row => {
+      const status = row.querySelector('.attendance-status').value;
+      if (status === 'absent') {
+        const studentId = row.dataset.studentId;
+        if (studentId) absentStudentIds.push(parseInt(studentId));
+      }
+    });
+    
+    if (absentStudentIds.length === 0) {
+      alert('No students marked as "Absent" for this date.\n\nPlease mark absent students first, save the attendance, then use this button.');
+      return;
+    }
+
+    const displayDate = new Date(dateStr + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    
+    document.querySelector('.modal')?.remove();
+    
+    window._pendingAbsentEmail = {
+      studentIds: absentStudentIds,
+      dateStr: dateStr,
+      displayDate: displayDate
+    };
+    
+    switchTab('email');
+    
+    setTimeout(() => {
+      const pending = window._pendingAbsentEmail;
+      if (!pending) return;
+      
+      const selectedRadio = document.querySelector('input[name="email-recipient"][value="selected"]');
+      if (selectedRadio) {
+        selectedRadio.checked = true;
+        toggleEmailRecipientOptions();
+      }
+      
+      setTimeout(() => {
+        const checkboxes = document.querySelectorAll('#email-student-list input[type="checkbox"]');
+        checkboxes.forEach(cb => {
+          cb.checked = pending.studentIds.includes(parseInt(cb.value));
+        });
+        
+        document.getElementById('email-subject').value = `Absence Notice - FB6783 Applications of Advanced Derivatives & AI in Finance (${pending.dateStr})`;
+        
+        setEmailBodyHtml(`<p>Dear {{first_name}},</p>
+<p>I noticed that you were absent from our class on <strong>${pending.displayDate}</strong>.</p>
+<p>Attendance is an important component of this course, and I wanted to reach out to ensure everything is okay. If there were extenuating circumstances, please let me know so we can discuss any accommodations.</p>
+<p>Please also note that any materials or announcements covered during the session are available on the <a href="https://ai-finance-lms.replit.app">course LMS platform</a>.</p>
+<p>Best regards,<br>Professor</p>`);
+        
+        window._pendingAbsentEmail = null;
+      }, 500);
+    }, 300);
+    
+  } catch (error) {
+    console.error('Error:', error);
+    alert('Failed to prepare absent email');
   }
 };
 
@@ -2041,8 +2264,17 @@ async function exportAttendance(cohortId) {
 
 // ==================== QR CODE GENERATION ====================
 
+function getCheckinBaseUrl() {
+  const host = window.location.hostname;
+  if (host.endsWith('.replit.app') || host.endsWith('.repl.co')) {
+    return window.location.origin;
+  }
+  return 'https://ai-finance-lms.replit.app';
+}
+
 function showQRCode(sessionCode) {
-  const checkinUrl = `${window.location.origin}/checkin?code=${sessionCode}`;
+  const baseUrl = getCheckinBaseUrl();
+  const checkinUrl = `${baseUrl}/checkin?code=${sessionCode}`;
   
   const modal = document.createElement('div');
   modal.id = 'qr-modal';
@@ -2096,7 +2328,7 @@ function showQRCode(sessionCode) {
     text: checkinUrl,
     width: 256,
     height: 256,
-    colorDark: "#4f46e5",
+    colorDark: "#000000",
     colorLight: "#ffffff",
     correctLevel: QRCode.CorrectLevel.H
   });
@@ -3985,6 +4217,7 @@ async function loadEmailPanel() {
               <button onclick="insertEmailTemplate('announcement')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200">Announcement</button>
               <button onclick="insertEmailTemplate('reminder')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200">Reminder</button>
               <button onclick="insertEmailTemplate('assignment')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200">Assignment</button>
+              <button onclick="insertEmailTemplate('absence')" class="text-xs bg-red-100 text-red-700 px-2 py-1 rounded hover:bg-red-200">Absence</button>
               <span class="border-l border-gray-300 mx-1"></span>
               <select onchange="if(this.value){emailInsertText(this.value);this.value='';}" class="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded hover:bg-blue-100 border-0 cursor-pointer" style="width:auto">
                 <option value="" disabled selected>+ Insert Name</option>
@@ -4318,6 +4551,14 @@ function insertEmailTemplate(type) {
   <li><strong>Instructions:</strong> [Brief description]</li>
 </ul>
 <p>Please log in to the LMS to view the full details and submit your work.</p>
+<p>Best regards,<br>Professor</p>`
+    },
+    absence: {
+      subject: 'Absence Notice - FB6783 Applications of Advanced Derivatives & AI in Finance',
+      body: `<p>Dear {{first_name}},</p>
+<p>I noticed that you were absent from our class on <strong>[Date]</strong>.</p>
+<p>Attendance is an important component of this course, and I wanted to reach out to ensure everything is okay. If there were extenuating circumstances, please let me know so we can discuss any accommodations.</p>
+<p>Please also note that any materials or announcements covered during the session are available on the <a href="https://ai-finance-lms.replit.app">course LMS platform</a>.</p>
 <p>Best regards,<br>Professor</p>`
     }
   };

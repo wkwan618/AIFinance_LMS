@@ -740,10 +740,17 @@ async function openLessonViewer(lessonId) {
     const contentDiv = document.querySelector('.lesson-viewer-content');
     
     if (lesson.content_html) {
-      let announcementBanner = '';
+      // Display HTML content first
+      contentDiv.innerHTML = lesson.content_html;
+      
+      // Insert announcement banner inside the first slide if it exists
       if (lesson.announcement_html && lesson.announcement_html.trim()) {
-        announcementBanner = `
-          <div class="lesson-announcement-banner" style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+        const firstSlide = contentDiv.querySelector('.lesson-slide');
+        if (firstSlide) {
+          const banner = document.createElement('div');
+          banner.className = 'lesson-announcement-banner';
+          banner.style.cssText = 'background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);';
+          banner.innerHTML = `
             <div style="display: flex; align-items: flex-start; gap: 12px;">
               <i class="fas fa-bullhorn" style="color: #4f46e5; font-size: 1.25rem; margin-top: 2px; flex-shrink: 0;"></i>
               <div>
@@ -751,12 +758,10 @@ async function openLessonViewer(lessonId) {
                 <div class="announcement-content" style="color: #111827; line-height: 1.6; font-size: 0.95rem;">${lesson.announcement_html}</div>
               </div>
             </div>
-          </div>
-        `;
+          `;
+          firstSlide.prepend(banner);
+        }
       }
-      
-      // Display HTML content
-      contentDiv.innerHTML = announcementBanner + lesson.content_html;
       
       // Count slides
       const slides = contentDiv.querySelectorAll('.lesson-slide');
