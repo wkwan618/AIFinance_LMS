@@ -547,8 +547,34 @@ async function openStudentModal(student = null) {
   
   title.textContent = student ? 'Edit Student' : 'Add New Student';
   
+  const initials = student ? (student.full_name || '').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() : '';
+  const photoUrl = student ? `/api/users/${student.id}/photo?t=${Date.now()}` : '';
+  
   form.innerHTML = `
     <div class="space-y-4">
+      ${student ? `
+      <div class="flex items-center gap-4">
+        <div id="student-photo-area" class="relative group cursor-pointer" onclick="document.getElementById('photo-file-input').click()">
+          <div id="student-photo-preview" class="w-20 h-20 rounded-full overflow-hidden border-2 border-gray-200 flex items-center justify-center bg-indigo-100 text-indigo-600 font-bold text-xl">
+            <img src="${photoUrl}" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            <span style="display:none" class="w-full h-full flex items-center justify-center">${initials}</span>
+          </div>
+          <div class="absolute inset-0 rounded-full bg-black bg-opacity-40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+            <i class="fas fa-camera text-white text-lg"></i>
+          </div>
+        </div>
+        <div class="flex-1">
+          <div id="photo-drop-zone" class="border-2 border-dashed border-gray-300 rounded-lg p-3 text-center hover:border-indigo-400 hover:bg-indigo-50 transition-colors cursor-pointer"
+               onclick="document.getElementById('photo-file-input').click()">
+            <p class="text-sm text-gray-500"><i class="fas fa-cloud-upload-alt mr-1"></i>Drag photo here or click to upload</p>
+            <p class="text-xs text-gray-400 mt-1">JPG, PNG up to 5MB</p>
+          </div>
+          <input type="file" id="photo-file-input" accept="image/*" class="hidden">
+          <div id="photo-upload-status" class="mt-1"></div>
+        </div>
+      </div>
+      ` : ''}
+      
       <div>
         <label class="block text-sm font-medium mb-1">Full Name *</label>
         <input type="text" id="student-name" value="${student?.full_name || ''}" required
@@ -638,6 +664,60 @@ async function openStudentModal(student = null) {
     e.preventDefault();
     saveStudent(student?.id);
   };
+  
+  if (student) {
+    const fileInput = document.getElementById('photo-file-input');
+    const dropZone = document.getElementById('photo-drop-zone');
+    
+    const handlePhotoFile = async (file) => {
+      if (!file || !file.type.startsWith('image/')) {
+        alert('Please select an image file');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Photo must be under 5MB');
+        return;
+      }
+      
+      const statusDiv = document.getElementById('photo-upload-status');
+      statusDiv.innerHTML = '<p class="text-xs text-indigo-600"><i class="fas fa-spinner fa-spin mr-1"></i>Uploading...</p>';
+      
+      const formData = new FormData();
+      formData.append('photo', file);
+      
+      try {
+        const res = await axios.post(`${API_BASE}/admin/students/${student.id}/photo`, formData, {
+          headers: { Authorization: `Bearer ${authToken}` }
+        });
+        if (res.data.success) {
+          statusDiv.innerHTML = '<p class="text-xs text-green-600"><i class="fas fa-check mr-1"></i>Photo uploaded!</p>';
+          const preview = document.querySelector('#student-photo-preview img');
+          preview.src = `/api/users/${student.id}/photo?t=${Date.now()}`;
+          preview.style.display = 'block';
+          preview.nextElementSibling.style.display = 'none';
+        } else {
+          statusDiv.innerHTML = `<p class="text-xs text-red-600"><i class="fas fa-times mr-1"></i>${res.data.error}</p>`;
+        }
+      } catch (err) {
+        statusDiv.innerHTML = `<p class="text-xs text-red-600"><i class="fas fa-times mr-1"></i>${err.response?.data?.error || 'Upload failed'}</p>`;
+      }
+    };
+    
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files[0]) handlePhotoFile(e.target.files[0]);
+    });
+    
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => { e.preventDefault(); e.stopPropagation(); dropZone.classList.add('border-indigo-500', 'bg-indigo-50'); });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => { e.preventDefault(); e.stopPropagation(); dropZone.classList.remove('border-indigo-500', 'bg-indigo-50'); });
+    });
+    dropZone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer.files[0];
+      if (file) handlePhotoFile(file);
+    });
+  }
   
   modal.classList.add('active');
 }

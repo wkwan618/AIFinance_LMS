@@ -341,6 +341,50 @@ admin.put('/students/:id', async (c: AuthContext) => {
   }
 });
 
+admin.post('/students/:id/photo', async (c: AuthContext) => {
+  try {
+    const id = parseInt(c.req.param('id'));
+    const body = await c.req.parseBody();
+    const file = body['photo'];
+    
+    if (!file || typeof file === 'string') {
+      return c.json<ApiResponse>({ success: false, error: 'No photo file provided' }, 400);
+    }
+    
+    const mime = file.type;
+    if (!mime.startsWith('image/')) {
+      return c.json<ApiResponse>({ success: false, error: 'File must be an image' }, 400);
+    }
+    
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    
+    if (buffer.length > 5 * 1024 * 1024) {
+      return c.json<ApiResponse>({ success: false, error: 'Photo must be under 5MB' }, 400);
+    }
+    
+    await execute(
+      'UPDATE users SET photo_data = $1, photo_mime = $2 WHERE id = $3',
+      [buffer, mime, id]
+    );
+    
+    return c.json<ApiResponse>({ success: true, message: 'Photo uploaded successfully' });
+  } catch (error: any) {
+    console.error('Photo upload error:', error);
+    return c.json<ApiResponse>({ success: false, error: error.message || 'Failed to upload photo' }, 500);
+  }
+});
+
+admin.delete('/students/:id/photo', async (c: AuthContext) => {
+  try {
+    const id = parseInt(c.req.param('id'));
+    await execute('UPDATE users SET photo_data = NULL, photo_mime = NULL WHERE id = $1', [id]);
+    return c.json<ApiResponse>({ success: true, message: 'Photo removed' });
+  } catch (error: any) {
+    return c.json<ApiResponse>({ success: false, error: error.message }, 500);
+  }
+});
+
 admin.delete('/students/:id', async (c: AuthContext) => {
   try {
     const id = parseInt(c.req.param('id'));
