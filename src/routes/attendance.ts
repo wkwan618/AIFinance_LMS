@@ -229,15 +229,16 @@ app.get('/dates/:cohortId', requireAuth, requireProfessor, async (c) => {
 
     const dates = await query(`
       SELECT 
-        attendance_date,
-        COUNT(CASE WHEN status = 'present' THEN 1 END)::int as present_count,
-        COUNT(CASE WHEN status = 'absent' THEN 1 END)::int as absent_count,
-        COUNT(CASE WHEN status = 'late' THEN 1 END)::int as late_count,
+        a.attendance_date,
+        COUNT(CASE WHEN a.status = 'present' THEN 1 END)::int as present_count,
+        COUNT(CASE WHEN a.status = 'absent' THEN 1 END)::int as absent_count,
+        COUNT(CASE WHEN a.status = 'late' THEN 1 END)::int as late_count,
         COUNT(*)::int as total_count
-      FROM attendance
-      WHERE cohort_id = $1
-      GROUP BY attendance_date
-      ORDER BY attendance_date DESC
+      FROM attendance a
+      INNER JOIN users u ON a.student_id = u.id
+      WHERE a.cohort_id = $1 AND u.is_active = true
+      GROUP BY a.attendance_date
+      ORDER BY a.attendance_date DESC
     `, [cohortId]);
 
     return c.json({ success: true, data: dates });

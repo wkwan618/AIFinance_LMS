@@ -1864,8 +1864,10 @@ window.openDateAttendance = async function(dateStr) {
     const allStudents = studentsData.students || studentsData || [];
     const cohortStudents = allStudents.filter(s => s.cohort_id === cohortId && s.is_active !== false);
 
+    const cohortStudentIds = new Set(cohortStudents.map(s => s.id));
+    const activeRecords = records.filter(r => cohortStudentIds.has(r.student_id));
     const recordMap = {};
-    records.forEach(r => { recordMap[r.student_id] = r; });
+    activeRecords.forEach(r => { recordMap[r.student_id] = r; });
 
     const displayDate = new Date(dateStr + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
@@ -1891,8 +1893,8 @@ window.openDateAttendance = async function(dateStr) {
         <div class="mb-4 flex justify-between items-center">
           <div class="flex gap-2">
             <span class="text-sm text-gray-600">${cohortStudents.length} students</span>
-            <span class="text-sm text-green-600">${records.filter(r => r.status === 'present').length} present</span>
-            <span class="text-sm text-red-600">${records.filter(r => r.status === 'absent').length} absent</span>
+            <span class="text-sm text-green-600">${activeRecords.filter(r => r.status === 'present').length} present</span>
+            <span class="text-sm text-red-600">${activeRecords.filter(r => r.status === 'absent').length} absent</span>
           </div>
           <div class="space-x-2">
             <button onclick="markAllDate('present')" class="text-xs bg-green-600 text-white px-3 py-1 rounded">All Present</button>
