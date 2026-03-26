@@ -1648,10 +1648,27 @@ async function loadAttendance() {
         </div>
 
         <div class="bg-white rounded-lg shadow p-6">
-          <h2 class="text-lg font-bold mb-4 flex items-center">
-            <i class="fas fa-chart-bar mr-2 text-indigo-600"></i>
-            Student Summary (${totalDates} class${totalDates !== 1 ? 'es' : ''} recorded)
-          </h2>
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+            <h2 class="text-lg font-bold flex items-center">
+              <i class="fas fa-chart-bar mr-2 text-indigo-600"></i>
+              Student Summary (${students.length} students, ${totalDates} class${totalDates !== 1 ? 'es' : ''})
+            </h2>
+            <div class="flex gap-2 items-center">
+              <div class="relative">
+                <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                <input type="text" id="attendance-search" placeholder="Search students..." 
+                       class="pl-9 pr-3 py-2 border rounded-lg text-sm w-56 focus:ring-2 focus:ring-indigo-500"
+                       oninput="filterAttendanceTable()">
+              </div>
+              <select id="attendance-rate-filter" class="border rounded-lg px-3 py-2 text-sm" onchange="filterAttendanceTable()">
+                <option value="all">All</option>
+                <option value="low">Low attendance (&lt;75%)</option>
+                <option value="medium">75-89%</option>
+                <option value="high">90%+</option>
+                <option value="norecord">No records</option>
+              </select>
+            </div>
+          </div>
           
           ${students.length === 0 ? `
             <p class="text-gray-600">No students enrolled in this cohort.</p>
@@ -1668,7 +1685,7 @@ async function loadAttendance() {
                     <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Details</th>
                   </tr>
                 </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
+                <tbody class="bg-white divide-y divide-gray-200" id="attendance-summary-tbody">
                   ${students.map(s => {
                     const rate = parseFloat(s.attendance_rate) || 0;
                     let rateColor = 'text-red-600';
@@ -1676,10 +1693,18 @@ async function loadAttendance() {
                     else if (rate >= 75) rateColor = 'text-yellow-600';
                     
                     return `
-                      <tr class="hover:bg-gray-50">
+                      <tr class="hover:bg-gray-50 attendance-row" data-name="${(s.full_name || '').toLowerCase()}" data-email="${(s.email || '').toLowerCase()}" data-sid="${(s.student_id || '').toLowerCase()}" data-rate="${rate}" data-records="${s.total_records || 0}">
                         <td class="px-4 py-3 whitespace-nowrap">
-                          <div class="text-sm font-medium text-gray-900">${s.full_name}</div>
-                          <div class="text-xs text-gray-500">${s.student_id || ''} ${s.email}</div>
+                          <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full overflow-hidden bg-indigo-100 flex-shrink-0 flex items-center justify-center">
+                              <img src="/api/users/${s.user_id}/photo" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                              <span style="display:none" class="text-xs font-bold text-indigo-600 w-full h-full flex items-center justify-center">${(s.full_name || '').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}</span>
+                            </div>
+                            <div>
+                              <div class="text-sm font-medium text-gray-900">${s.full_name}</div>
+                              <div class="text-xs text-gray-500">${s.student_id || ''}</div>
+                            </div>
+                          </div>
                         </td>
                         <td class="px-4 py-3 text-center text-sm text-green-600 font-medium">${s.present_count || 0}</td>
                         <td class="px-4 py-3 text-center text-sm text-red-600 font-medium">${s.absent_count || 0}</td>
@@ -1698,6 +1723,7 @@ async function loadAttendance() {
                 </tbody>
               </table>
             </div>
+            <div id="attendance-filter-count" class="mt-2 text-xs text-gray-500"></div>
           `}
         </div>
       </div>
@@ -1778,6 +1804,45 @@ function buildCalendar(year, month, dateMap) {
   html += `</div>`;
   return html;
 }
+
+window.filterAttendanceTable = function() {
+  const search = (document.getElementById('attendance-search')?.value || '').toLowerCase().trim();
+  const rateFilter = document.getElementById('attendance-rate-filter')?.value || 'all';
+  const rows = document.querySelectorAll('.attendance-row');
+  let shown = 0;
+  
+  rows.forEach(row => {
+    const name = row.dataset.name || '';
+    const email = row.dataset.email || '';
+    const sid = row.dataset.sid || '';
+    const rate = parseFloat(row.dataset.rate) || 0;
+    const records = parseInt(row.dataset.records) || 0;
+    
+    let matchSearch = !search || name.includes(search) || email.includes(search) || sid.includes(search);
+    let matchRate = true;
+    
+    if (rateFilter === 'low') matchRate = records > 0 && rate < 75;
+    else if (rateFilter === 'medium') matchRate = rate >= 75 && rate < 90;
+    else if (rateFilter === 'high') matchRate = rate >= 90;
+    else if (rateFilter === 'norecord') matchRate = records === 0;
+    
+    if (matchSearch && matchRate) {
+      row.style.display = '';
+      shown++;
+    } else {
+      row.style.display = 'none';
+    }
+  });
+  
+  const countDiv = document.getElementById('attendance-filter-count');
+  if (countDiv) {
+    if (search || rateFilter !== 'all') {
+      countDiv.textContent = `Showing ${shown} of ${rows.length} students`;
+    } else {
+      countDiv.textContent = '';
+    }
+  }
+};
 
 window.changeCalendarMonth = function(delta) {
   currentCalendarMonth += delta;
