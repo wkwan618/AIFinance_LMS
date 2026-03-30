@@ -589,8 +589,8 @@ async function openStudentModal(student = null) {
         </div>
         <div>
           <label class="block text-sm font-medium mb-1">Email *</label>
-          <input type="email" id="student-email" value="${student?.email || ''}" required ${student ? 'readonly' : ''}
-                 class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 ${student ? 'bg-gray-50' : ''}">
+          <input type="email" id="student-email" value="${student?.email || ''}" required
+                 class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
         </div>
       </div>
       
