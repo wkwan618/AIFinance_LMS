@@ -831,7 +831,7 @@ app.get('/submission-files/:fileId/download', requireAuth, async (c) => {
       return new Response(file.file_data, {
         headers: {
           'Content-Type': contentType,
-          'Content-Disposition': `inline; filename="${file.file_name}"`,
+          'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(file.file_name)}`,
         },
       });
     }
