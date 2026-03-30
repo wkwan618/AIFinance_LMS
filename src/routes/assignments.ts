@@ -806,4 +806,41 @@ app.post('/submissions/:submissionId/finalize-grade', requireAuth, requireProfes
   }
 });
 
+app.get('/submission-files/:fileId/download', requireAuth, async (c) => {
+  try {
+    const fileId = parseInt(c.req.param('fileId'));
+    const user = c.get('user');
+
+    const file = await queryOne<any>(`
+      SELECT sf.*, s.student_id, s.assignment_id
+      FROM submission_files sf
+      JOIN submissions s ON sf.submission_id = s.id
+      WHERE sf.id = $1
+    `, [fileId]);
+
+    if (!file) {
+      return c.json({ success: false, error: 'File not found' }, 404);
+    }
+
+    if (user.role !== 'professor' && user.userId !== file.student_id) {
+      return c.json({ success: false, error: 'Not authorized' }, 403);
+    }
+
+    if (file.file_data) {
+      const contentType = file.file_type || 'application/octet-stream';
+      return new Response(file.file_data, {
+        headers: {
+          'Content-Type': contentType,
+          'Content-Disposition': `inline; filename="${file.file_name}"`,
+        },
+      });
+    }
+
+    return c.json({ success: false, error: 'File data not available' }, 404);
+  } catch (error) {
+    console.error('Download submission file error:', error);
+    return c.json({ success: false, error: 'Failed to download file' }, 500);
+  }
+});
+
 export default app;
