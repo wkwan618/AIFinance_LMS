@@ -1459,7 +1459,7 @@ function getLessonFileIcon(fileType) {
 function openFileUpload(lessonId) {
   const input = document.createElement('input');
   input.type = 'file';
-  input.accept = '.pdf,.ppt,.pptx,.xls,.xlsx,.doc,.docx';
+  input.accept = '.pdf,.ppt,.pptx,.xls,.xlsx,.doc,.docx,.csv,.txt,.zip,.rar,.7z,.png,.jpg,.jpeg,.gif,.mp4,.mov,.py,.ipynb,.r,.html,.json,.md';
   input.multiple = false;
   
   input.onchange = async (e) => {
