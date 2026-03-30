@@ -6,7 +6,12 @@ export type AuthContext = Context<{ Variables: { user: JWTPayload } }>;
 
 export async function requireAuth(c: Context, next: Next) {
   const authHeader = c.req.header('Authorization') || null;
-  const token = extractToken(authHeader);
+  let token = extractToken(authHeader);
+  
+  if (!token) {
+    const url = new URL(c.req.url);
+    token = url.searchParams.get('token') || null;
+  }
   
   if (!token) {
     return c.json({ success: false, error: 'No authentication token provided' }, 401);

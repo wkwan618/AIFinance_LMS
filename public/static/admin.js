@@ -3071,18 +3071,19 @@ async function viewSubmissions(assignment) {
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           ${sub.files.map(f => {
                             const isImage = (f.file_type || '').startsWith('image/');
+                            const fileUrl = API_BASE + '/assignments/submission-files/' + f.id + '/download?token=' + encodeURIComponent(token);
                             return `
                               <div class="border rounded-lg p-2 bg-gray-50">
                                 ${isImage ? `
-                                  <a href="${API_BASE}/assignments/submission-files/${f.id}/download" target="_blank" class="block mb-1">
-                                    <img src="${API_BASE}/assignments/submission-files/${f.id}/download" alt="${f.file_name}" 
+                                  <a href="${fileUrl}" target="_blank" class="block mb-1">
+                                    <img src="${fileUrl}" alt="${f.file_name}" 
                                          class="max-h-48 w-full object-contain rounded cursor-pointer hover:opacity-80"
                                          onerror="this.style.display='none'">
                                   </a>
                                 ` : ''}
                                 <div class="flex items-center justify-between">
                                   <span class="text-xs text-gray-600 truncate">${f.file_name}</span>
-                                  <a href="${API_BASE}/assignments/submission-files/${f.id}/download" target="_blank" 
+                                  <a href="${fileUrl}" target="_blank" 
                                      class="text-xs text-indigo-600 hover:underline ml-2 whitespace-nowrap">
                                     <i class="fas fa-download mr-1"></i>View
                                   </a>
