@@ -4391,16 +4391,145 @@ window.viewSubmissionsForAssignment = async function(assignmentId, title, totalP
 };
 
 window.viewSingleSubmission = async function(submissionId, assignmentId, totalPoints, title) {
+  const token = localStorage.getItem('authToken');
   const assignment = { id: assignmentId, title, total_points: totalPoints, questions_json: '[]' };
   try {
     const aRes = await axios.get(`${API_BASE}/assignments/${assignmentId}`, {
-      headers: { Authorization: `Bearer ${authToken}` }
+      headers: { Authorization: `Bearer ${token}` }
     });
     if (aRes.data.success && aRes.data.data) {
       Object.assign(assignment, aRes.data.data);
     }
   } catch (e) {}
-  viewSubmissions(assignment);
+
+  let questions = [];
+  try { questions = JSON.parse(assignment.questions_json || '[]'); } catch (e) {}
+
+  try {
+    const response = await axios.get(`${API_BASE}/assignments/${assignmentId}/submissions`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!response.data.success) { alert('Failed to load submission'); return; }
+    const allSubs = response.data.data || [];
+    const sub = allSubs.find(s => s.id === submissionId);
+    if (!sub) { alert('Submission not found'); return; }
+
+    let answers = [];
+    try { answers = JSON.parse(sub.answers_json || '[]'); } catch (e) {}
+    let aiResults = null;
+    try { aiResults = sub.ai_feedback ? JSON.parse(sub.ai_feedback) : null; } catch (e) {}
+
+    const modal = document.createElement('div');
+    modal.id = 'submissions-modal';
+    modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
+    modal.onclick = function(e) { if (e.target === modal) closeSubmissionsModal(); };
+
+    modal.innerHTML = `
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col">
+        <div class="p-6 border-b flex justify-between items-start">
+          <div>
+            <h2 class="text-xl font-bold text-gray-800">${sub.student_name || 'Unknown Student'}</h2>
+            <p class="text-sm text-gray-500">${assignment.title} &middot; ${totalPoints} pts</p>
+            <p class="text-xs text-gray-400 mt-1">Submitted: ${new Date(sub.submitted_at).toLocaleString()}</p>
+          </div>
+          <div class="flex items-center gap-3">
+            ${(sub.final_grade !== null || sub.grade !== null) ? `
+              <span class="text-lg font-bold text-indigo-600">${sub.final_grade ?? sub.grade}/${totalPoints}</span>
+            ` : `
+              <span class="px-3 py-1 rounded-full text-sm font-semibold bg-blue-100 text-blue-800">${(sub.status || 'submitted').toUpperCase()}</span>
+            `}
+            <button onclick="closeSubmissionsModal()" class="text-gray-400 hover:text-gray-600 text-2xl ml-2">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-auto p-6 space-y-4">
+          ${answers.length > 0 ? answers.map((a, idx) => {
+            const q = questions.find(qu => qu.id === a.questionId) || {};
+            const aiResult = aiResults?.results?.find(r => r.questionId === a.questionId);
+            return `
+              <div class="bg-gray-50 rounded-lg p-4">
+                <div class="flex justify-between items-start">
+                  <div class="flex-1">
+                    <span class="text-sm font-semibold text-indigo-600">Q${idx + 1}: ${q.text || ''}</span>
+                    <p class="text-gray-800 mt-2 whitespace-pre-wrap">${a.answer || '(No answer)'}</p>
+                  </div>
+                  ${aiResult ? `
+                    <div class="ml-4 text-right flex-shrink-0">
+                      <span class="text-sm font-bold ${aiResult.score === aiResult.maxScore ? 'text-green-600' : 'text-orange-600'}">
+                        ${aiResult.score}/${aiResult.maxScore}
+                      </span>
+                    </div>
+                  ` : ''}
+                </div>
+                ${aiResult?.feedback ? `
+                  <p class="text-sm text-purple-700 mt-2 bg-purple-50 p-2 rounded">
+                    <i class="fas fa-robot mr-1"></i>${aiResult.feedback}
+                  </p>
+                ` : ''}
+              </div>
+            `;
+          }).join('') : '<p class="text-gray-500 text-center py-4">No structured answers</p>'}
+
+          ${aiResults ? `
+            <div class="bg-purple-50 border border-purple-200 rounded-lg p-3">
+              <div class="flex items-center gap-2 text-purple-700 mb-2">
+                <i class="fas fa-robot"></i>
+                <span class="font-semibold">AI Score: ${aiResults.totalScore}/${aiResults.maxScore} (${aiResults.percentage}%)</span>
+              </div>
+              ${aiResults.overallFeedback ? `<p class="text-sm text-purple-600">${aiResults.overallFeedback}</p>` : ''}
+            </div>
+          ` : ''}
+
+          ${sub.files && sub.files.length > 0 ? `
+            <div>
+              <h5 class="text-sm font-semibold text-gray-600 mb-2"><i class="fas fa-paperclip mr-1"></i>Attached Files</h5>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${sub.files.map(f => {
+                  const isImage = (f.file_type || '').startsWith('image/');
+                  const fileUrl = API_BASE + '/assignments/submission-files/' + f.id + '/download?token=' + encodeURIComponent(token);
+                  return `
+                    <div class="border rounded-lg p-2 bg-gray-50">
+                      ${isImage ? `
+                        <a href="${fileUrl}" target="_blank" class="block mb-1">
+                          <img src="${fileUrl}" alt="${f.file_name}" class="max-h-48 w-full object-contain rounded cursor-pointer hover:opacity-80" onerror="this.style.display='none'">
+                        </a>
+                      ` : ''}
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs text-gray-600 truncate">${f.file_name}</span>
+                        <a href="${fileUrl}" target="_blank" class="text-xs text-indigo-600 hover:underline ml-2 whitespace-nowrap">
+                          <i class="fas fa-download mr-1"></i>View
+                        </a>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="p-4 border-t bg-gray-50 flex gap-2 justify-end">
+          ${!aiResults && assignment.ai_grading_enabled ? `
+            <button onclick="runAIGrade(${sub.id})" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 text-sm">
+              <i class="fas fa-robot mr-2"></i>AI Grade
+            </button>
+          ` : ''}
+          <button onclick="openGradeModal(${sub.id}, ${totalPoints}, ${sub.ai_grade || 'null'}, '${(aiResults?.overallFeedback || '').replace(/'/g, "\\'")}')" 
+                  class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm">
+            <i class="fas fa-check-circle mr-2"></i>${sub.status === 'graded' ? 'Update Grade' : 'Grade'}
+          </button>
+          <button onclick="closeSubmissionsModal()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 text-sm">Close</button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+  } catch (error) {
+    console.error('Error viewing submission:', error);
+    alert('Failed to load submission');
+  }
 };
 
 window.exportGradesCSV = function() {
