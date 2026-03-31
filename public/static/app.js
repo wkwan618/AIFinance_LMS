@@ -2204,8 +2204,8 @@ async function openSubmissionModal(assignmentId) {
                  onclick="document.getElementById('file-input').click()">
               <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-3"></i>
               <p class="text-gray-600">Drag & drop files here or click to browse</p>
-              <p class="text-sm text-gray-400 mt-2">PNG, JPG, PDF, DOCX (Max 10MB each)</p>
-              <input type="file" id="file-input" class="hidden" multiple accept=".png,.jpg,.jpeg,.pdf,.docx,.doc" onchange="handleFileSelect(event)">
+              <p class="text-sm text-gray-400 mt-2">All file types accepted (Max 10MB each)</p>
+              <input type="file" id="file-input" class="hidden" multiple accept="*/*" onchange="handleFileSelect(event)">
             </div>
             
             <!-- Uploaded Files List -->
