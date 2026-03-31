@@ -712,7 +712,7 @@ admin.get('/grades/report/:cohortId', async (c: AuthContext) => {
     const cohortId = parseInt(c.req.param('cohortId'));
 
     const assignments = await query(`
-      SELECT id, title, total_points, due_date, assignment_type
+      SELECT id, title, total_points, due_date, type
       FROM assignments WHERE cohort_id = $1
       ORDER BY due_date ASC, id ASC
     `, [cohortId]);
