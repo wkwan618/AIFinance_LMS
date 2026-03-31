@@ -2186,7 +2186,8 @@ async function viewStudentAttendance(studentId) {
                   else if (r.status === 'absent') statusColor = 'bg-red-100 text-red-800';
                   else if (r.status === 'late') statusColor = 'bg-yellow-100 text-yellow-800';
                   else if (r.status === 'excused') statusColor = 'bg-blue-100 text-blue-800';
-                  const dateDisplay = r.attendance_date ? new Date(r.attendance_date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '-';
+                  const rawDate = r.attendance_date ? r.attendance_date.split('T')[0] : null;
+                  const dateDisplay = rawDate ? new Date(rawDate + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '-';
                   
                   return `
                     <tr class="hover:bg-gray-50">
