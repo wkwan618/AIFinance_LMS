@@ -719,6 +719,47 @@ app.post('/:id/submit-answers', requireAuth, async (c) => {
         const questions: Question[] = JSON.parse(assignment.questions_json || '[]');
         const gradingAnswers: Answer[] = answers;
         
+        const allMC = questions.length > 0 && questions.every((q: any) => q.correctAnswer !== undefined && q.correctAnswer !== null);
+        
+        if (allMC) {
+          let totalScore = 0;
+          const maxScore = questions.reduce((sum: number, q: any) => sum + (q.points || 1), 0);
+          const results = questions.map((q: any) => {
+            const studentAnswer = answers.find((a: any) => a.questionId === q.id);
+            const answerText = studentAnswer?.answer || '';
+            const correctOptionText = q.options?.[q.correctAnswer] || '';
+            const isCorrect = answerText === correctOptionText || parseInt(answerText) === q.correctAnswer;
+            const pts = q.points || 1;
+            if (isCorrect) totalScore += pts;
+            return {
+              questionId: q.id,
+              score: isCorrect ? pts : 0,
+              maxScore: pts,
+              feedback: isCorrect ? 'Correct!' : `Incorrect. The correct answer is: ${correctOptionText}`
+            };
+          });
+          const percentage = Math.round((totalScore / maxScore) * 100);
+          const overallFeedback = percentage === 100 ? 'Perfect score! You have mastered this topic.' : percentage >= 70 ? 'Good job! Review the questions you missed.' : 'Keep studying and try again.';
+          const gradingResult = { totalScore, maxScore, percentage, results, overallFeedback };
+
+          await execute(`
+            UPDATE submissions 
+            SET ai_feedback = $1, ai_grade = $2, 
+                final_grade = $3, grade = $3, status = 'graded', graded_at = NOW(), updated_at = NOW()
+            WHERE id = $4
+          `, [
+            JSON.stringify(gradingResult),
+            totalScore,
+            totalScore,
+            submissionId
+          ]);
+
+          return c.json({
+            success: true,
+            data: { submissionId, graded: true, grade: totalScore, total: maxScore, percentage }
+          });
+        }
+        
         const gradingResult = await gradeSubmission(questions, answers, assignment.ai_grading_prompt);
         
         await execute(`
