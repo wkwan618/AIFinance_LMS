@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { ApiResponse } from '../types';
 import { hashPassword, verifyPassword, createToken } from '../utils/auth';
 import { getUserByEmail, createUser, enrollStudent, getActiveCohorts, updateLastLogin } from '../utils/db';
+import { queryOne } from '../utils/pg';
 
 const auth = new Hono();
 
@@ -85,6 +86,16 @@ auth.post('/register', async (c) => {
         success: false, 
         error: 'Email already registered' 
       }, 409);
+    }
+    
+    if (studentId) {
+      const existingSid = await queryOne('SELECT id FROM users WHERE student_id = $1', [studentId]);
+      if (existingSid) {
+        return c.json<ApiResponse>({ 
+          success: false, 
+          error: 'Student ID already exists. If this is your ID, please contact the professor.' 
+        }, 409);
+      }
     }
     
     const passwordHash = await hashPassword(password);

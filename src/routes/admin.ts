@@ -286,6 +286,13 @@ admin.post('/students', async (c: AuthContext) => {
       return c.json<ApiResponse>({ success: false, error: 'Email already exists' }, 409);
     }
     
+    if (student_id) {
+      const existingSid = await queryOne('SELECT id FROM users WHERE student_id = $1', [student_id]);
+      if (existingSid) {
+        return c.json<ApiResponse>({ success: false, error: 'Student ID already exists' }, 409);
+      }
+    }
+    
     const defaultPassword = password || 'changeme123';
     const encoder = new TextEncoder();
     const data = encoder.encode(defaultPassword + 'default-salt');
