@@ -740,4 +740,30 @@ admin.get('/grades/report/:cohortId', async (c: AuthContext) => {
   }
 });
 
+admin.get('/submission-files/export', async (c: AuthContext) => {
+  try {
+    const fileId = c.req.query('file_id');
+    if (!fileId) {
+      const files = await query(`
+        SELECT id, submission_id, file_name, file_type, file_size, 
+               CASE WHEN file_data IS NOT NULL THEN true ELSE false END as has_data
+        FROM submission_files ORDER BY id
+      `);
+      return c.json({ success: true, data: files });
+    }
+
+    const file = await queryOne<any>(`
+      SELECT id, submission_id, file_name, file_type, file_size, 
+             encode(file_data, 'base64') as file_data_base64
+      FROM submission_files WHERE id = $1
+    `, [parseInt(fileId as string)]);
+
+    if (!file) return c.json({ success: false, error: 'File not found' }, 404);
+    return c.json({ success: true, data: file });
+  } catch (error) {
+    console.error('Export submission files error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to export files' }, 500);
+  }
+});
+
 export default admin;
