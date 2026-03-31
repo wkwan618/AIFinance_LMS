@@ -3014,9 +3014,9 @@ async function viewSubmissions(assignment) {
                         }">
                           ${(sub.status || 'submitted').toUpperCase()}
                         </span>
-                        ${sub.score !== null ? `
+                        ${(sub.final_grade !== null || sub.grade !== null) ? `
                           <span class="text-lg font-bold text-indigo-600">
-                            ${sub.score}/${assignment.total_points}
+                            ${sub.final_grade ?? sub.grade}/${assignment.total_points}
                           </span>
                         ` : ''}
                       </div>
@@ -3102,7 +3102,7 @@ async function viewSubmissions(assignment) {
                           <i class="fas fa-robot mr-2"></i>Run AI Grading
                         </button>
                       ` : ''}
-                      <button onclick="openGradeModal(${sub.id}, ${assignment.total_points}, ${sub.ai_score || 'null'}, '${(aiResults?.overallFeedback || '').replace(/'/g, "\\'")}')" 
+                      <button onclick="openGradeModal(${sub.id}, ${assignment.total_points}, ${sub.ai_grade || 'null'}, '${(aiResults?.overallFeedback || '').replace(/'/g, "\\'")}')" 
                               class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
                         <i class="fas fa-check-circle mr-2"></i>${sub.status === 'graded' ? 'Update Grade' : 'Finalize Grade'}
                       </button>

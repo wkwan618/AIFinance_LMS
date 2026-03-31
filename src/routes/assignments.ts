@@ -723,8 +723,8 @@ app.post('/:id/submit-answers', requireAuth, async (c) => {
         
         await execute(`
           UPDATE submissions 
-          SET ai_feedback = $1, ai_score = $2, 
-              score = $3, status = 'graded', graded_at = NOW()
+          SET ai_feedback = $1, ai_grade = $2, 
+              final_grade = $3, grade = $3, status = 'graded', graded_at = NOW(), updated_at = NOW()
           WHERE id = $4
         `, [
           JSON.stringify(gradingResult),
@@ -775,7 +775,7 @@ app.post('/submissions/:submissionId/ai-grade', requireAuth, requireProfessor, a
     
     await execute(`
       UPDATE submissions 
-      SET ai_feedback = $1, ai_score = $2, updated_at = NOW()
+      SET ai_feedback = $1, ai_grade = $2, updated_at = NOW()
       WHERE id = $3
     `, [JSON.stringify(gradingResult), gradingResult.totalScore, submissionId]);
     
@@ -794,7 +794,7 @@ app.post('/submissions/:submissionId/finalize-grade', requireAuth, requireProfes
     
     await execute(`
       UPDATE submissions 
-      SET score = $1, feedback = $2, status = 'graded', 
+      SET final_grade = $1, grade = $1, feedback = $2, status = 'graded', 
           graded_by = $3, graded_at = NOW(), updated_at = NOW()
       WHERE id = $4
     `, [data.score, data.feedback, user.userId, submissionId]);
