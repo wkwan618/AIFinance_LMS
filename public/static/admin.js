@@ -4260,7 +4260,8 @@ async function loadGradesReport() {
                     <th class="px-3 py-3 text-left font-medium text-gray-600 whitespace-nowrap sticky left-0 bg-gray-50 z-10 min-w-[200px]">Student</th>
                     ${assignments.map(a => `
                       <th class="px-3 py-3 text-center font-medium text-gray-600 whitespace-nowrap min-w-[120px] cursor-pointer hover:text-indigo-600" 
-                          onclick="viewSubmissionsForAssignment(${a.id}, '${(a.title || '').replace(/'/g, "\\'")}', ${a.total_points})"
+                          data-aid="${a.id}" data-title="${(a.title || '').replace(/"/g, '&quot;')}" data-pts="${a.total_points}"
+                          onclick="viewSubmissionsForAssignment(+this.dataset.aid, this.dataset.title, +this.dataset.pts)"
                           title="Click to view all submissions">
                         <div class="text-xs">${a.title}</div>
                         <div class="text-xs text-gray-400">(${a.total_points} pts)</div>
@@ -4315,7 +4316,7 @@ async function loadGradesReport() {
                             cellBg = sub.status === 'submitted' ? 'bg-blue-50' : '';
                             cellText = '<span class="text-xs px-2 py-0.5 rounded-full ' + (sub.status === 'submitted' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600') + '">' + (sub.status || 'pending') + '</span>';
                           }
-                          return '<td class="px-3 py-2 text-center cursor-pointer hover:ring-2 hover:ring-indigo-300 rounded ' + cellBg + '" onclick="viewSingleSubmission(' + sub.id + ', ' + g.assignment.id + ', ' + g.assignment.total_points + ', \\'' + (g.assignment.title || '').replace(/'/g, "\\'") + '\\')" title="Click to view submission">' + cellText + '</td>';
+                          return '<td class="px-3 py-2 text-center cursor-pointer hover:ring-2 hover:ring-indigo-300 rounded ' + cellBg + '" data-sid="' + sub.id + '" data-aid="' + g.assignment.id + '" data-pts="' + g.assignment.total_points + '" data-title="' + (g.assignment.title || '').replace(/"/g, '&quot;') + '" onclick="viewSingleSubmission(+this.dataset.sid, +this.dataset.aid, +this.dataset.pts, this.dataset.title)" title="Click to view submission">' + cellText + '</td>';
                         }).join('')}
                         <td class="px-3 py-2 text-center bg-indigo-50">
                           <span class="font-bold ${avgColor}">${avgPct !== null ? Math.round(avgPct) + '%' : '—'}</span>
