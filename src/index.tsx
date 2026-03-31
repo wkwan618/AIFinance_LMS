@@ -145,6 +145,9 @@ app.get('/admin', (c) => {
                     <button class="tab-btn flex-1 py-4 font-semibold" data-tab="materials">
                         <i class="fas fa-file-download mr-2"></i>Materials
                     </button>
+                    <button class="tab-btn flex-1 py-4 font-semibold" data-tab="grades">
+                        <i class="fas fa-chart-line mr-2"></i>Grades
+                    </button>
                     <button class="tab-btn flex-1 py-4 font-semibold" data-tab="email">
                         <i class="fas fa-envelope mr-2"></i>Email
                     </button>
@@ -159,6 +162,7 @@ app.get('/admin', (c) => {
             <div id="qa-panel" class="tab-content hidden"></div>
             <div id="announcements-panel" class="tab-content hidden"></div>
             <div id="materials-panel" class="tab-content hidden"></div>
+            <div id="grades-panel" class="tab-content hidden"></div>
             <div id="email-panel" class="tab-content hidden"></div>
         </div>
         

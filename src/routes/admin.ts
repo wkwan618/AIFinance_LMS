@@ -700,4 +700,37 @@ admin.get('/attendance/export', async (c: AuthContext) => {
   }
 });
 
+admin.get('/grades/report/:cohortId', async (c: AuthContext) => {
+  try {
+    const cohortId = parseInt(c.req.param('cohortId'));
+
+    const assignments = await query(`
+      SELECT id, title, total_points, due_date, assignment_type
+      FROM assignments WHERE cohort_id = $1
+      ORDER BY due_date ASC, id ASC
+    `, [cohortId]);
+
+    const students = await query(`
+      SELECT u.id, u.full_name, u.student_id, u.email
+      FROM users u
+      INNER JOIN enrollments e ON u.id = e.student_id
+      WHERE e.cohort_id = $1 AND e.status = 'active' AND u.role = 'student' AND u.is_active = true
+      ORDER BY u.full_name
+    `, [cohortId]);
+
+    const submissions = await query(`
+      SELECT s.id, s.assignment_id, s.student_id, s.status, s.grade, s.ai_grade, s.final_grade,
+             s.feedback, s.ai_feedback, s.submitted_at, s.graded_at, s.answers_json
+      FROM submissions s
+      INNER JOIN assignments a ON s.assignment_id = a.id
+      WHERE a.cohort_id = $1
+    `, [cohortId]);
+
+    return c.json({ success: true, data: { assignments, students, submissions } });
+  } catch (error) {
+    console.error('Grades report error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to load grades report' }, 500);
+  }
+});
+
 export default admin;

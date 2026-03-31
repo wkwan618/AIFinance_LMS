@@ -61,6 +61,7 @@ function switchTab(tab) {
     case 'qa': loadQA(); break;
     case 'announcements': loadAnnouncements(); break;
     case 'materials': loadMaterials(); break;
+    case 'grades': loadGradesReport(); break;
     case 'email': loadEmailPanel(); break;
   }
 }
@@ -4153,6 +4154,295 @@ async function deleteMaterial(id) {
     alert('Failed to delete material');
   }
 }
+
+// ==================== GRADES REPORT ====================
+
+async function loadGradesReport() {
+  const panel = document.getElementById('grades-panel');
+  panel.innerHTML = '<div class="bg-white rounded-lg shadow p-6"><p class="text-gray-500"><i class="fas fa-spinner fa-spin mr-2"></i>Loading grades report...</p></div>';
+
+  try {
+    const cohortsRes = await axios.get(`${API_BASE}/admin/cohorts`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    const cohorts = cohortsRes.data.data.cohorts || [];
+    const activeCohort = cohorts.find(c => c.is_active) || cohorts[0];
+    if (!activeCohort) {
+      panel.innerHTML = '<div class="bg-white rounded-lg shadow p-6"><p class="text-gray-600">No cohorts found.</p></div>';
+      return;
+    }
+
+    const cohortId = parseInt(document.getElementById('grades-cohort-select')?.value) || activeCohort.id;
+
+    const res = await axios.get(`${API_BASE}/admin/grades/report/${cohortId}`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+
+    if (!res.data.success) throw new Error('Failed to load');
+
+    const { assignments, students, submissions } = res.data.data;
+
+    const subMap = {};
+    submissions.forEach(s => {
+      const key = `${s.student_id}_${s.assignment_id}`;
+      subMap[key] = s;
+    });
+
+    const assignmentStats = assignments.map(a => {
+      const subs = submissions.filter(s => s.assignment_id === a.id);
+      const graded = subs.filter(s => s.final_grade !== null || s.grade !== null);
+      const grades = graded.map(s => parseFloat(s.final_grade ?? s.grade) || 0);
+      const avg = grades.length > 0 ? (grades.reduce((a, b) => a + b, 0) / grades.length) : null;
+      return {
+        ...a,
+        submissionCount: subs.length,
+        gradedCount: graded.length,
+        avgGrade: avg,
+        highGrade: grades.length > 0 ? Math.max(...grades) : null,
+        lowGrade: grades.length > 0 ? Math.min(...grades) : null
+      };
+    });
+
+    panel.innerHTML = `
+      <div class="space-y-6">
+        <div class="bg-white rounded-lg shadow p-6">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+            <div>
+              <h2 class="text-xl font-bold flex items-center">
+                <i class="fas fa-chart-line mr-2 text-indigo-600"></i>Grades Report
+              </h2>
+            </div>
+            <div class="flex gap-2 items-center">
+              <select id="grades-cohort-select" class="border rounded-lg px-3 py-2 text-sm" onchange="loadGradesReport()">
+                ${cohorts.map(c => `<option value="${c.id}" ${c.id === cohortId ? 'selected' : ''}>${c.name} (${c.year})</option>`).join('')}
+              </select>
+              <button onclick="exportGradesCSV()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm">
+                <i class="fas fa-download mr-2"></i>Export CSV
+              </button>
+            </div>
+          </div>
+
+          ${assignments.length === 0 ? `
+            <p class="text-gray-500">No assignments found for this cohort.</p>
+          ` : `
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+              <div class="bg-indigo-50 rounded-lg p-4 text-center">
+                <div class="text-2xl font-bold text-indigo-600">${students.length}</div>
+                <div class="text-sm text-gray-600">Students</div>
+              </div>
+              <div class="bg-blue-50 rounded-lg p-4 text-center">
+                <div class="text-2xl font-bold text-blue-600">${assignments.length}</div>
+                <div class="text-sm text-gray-600">Assignments</div>
+              </div>
+              <div class="bg-green-50 rounded-lg p-4 text-center">
+                <div class="text-2xl font-bold text-green-600">${submissions.length}</div>
+                <div class="text-sm text-gray-600">Submissions</div>
+              </div>
+              <div class="bg-purple-50 rounded-lg p-4 text-center">
+                <div class="text-2xl font-bold text-purple-600">${submissions.filter(s => s.status === 'graded').length}</div>
+                <div class="text-sm text-gray-600">Graded</div>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <div class="relative">
+                <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                <input type="text" id="grades-search" placeholder="Search students..." 
+                       class="pl-9 pr-3 py-2 border rounded-lg text-sm w-56 focus:ring-2 focus:ring-indigo-500"
+                       oninput="filterGradesTable()">
+              </div>
+            </div>
+
+            <div class="overflow-x-auto border rounded-lg">
+              <table class="min-w-full text-sm" id="grades-table">
+                <thead class="bg-gray-50 sticky top-0">
+                  <tr>
+                    <th class="px-3 py-3 text-left font-medium text-gray-600 whitespace-nowrap sticky left-0 bg-gray-50 z-10 min-w-[200px]">Student</th>
+                    ${assignments.map(a => `
+                      <th class="px-3 py-3 text-center font-medium text-gray-600 whitespace-nowrap min-w-[120px] cursor-pointer hover:text-indigo-600" 
+                          onclick="viewSubmissionsForAssignment(${a.id}, '${(a.title || '').replace(/'/g, "\\'")}', ${a.total_points})"
+                          title="Click to view all submissions">
+                        <div class="text-xs">${a.title}</div>
+                        <div class="text-xs text-gray-400">(${a.total_points} pts)</div>
+                      </th>
+                    `).join('')}
+                    <th class="px-3 py-3 text-center font-medium text-indigo-700 whitespace-nowrap bg-indigo-50 min-w-[80px]">Average</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                  ${students.map(student => {
+                    const studentGrades = assignments.map(a => {
+                      const sub = subMap[student.id + '_' + a.id];
+                      return { assignment: a, submission: sub };
+                    });
+                    const gradedItems = studentGrades.filter(g => g.submission && (g.submission.final_grade !== null || g.submission.grade !== null));
+                    const avgPct = gradedItems.length > 0 
+                      ? gradedItems.reduce((sum, g) => {
+                          const grade = parseFloat(g.submission.final_grade ?? g.submission.grade) || 0;
+                          return sum + (grade / g.assignment.total_points * 100);
+                        }, 0) / gradedItems.length 
+                      : null;
+                    const avgColor = avgPct === null ? 'text-gray-400' : avgPct >= 80 ? 'text-green-600' : avgPct >= 60 ? 'text-yellow-600' : 'text-red-600';
+
+                    return `
+                      <tr class="hover:bg-gray-50 grades-row" data-name="${(student.full_name || '').toLowerCase()}" data-sid="${(student.student_id || '').toLowerCase()}">
+                        <td class="px-3 py-2 whitespace-nowrap sticky left-0 bg-white z-10">
+                          <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-full overflow-hidden bg-indigo-100 flex-shrink-0 flex items-center justify-center">
+                              <img src="/api/users/${student.id}/photo" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                              <span style="display:none" class="text-xs font-bold text-indigo-600 w-full h-full flex items-center justify-center">${(student.full_name || '').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}</span>
+                            </div>
+                            <div>
+                              <div class="text-sm font-medium text-gray-900">${student.full_name}</div>
+                              <div class="text-xs text-gray-400">${student.student_id || ''}</div>
+                            </div>
+                          </div>
+                        </td>
+                        ${studentGrades.map(g => {
+                          const sub = g.submission;
+                          if (!sub) {
+                            return '<td class="px-3 py-2 text-center"><span class="text-gray-300">—</span></td>';
+                          }
+                          const grade = sub.final_grade ?? sub.grade;
+                          const hasGrade = grade !== null;
+                          const pct = hasGrade ? (parseFloat(grade) / g.assignment.total_points * 100) : 0;
+                          let cellBg = '';
+                          let cellText = '';
+                          if (hasGrade) {
+                            cellBg = pct >= 80 ? 'bg-green-50' : pct >= 60 ? 'bg-yellow-50' : 'bg-red-50';
+                            cellText = '<span class="font-semibold ' + (pct >= 80 ? 'text-green-700' : pct >= 60 ? 'text-yellow-700' : 'text-red-700') + '">' + grade + '/' + g.assignment.total_points + '</span>';
+                          } else {
+                            cellBg = sub.status === 'submitted' ? 'bg-blue-50' : '';
+                            cellText = '<span class="text-xs px-2 py-0.5 rounded-full ' + (sub.status === 'submitted' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600') + '">' + (sub.status || 'pending') + '</span>';
+                          }
+                          return '<td class="px-3 py-2 text-center cursor-pointer hover:ring-2 hover:ring-indigo-300 rounded ' + cellBg + '" onclick="viewSingleSubmission(' + sub.id + ', ' + g.assignment.id + ', ' + g.assignment.total_points + ', \\'' + (g.assignment.title || '').replace(/'/g, "\\'") + '\\')" title="Click to view submission">' + cellText + '</td>';
+                        }).join('')}
+                        <td class="px-3 py-2 text-center bg-indigo-50">
+                          <span class="font-bold ${avgColor}">${avgPct !== null ? Math.round(avgPct) + '%' : '—'}</span>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+                <tfoot class="bg-gray-50 border-t-2">
+                  <tr>
+                    <td class="px-3 py-3 font-semibold text-gray-700 sticky left-0 bg-gray-50 z-10">Assignment Stats</td>
+                    ${assignmentStats.map(a => `
+                      <td class="px-3 py-3 text-center">
+                        <div class="text-xs text-gray-500">${a.submissionCount}/${students.length} submitted</div>
+                        ${a.avgGrade !== null ? `<div class="text-sm font-semibold text-indigo-600">Avg: ${a.avgGrade.toFixed(1)}/${a.total_points}</div>` : '<div class="text-xs text-gray-400">No grades</div>'}
+                      </td>
+                    `).join('')}
+                    <td class="px-3 py-3 bg-indigo-50"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <div id="grades-filter-count" class="mt-2 text-xs text-gray-500"></div>
+          `}
+        </div>
+      </div>
+    `;
+
+    window._gradesData = { assignments, students, submissions, subMap, cohortId };
+
+  } catch (error) {
+    console.error('Error loading grades report:', error);
+    panel.innerHTML = `
+      <div class="bg-red-50 border border-red-200 rounded-lg p-6">
+        <p class="text-red-700 font-medium">Failed to load grades report</p>
+        <p class="text-red-600 text-sm mt-1">${error.message || 'Unknown error'}</p>
+        <button onclick="loadGradesReport()" class="mt-3 bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 text-sm">Retry</button>
+      </div>
+    `;
+  }
+}
+
+window.filterGradesTable = function() {
+  const search = (document.getElementById('grades-search')?.value || '').toLowerCase().trim();
+  const rows = document.querySelectorAll('.grades-row');
+  let shown = 0;
+  rows.forEach(row => {
+    const name = row.dataset.name || '';
+    const sid = row.dataset.sid || '';
+    const match = !search || name.includes(search) || sid.includes(search);
+    row.style.display = match ? '' : 'none';
+    if (match) shown++;
+  });
+  const countDiv = document.getElementById('grades-filter-count');
+  if (countDiv) {
+    countDiv.textContent = search ? `Showing ${shown} of ${rows.length} students` : '';
+  }
+};
+
+window.viewSubmissionsForAssignment = async function(assignmentId, title, totalPoints) {
+  const assignment = { id: assignmentId, title, total_points: totalPoints, questions_json: '[]' };
+  try {
+    const aRes = await axios.get(`${API_BASE}/assignments/${assignmentId}`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    if (aRes.data.success && aRes.data.data) {
+      Object.assign(assignment, aRes.data.data);
+    }
+  } catch (e) {}
+  viewSubmissions(assignment);
+};
+
+window.viewSingleSubmission = async function(submissionId, assignmentId, totalPoints, title) {
+  const assignment = { id: assignmentId, title, total_points: totalPoints, questions_json: '[]' };
+  try {
+    const aRes = await axios.get(`${API_BASE}/assignments/${assignmentId}`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+    if (aRes.data.success && aRes.data.data) {
+      Object.assign(assignment, aRes.data.data);
+    }
+  } catch (e) {}
+  viewSubmissions(assignment);
+};
+
+window.exportGradesCSV = function() {
+  if (!window._gradesData) return;
+  const { assignments, students, submissions, subMap } = window._gradesData;
+
+  let csv = 'Student Name,Student ID,Email';
+  assignments.forEach(a => { csv += ',"' + (a.title || '').replace(/"/g, '""') + ' (' + a.total_points + ' pts)"'; });
+  csv += ',Average %\n';
+
+  students.forEach(student => {
+    csv += '"' + (student.full_name || '').replace(/"/g, '""') + '",';
+    csv += '"' + (student.student_id || '') + '",';
+    csv += '"' + (student.email || '') + '"';
+
+    let totalPct = 0, gradedCount = 0;
+    assignments.forEach(a => {
+      const sub = subMap[student.id + '_' + a.id];
+      if (sub) {
+        const grade = sub.final_grade ?? sub.grade;
+        if (grade !== null) {
+          csv += ',' + grade;
+          totalPct += (parseFloat(grade) / a.total_points * 100);
+          gradedCount++;
+        } else {
+          csv += ',' + (sub.status || 'submitted');
+        }
+      } else {
+        csv += ',—';
+      }
+    });
+    csv += ',' + (gradedCount > 0 ? Math.round(totalPct / gradedCount) + '%' : '—');
+    csv += '\n';
+  });
+
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'grades_report.csv';
+  link.click();
+  URL.revokeObjectURL(url);
+};
 
 // ==================== EMAIL ====================
 
