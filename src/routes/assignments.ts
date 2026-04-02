@@ -254,7 +254,8 @@ app.get('/:id/submissions', requireAuth, requireProfessor, async (c) => {
 
     for (const submission of submissions) {
       const files = await query(`
-        SELECT * FROM submission_files WHERE submission_id = $1
+        SELECT id, submission_id, file_name, file_type, file_size, r2_key, uploaded_at, file_path
+        FROM submission_files WHERE submission_id = $1
       `, [submission.id]);
       submission.files = files;
     }
@@ -563,7 +564,8 @@ app.get('/:id/my-submission', requireAuth, async (c) => {
     }
 
     const files = await query(`
-      SELECT * FROM submission_files WHERE submission_id = $1
+      SELECT id, submission_id, file_name, file_type, file_size, r2_key, uploaded_at, file_path
+      FROM submission_files WHERE submission_id = $1
     `, [submission.id]);
 
     submission.files = files;
