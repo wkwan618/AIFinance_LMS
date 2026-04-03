@@ -716,7 +716,7 @@ app.post('/:id/submit-answers', requireAuth, async (c) => {
       }
     }
     
-    if (assignment.ai_grading_enabled && assignment.ai_grading_mode === 'auto') {
+    if (assignment.ai_grading_enabled) {
       try {
         const questions: Question[] = JSON.parse(assignment.questions_json || '[]');
         const gradingAnswers: Answer[] = answers;
@@ -761,6 +761,10 @@ app.post('/:id/submit-answers', requireAuth, async (c) => {
             success: true,
             data: { submissionId, graded: true, grade: totalScore, total: maxScore, percentage }
           });
+        }
+        
+        if (assignment.ai_grading_mode !== 'auto') {
+          return c.json({ success: true, data: { submissionId } });
         }
         
         const gradingResult = await gradeSubmission(questions, answers, assignment.ai_grading_prompt);
