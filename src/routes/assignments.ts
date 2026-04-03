@@ -729,8 +729,9 @@ app.post('/:id/submit-answers', requireAuth, async (c) => {
           const results = questions.map((q: any) => {
             const studentAnswer = answers.find((a: any) => a.questionId === q.id);
             const answerText = studentAnswer?.answer || '';
-            const correctOptionText = q.options?.[q.correctAnswer] || '';
-            const isCorrect = answerText === correctOptionText || parseInt(answerText) === q.correctAnswer;
+            const correctIdx = typeof q.correctAnswer === 'string' ? parseInt(q.correctAnswer) : q.correctAnswer;
+            const correctOptionText = q.options?.[correctIdx] || '';
+            const isCorrect = answerText === correctOptionText;
             const pts = q.points || 1;
             if (isCorrect) totalScore += pts;
             return {
