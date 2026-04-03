@@ -759,7 +759,7 @@ app.post('/:id/submit-answers', requireAuth, async (c) => {
 
           return c.json({
             success: true,
-            data: { submissionId, graded: true, grade: totalScore, total: maxScore, percentage }
+            data: { submissionId, autoGraded: true, gradingResult: gradingResult }
           });
         }
         
