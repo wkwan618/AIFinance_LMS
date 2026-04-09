@@ -3036,9 +3036,9 @@ const _subGradeData = {};
 function openGradeModalForSub(subId) {
   const data = _subGradeData[subId];
   if (data) {
-    openGradeModal(subId, data.maxPoints, data.suggestedScore, data.aiResults, data.questions);
+    openGradeModal(subId, data.maxPoints, data.suggestedScore, data.aiResults, data.questions, data.savedFeedback);
   } else {
-    openGradeModal(subId, 100, null, null, []);
+    openGradeModal(subId, 100, null, null, [], '');
   }
 }
 
@@ -3052,7 +3052,8 @@ function renderSubmissionCard(sub, assignment, questions, token) {
     maxPoints: assignment.total_points,
     suggestedScore: sub.ai_grade || null,
     aiResults: aiResults,
-    questions: questions
+    questions: questions,
+    savedFeedback: sub.feedback || sub.professor_comments || ''
   };
   
   return `
@@ -3306,8 +3307,9 @@ async function runAIGrade(submissionId) {
   }
 }
 
-function openGradeModal(submissionId, maxPoints, suggestedScore, aiResults, questions) {
+function openGradeModal(submissionId, maxPoints, suggestedScore, aiResults, questions, savedFeedback) {
   if (!questions) questions = [];
+  if (!savedFeedback) savedFeedback = '';
 
   const hasPerQuestion = aiResults && aiResults.results && aiResults.results.length > 0 && questions.length > 0;
 
@@ -3365,7 +3367,7 @@ function openGradeModal(submissionId, maxPoints, suggestedScore, aiResults, ques
         <label class="block text-sm font-medium text-gray-700 mb-2">Overall Feedback</label>
         <textarea id="final-feedback" rows="3" 
                   class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500"
-                  placeholder="Add feedback for the student...">${aiResults?.overallFeedback || ''}</textarea>
+                  placeholder="Add feedback for the student...">${savedFeedback || aiResults?.overallFeedback || ''}</textarea>
       </div>
       
       <div class="flex gap-3">
@@ -4648,7 +4650,8 @@ window.viewSingleSubmission = async function(submissionId, assignmentId, totalPo
       maxPoints: totalPoints,
       suggestedScore: sub.ai_grade || null,
       aiResults: aiResults,
-      questions: questions
+      questions: questions,
+      savedFeedback: sub.feedback || sub.professor_comments || ''
     };
 
     const modal = document.createElement('div');
