@@ -3031,11 +3031,29 @@ async function viewSubmissions(assignment) {
   }
 }
 
+const _subGradeData = {};
+
+function openGradeModalForSub(subId) {
+  const data = _subGradeData[subId];
+  if (data) {
+    openGradeModal(subId, data.maxPoints, data.suggestedScore, data.aiResults, data.questions);
+  } else {
+    openGradeModal(subId, 100, null, null, []);
+  }
+}
+
 function renderSubmissionCard(sub, assignment, questions, token) {
   let answers = [];
   try { answers = JSON.parse(sub.answers_json || '[]'); } catch (e) {}
   let aiResults = null;
   try { aiResults = sub.ai_feedback ? JSON.parse(sub.ai_feedback) : null; } catch (e) {}
+
+  _subGradeData[sub.id] = {
+    maxPoints: assignment.total_points,
+    suggestedScore: sub.ai_grade || null,
+    aiResults: aiResults,
+    questions: questions
+  };
   
   return `
     <div class="border rounded-lg p-4 hover:shadow-md transition-shadow ${sub.status !== 'graded' ? 'border-amber-300 bg-amber-50/30' : ''}" id="submission-${sub.id}" data-status="${sub.status}">
@@ -3140,7 +3158,7 @@ function renderSubmissionCard(sub, assignment, questions, token) {
             <i class="fas fa-robot mr-2"></i>Run AI Grading
           </button>
         ` : ''}
-        <button onclick='openGradeModal(${sub.id}, ${assignment.total_points}, ${sub.ai_grade || "null"}, ${JSON.stringify(JSON.stringify(aiResults))}, ${JSON.stringify(JSON.stringify(questions))})' 
+        <button onclick="openGradeModalForSub(${sub.id})" 
                 class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
           <i class="fas fa-check-circle mr-2"></i>${sub.status === 'graded' ? 'Update Grade' : 'Finalize Grade'}
         </button>
@@ -3286,11 +3304,8 @@ async function runAIGrade(submissionId) {
   }
 }
 
-function openGradeModal(submissionId, maxPoints, suggestedScore, aiResultsJson, questionsJson) {
-  let aiResults = null;
-  let questions = [];
-  try { aiResults = typeof aiResultsJson === 'string' ? JSON.parse(aiResultsJson) : aiResultsJson; } catch(e) {}
-  try { questions = typeof questionsJson === 'string' ? JSON.parse(questionsJson) : questionsJson; } catch(e) {}
+function openGradeModal(submissionId, maxPoints, suggestedScore, aiResults, questions) {
+  if (!questions) questions = [];
 
   const hasPerQuestion = aiResults && aiResults.results && aiResults.results.length > 0 && questions.length > 0;
 
@@ -4614,6 +4629,13 @@ window.viewSingleSubmission = async function(submissionId, assignmentId, totalPo
     let aiResults = null;
     try { aiResults = sub.ai_feedback ? JSON.parse(sub.ai_feedback) : null; } catch (e) {}
 
+    _subGradeData[sub.id] = {
+      maxPoints: totalPoints,
+      suggestedScore: sub.ai_grade || null,
+      aiResults: aiResults,
+      questions: questions
+    };
+
     const modal = document.createElement('div');
     modal.id = 'submissions-modal';
     modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
@@ -4711,7 +4733,7 @@ window.viewSingleSubmission = async function(submissionId, assignmentId, totalPo
               <i class="fas fa-robot mr-2"></i>AI Grade
             </button>
           ` : ''}
-          <button onclick='openGradeModal(${sub.id}, ${totalPoints}, ${sub.ai_grade || "null"}, ${JSON.stringify(JSON.stringify(aiResults))}, ${JSON.stringify(JSON.stringify(questions))})' 
+          <button onclick="openGradeModalForSub(${sub.id})" 
                   class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm">
             <i class="fas fa-check-circle mr-2"></i>${sub.status === 'graded' ? 'Update Grade' : 'Grade'}
           </button>
