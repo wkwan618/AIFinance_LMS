@@ -841,9 +841,10 @@ app.post('/submissions/:submissionId/ai-grade', requireAuth, requireProfessor, a
     
     await execute(`
       UPDATE submissions 
-      SET ai_feedback = $1, ai_grade = $2, updated_at = NOW()
-      WHERE id = $3
-    `, [JSON.stringify(gradingResult), gradingResult.totalScore, submissionId]);
+      SET ai_feedback = $1, ai_grade = $2, final_grade = $3, grade = $3,
+          status = 'graded', graded_at = NOW(), updated_at = NOW()
+      WHERE id = $4
+    `, [JSON.stringify(gradingResult), gradingResult.totalScore, gradingResult.totalScore, submissionId]);
     
     return c.json({ success: true, data: gradingResult });
   } catch (error) {
