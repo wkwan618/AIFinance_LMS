@@ -3313,6 +3313,8 @@ function openGradeModal(submissionId, maxPoints, suggestedScore, aiResults, ques
   if (hasPerQuestion) {
     questionRows = aiResults.results.map((r, idx) => {
       const q = questions.find(qu => qu.id === r.questionId) || {};
+      const qMax = q.points || r.maxScore;
+      const qScore = Math.min(r.score, qMax);
       return `
         <div class="flex items-center gap-3 bg-gray-50 rounded-lg p-3">
           <div class="flex-1 min-w-0">
@@ -3320,11 +3322,11 @@ function openGradeModal(submissionId, maxPoints, suggestedScore, aiResults, ques
             ${r.feedback ? `<p class="text-xs text-purple-600 mt-1 truncate"><i class="fas fa-robot mr-1"></i>${r.feedback}</p>` : ''}
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <input type="number" min="0" max="${r.maxScore}" value="${r.score}" 
+            <input type="number" min="0" max="${qMax}" value="${qScore}" 
                    class="w-16 px-2 py-1 border rounded text-center text-sm font-semibold focus:ring-2 focus:ring-indigo-500 question-score-input"
-                   data-question-id="${r.questionId}" data-max="${r.maxScore}"
+                   data-question-id="${r.questionId}" data-max="${qMax}"
                    onchange="updateGradeTotal()" oninput="updateGradeTotal()">
-            <span class="text-sm text-gray-500">/ ${r.maxScore}</span>
+            <span class="text-sm text-gray-500">/ ${qMax}</span>
           </div>
         </div>
       `;
@@ -3342,11 +3344,12 @@ function openGradeModal(submissionId, maxPoints, suggestedScore, aiResults, ques
         <div class="space-y-2 mb-4">
           ${questionRows}
         </div>
-        <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-3 mb-4 flex justify-between items-center">
+        <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-3 mb-4 flex justify-between items-center" id="grade-total-row">
           <span class="font-semibold text-indigo-800">Total Score</span>
-          <span class="text-lg font-bold text-indigo-600" id="grade-total-display">${aiResults.totalScore}/${maxPoints}</span>
-          <input type="hidden" id="final-score" value="${aiResults.totalScore}">
+          <span class="text-lg font-bold text-indigo-600" id="grade-total-display"></span>
+          <input type="hidden" id="final-score" value="0">
         </div>
+        <script>setTimeout(function(){ updateGradeTotal(); }, 0);</script>
       ` : `
         <div class="mb-4">
           <label class="block text-sm font-medium text-gray-700 mb-2">Score (out of ${maxPoints})</label>
