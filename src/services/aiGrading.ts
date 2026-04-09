@@ -67,7 +67,13 @@ You must respond with valid JSON only, no markdown or additional text.`
     const content = response.choices[0]?.message?.content || '{}';
     const parsed = JSON.parse(content);
     
-    const results: GradingResult[] = parsed.results || [];
+    const rawResults: GradingResult[] = parsed.results || [];
+    const results = rawResults.map(r => {
+      const q = questions.find(qu => qu.id === r.questionId);
+      const correctMax = q ? q.points : r.maxScore;
+      const clampedScore = Math.min(Math.max(r.score, 0), correctMax);
+      return { ...r, maxScore: correctMax, score: clampedScore };
+    });
     const totalScore = results.reduce((sum, r) => sum + r.score, 0);
     
     return {
