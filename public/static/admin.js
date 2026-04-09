@@ -3349,7 +3349,6 @@ function openGradeModal(submissionId, maxPoints, suggestedScore, aiResults, ques
           <span class="text-lg font-bold text-indigo-600" id="grade-total-display"></span>
           <input type="hidden" id="final-score" value="0">
         </div>
-        <script>setTimeout(function(){ updateGradeTotal(); }, 0);</script>
       ` : `
         <div class="mb-4">
           <label class="block text-sm font-medium text-gray-700 mb-2">Score (out of ${maxPoints})</label>
@@ -3381,6 +3380,7 @@ function openGradeModal(submissionId, maxPoints, suggestedScore, aiResults, ques
   `;
   
   document.body.appendChild(modal);
+  if (hasPerQuestion) updateGradeTotal();
 }
 
 function updateGradeTotal() {
