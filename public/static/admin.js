@@ -3140,7 +3140,7 @@ function renderSubmissionCard(sub, assignment, questions, token) {
             <i class="fas fa-robot mr-2"></i>Run AI Grading
           </button>
         ` : ''}
-        <button onclick="openGradeModal(${sub.id}, ${assignment.total_points}, ${sub.ai_grade || 'null'}, '${(aiResults?.overallFeedback || '').replace(/'/g, "\\'")}')" 
+        <button onclick='openGradeModal(${sub.id}, ${assignment.total_points}, ${sub.ai_grade || "null"}, ${JSON.stringify(JSON.stringify(aiResults))}, ${JSON.stringify(JSON.stringify(questions))})' 
                 class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
           <i class="fas fa-check-circle mr-2"></i>${sub.status === 'graded' ? 'Update Grade' : 'Finalize Grade'}
         </button>
@@ -3286,32 +3286,70 @@ async function runAIGrade(submissionId) {
   }
 }
 
-function openGradeModal(submissionId, maxPoints, suggestedScore, suggestedFeedback) {
+function openGradeModal(submissionId, maxPoints, suggestedScore, aiResultsJson, questionsJson) {
+  let aiResults = null;
+  let questions = [];
+  try { aiResults = typeof aiResultsJson === 'string' ? JSON.parse(aiResultsJson) : aiResultsJson; } catch(e) {}
+  try { questions = typeof questionsJson === 'string' ? JSON.parse(questionsJson) : questionsJson; } catch(e) {}
+
+  const hasPerQuestion = aiResults && aiResults.results && aiResults.results.length > 0 && questions.length > 0;
+
+  let questionRows = '';
+  if (hasPerQuestion) {
+    questionRows = aiResults.results.map((r, idx) => {
+      const q = questions.find(qu => qu.id === r.questionId) || {};
+      return `
+        <div class="flex items-center gap-3 bg-gray-50 rounded-lg p-3">
+          <div class="flex-1 min-w-0">
+            <span class="text-sm font-medium text-gray-700">Q${idx + 1}: ${(q.text || '').substring(0, 80)}${(q.text || '').length > 80 ? '...' : ''}</span>
+            ${r.feedback ? `<p class="text-xs text-purple-600 mt-1 truncate"><i class="fas fa-robot mr-1"></i>${r.feedback}</p>` : ''}
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <input type="number" min="0" max="${r.maxScore}" value="${r.score}" 
+                   class="w-16 px-2 py-1 border rounded text-center text-sm font-semibold focus:ring-2 focus:ring-indigo-500 question-score-input"
+                   data-question-id="${r.questionId}" data-max="${r.maxScore}"
+                   onchange="updateGradeTotal()" oninput="updateGradeTotal()">
+            <span class="text-sm text-gray-500">/ ${r.maxScore}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
   const modal = document.createElement('div');
   modal.id = 'grade-modal';
   modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4';
   modal.innerHTML = `
-    <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
-      <h3 class="text-xl font-bold text-gray-800 mb-4">Finalize Grade</h3>
+    <div class="bg-white rounded-xl shadow-2xl w-full ${hasPerQuestion ? 'max-w-lg' : 'max-w-md'} p-6 max-h-[90vh] overflow-y-auto">
+      <h3 class="text-xl font-bold text-gray-800 mb-4">${hasPerQuestion ? 'Adjust Scores' : 'Finalize Grade'}</h3>
       
-      <div class="space-y-4">
-        <div>
+      ${hasPerQuestion ? `
+        <div class="space-y-2 mb-4">
+          ${questionRows}
+        </div>
+        <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-3 mb-4 flex justify-between items-center">
+          <span class="font-semibold text-indigo-800">Total Score</span>
+          <span class="text-lg font-bold text-indigo-600" id="grade-total-display">${aiResults.totalScore}/${maxPoints}</span>
+          <input type="hidden" id="final-score" value="${aiResults.totalScore}">
+        </div>
+      ` : `
+        <div class="mb-4">
           <label class="block text-sm font-medium text-gray-700 mb-2">Score (out of ${maxPoints})</label>
           <input type="number" id="final-score" min="0" max="${maxPoints}" 
                  value="${suggestedScore !== null ? suggestedScore : ''}"
                  class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500"
                  placeholder="Enter score...">
         </div>
-        
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">Feedback</label>
-          <textarea id="final-feedback" rows="4" 
-                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500"
-                    placeholder="Add feedback for the student...">${suggestedFeedback || ''}</textarea>
-        </div>
+      `}
+      
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-2">Overall Feedback</label>
+        <textarea id="final-feedback" rows="3" 
+                  class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500"
+                  placeholder="Add feedback for the student...">${aiResults?.overallFeedback || ''}</textarea>
       </div>
       
-      <div class="flex gap-3 mt-6">
+      <div class="flex gap-3">
         <button onclick="finalizeGrade(${submissionId})" 
                 class="flex-1 bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition-colors">
           <i class="fas fa-check mr-2"></i>Save Grade
@@ -3325,6 +3363,23 @@ function openGradeModal(submissionId, maxPoints, suggestedScore, suggestedFeedba
   `;
   
   document.body.appendChild(modal);
+}
+
+function updateGradeTotal() {
+  const inputs = document.querySelectorAll('.question-score-input');
+  let total = 0;
+  inputs.forEach(inp => {
+    const val = parseFloat(inp.value) || 0;
+    const max = parseFloat(inp.dataset.max) || 0;
+    total += Math.min(Math.max(val, 0), max);
+  });
+  const display = document.getElementById('grade-total-display');
+  const hidden = document.getElementById('final-score');
+  if (display) {
+    const maxPoints = Array.from(inputs).reduce((s, inp) => s + (parseFloat(inp.dataset.max) || 0), 0);
+    display.textContent = `${total}/${maxPoints}`;
+  }
+  if (hidden) hidden.value = total;
 }
 
 async function finalizeGrade(submissionId) {
@@ -4656,7 +4711,7 @@ window.viewSingleSubmission = async function(submissionId, assignmentId, totalPo
               <i class="fas fa-robot mr-2"></i>AI Grade
             </button>
           ` : ''}
-          <button onclick="openGradeModal(${sub.id}, ${totalPoints}, ${sub.ai_grade || 'null'}, '${(aiResults?.overallFeedback || '').replace(/'/g, "\\'")}')" 
+          <button onclick='openGradeModal(${sub.id}, ${totalPoints}, ${sub.ai_grade || "null"}, ${JSON.stringify(JSON.stringify(aiResults))}, ${JSON.stringify(JSON.stringify(questions))})' 
                   class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm">
             <i class="fas fa-check-circle mr-2"></i>${sub.status === 'graded' ? 'Update Grade' : 'Grade'}
           </button>
