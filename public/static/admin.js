@@ -3152,10 +3152,10 @@ function renderSubmissionCard(sub, assignment, questions, token) {
       ` : ''}
       
       <div class="flex gap-2 mt-3">
-        ${!aiResults && assignment.ai_grading_enabled ? `
+        ${assignment.ai_grading_enabled ? `
           <button onclick="runAIGrade(${sub.id})" 
                   class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
-            <i class="fas fa-robot mr-2"></i>Run AI Grading
+            <i class="fas fa-robot mr-2"></i>${aiResults ? 'Re-run AI Grading' : 'Run AI Grading'}
           </button>
         ` : ''}
         <button onclick="openGradeModalForSub(${sub.id})" 
@@ -4728,9 +4728,9 @@ window.viewSingleSubmission = async function(submissionId, assignmentId, totalPo
         </div>
 
         <div class="p-4 border-t bg-gray-50 flex gap-2 justify-end">
-          ${!aiResults && assignment.ai_grading_enabled ? `
+          ${assignment.ai_grading_enabled ? `
             <button onclick="runAIGrade(${sub.id})" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 text-sm">
-              <i class="fas fa-robot mr-2"></i>AI Grade
+              <i class="fas fa-robot mr-2"></i>${aiResults ? 'Re-run AI' : 'AI Grade'}
             </button>
           ` : ''}
           <button onclick="openGradeModalForSub(${sub.id})" 
