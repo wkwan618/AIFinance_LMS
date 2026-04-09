@@ -3279,17 +3279,19 @@ async function runAIGrade(submissionId) {
     
     if (response.data.success) {
       const d = response.data.data;
-      const card = document.getElementById('submission-' + submissionId);
-      if (card) {
-        const flash = document.createElement('div');
-        flash.className = 'bg-green-100 border border-green-300 text-green-800 rounded-lg p-3 mb-3 flex items-center gap-2 text-sm';
-        flash.innerHTML = `<i class="fas fa-check-circle"></i> AI Grading Complete! Score: ${d.totalScore}/${d.maxScore}`;
-        card.prepend(flash);
-        setTimeout(() => flash.remove(), 4000);
-      }
       if (_currentGradingAssignment) {
+        const scrollArea = document.getElementById('submissions-scroll-area');
+        const savedScroll = scrollArea ? scrollArea.scrollTop : 0;
         await viewSubmissions(_currentGradingAssignment);
-        scrollToNextUngraded(submissionId);
+        const newScrollArea = document.getElementById('submissions-scroll-area');
+        if (newScrollArea) {
+          newScrollArea.scrollTop = savedScroll;
+          const card = document.getElementById('submission-' + submissionId);
+          if (card) {
+            card.classList.add('ring-2', 'ring-green-400');
+            setTimeout(() => card.classList.remove('ring-2', 'ring-green-400'), 2000);
+          }
+        }
       } else {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-robot mr-2"></i>Run AI Grading';
@@ -3421,8 +3423,18 @@ async function finalizeGrade(submissionId) {
     if (response.data.success) {
       document.getElementById('grade-modal').remove();
       if (_currentGradingAssignment) {
+        const scrollArea = document.getElementById('submissions-scroll-area');
+        const savedScroll = scrollArea ? scrollArea.scrollTop : 0;
         await viewSubmissions(_currentGradingAssignment);
-        scrollToNextUngraded(submissionId);
+        const newScrollArea = document.getElementById('submissions-scroll-area');
+        if (newScrollArea) {
+          newScrollArea.scrollTop = savedScroll;
+          const card = document.getElementById('submission-' + submissionId);
+          if (card) {
+            card.classList.add('ring-2', 'ring-green-400');
+            setTimeout(() => card.classList.remove('ring-2', 'ring-green-400'), 2000);
+          }
+        }
       } else {
         closeSubmissionsModal();
         alert('Grade saved successfully!');
