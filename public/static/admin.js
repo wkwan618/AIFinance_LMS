@@ -3189,30 +3189,63 @@ async function regradeAll(assignmentId) {
   const btn = document.getElementById('regrade-all-btn');
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Recalculating...';
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Starting...';
   }
   
   try {
     const response = await axios.post(`${API_BASE}/assignments/${assignmentId}/regrade-all`, {}, {
-      headers: { Authorization: `Bearer ${token}` },
-      timeout: 120000
+      headers: { Authorization: `Bearer ${token}` }
     });
     
     if (response.data.success) {
-      const d = response.data.data;
-      alert(`Recalculation complete!\n\n${d.graded} graded successfully${d.failed > 0 ? `\n${d.failed} failed` : ''}\nTotal: ${d.total} submissions`);
-      if (_currentGradingAssignment) {
-        await viewSubmissions(_currentGradingAssignment);
-      }
+      const total = response.data.data.total;
+      if (btn) btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i>0/${total} graded...`;
+      pollRegradeProgress(assignmentId, total);
     }
   } catch (error) {
     console.error('Regrade all error:', error);
-    alert('Failed to recalculate grades: ' + (error.response?.data?.error || error.message));
+    alert('Failed to start recalculation: ' + (error.response?.data?.error || error.message));
     if (btn) {
       btn.disabled = false;
       btn.innerHTML = '<i class="fas fa-sync-alt mr-2"></i>Recalculate All Grades';
     }
   }
+}
+
+async function pollRegradeProgress(assignmentId, total) {
+  const token = localStorage.getItem('authToken');
+  const btn = document.getElementById('regrade-all-btn');
+  
+  const poll = async () => {
+    try {
+      const response = await axios.get(`${API_BASE}/assignments/${assignmentId}/regrade-progress`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      if (response.data.success && response.data.data.active) {
+        const d = response.data.data;
+        if (btn) btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i>${d.graded}/${d.total} graded...`;
+        
+        if (d.done) {
+          alert(`Recalculation complete!\n\n${d.graded} graded successfully${d.failed > 0 ? '\n' + d.failed + ' failed' : ''}\nTotal: ${d.total} submissions`);
+          if (_currentGradingAssignment) {
+            await viewSubmissions(_currentGradingAssignment);
+          }
+          return;
+        }
+      } else {
+        if (_currentGradingAssignment) {
+          await viewSubmissions(_currentGradingAssignment);
+        }
+        return;
+      }
+    } catch (e) {
+      console.error('Poll error:', e);
+    }
+    setTimeout(poll, 2000);
+  };
+  
+  setTimeout(poll, 2000);
 }
 
 async function runAIGrade(submissionId) {
