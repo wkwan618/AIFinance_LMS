@@ -852,6 +852,94 @@ app.post('/submissions/:submissionId/ai-grade', requireAuth, requireProfessor, a
   }
 });
 
+app.post('/:id/regrade-all', requireAuth, requireProfessor, async (c) => {
+  try {
+    const { id } = c.req.param();
+    
+    const assignment = await queryOne<any>(`
+      SELECT * FROM assignments WHERE id = $1
+    `, [id]);
+    
+    if (!assignment) {
+      return c.json({ success: false, error: 'Assignment not found' }, 404);
+    }
+    
+    const questions: Question[] = JSON.parse(assignment.questions_json || '[]');
+    if (questions.length === 0) {
+      return c.json({ success: false, error: 'No questions defined for this assignment' }, 400);
+    }
+
+    const allMC = questions.every((q: any) => q.correctAnswer !== undefined && q.correctAnswer !== null);
+    
+    const submissions = await query(`
+      SELECT id, answers_json FROM submissions WHERE assignment_id = $1
+    `, [id]);
+    
+    let graded = 0;
+    let failed = 0;
+    const results: any[] = [];
+    
+    for (const sub of submissions) {
+      try {
+        const answers: Answer[] = JSON.parse(sub.answers_json || '[]');
+        
+        if (allMC) {
+          let totalScore = 0;
+          const maxScore = questions.reduce((sum: number, q: any) => sum + (q.points || 1), 0);
+          const qResults = questions.map((q: any) => {
+            const studentAnswer = answers.find((a: any) => a.questionId === q.id);
+            const answerText = studentAnswer?.answer || '';
+            const correctIdx = typeof q.correctAnswer === 'string' ? parseInt(q.correctAnswer as string) : q.correctAnswer;
+            const correctOptionText = q.options?.[correctIdx] || '';
+            const isCorrect = answerText === correctOptionText;
+            const pts = q.points || 1;
+            if (isCorrect) totalScore += pts;
+            return {
+              questionId: q.id,
+              score: isCorrect ? pts : 0,
+              maxScore: pts,
+              feedback: isCorrect ? 'Correct!' : `Incorrect. The correct answer is: ${correctOptionText}`
+            };
+          });
+          const percentage = Math.round((totalScore / maxScore) * 100);
+          const overallFeedback = percentage === 100 ? 'Perfect score!' : percentage >= 70 ? 'Good job! Review the questions you missed.' : 'Keep studying and try again.';
+          const gradingResult = { totalScore, maxScore, percentage, results: qResults, overallFeedback };
+          
+          await execute(`
+            UPDATE submissions 
+            SET ai_feedback = $1, ai_grade = $2, final_grade = $3, grade = $3, 
+                status = 'graded', graded_at = NOW(), updated_at = NOW()
+            WHERE id = $4
+          `, [JSON.stringify(gradingResult), totalScore, totalScore, sub.id]);
+          
+          results.push({ submissionId: sub.id, score: totalScore, maxScore });
+          graded++;
+        } else {
+          const gradingResult = await gradeSubmission(questions, answers, assignment.ai_grading_prompt);
+          
+          await execute(`
+            UPDATE submissions 
+            SET ai_feedback = $1, ai_grade = $2, final_grade = $3, grade = $3, 
+                status = 'graded', graded_at = NOW(), updated_at = NOW()
+            WHERE id = $4
+          `, [JSON.stringify(gradingResult), gradingResult.totalScore, gradingResult.totalScore, sub.id]);
+          
+          results.push({ submissionId: sub.id, score: gradingResult.totalScore, maxScore: gradingResult.maxScore });
+          graded++;
+        }
+      } catch (e) {
+        console.error(`Failed to regrade submission ${sub.id}:`, e);
+        failed++;
+      }
+    }
+    
+    return c.json({ success: true, data: { graded, failed, total: submissions.length, results } });
+  } catch (error) {
+    console.error('Regrade all error:', error);
+    return c.json({ success: false, error: 'Failed to regrade submissions' }, 500);
+  }
+});
+
 app.post('/submissions/:submissionId/finalize-grade', requireAuth, requireProfessor, async (c) => {
   try {
     const { submissionId } = c.req.param();

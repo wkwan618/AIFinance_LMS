@@ -2996,9 +2996,17 @@ async function viewSubmissions(assignment) {
               </span>
             </p>
           </div>
-          <button onclick="closeSubmissionsModal()" class="text-gray-400 hover:text-gray-600 text-2xl">
-            <i class="fas fa-times"></i>
-          </button>
+          <div class="flex items-center gap-3">
+            ${submissions.length > 0 && assignment.ai_grading_enabled ? `
+              <button onclick="regradeAll(${assignment.id})" id="regrade-all-btn"
+                      class="px-4 py-2 bg-amber-500 text-white rounded-lg hover:bg-amber-600 transition-colors text-sm">
+                <i class="fas fa-sync-alt mr-2"></i>Recalculate All Grades
+              </button>
+            ` : ''}
+            <button onclick="closeSubmissionsModal()" class="text-gray-400 hover:text-gray-600 text-2xl">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
         </div>
         
         <div class="flex-1 overflow-auto p-6" id="submissions-scroll-area">
@@ -3170,6 +3178,41 @@ function closeSubmissionsModal() {
   const modal = document.getElementById('submissions-modal');
   if (modal) modal.remove();
   _currentGradingAssignment = null;
+}
+
+async function regradeAll(assignmentId) {
+  if (!confirm('This will recalculate grades for ALL submissions using the current question points and answer keys. Any manually adjusted grades will be overwritten.\n\nContinue?')) {
+    return;
+  }
+  
+  const token = localStorage.getItem('authToken');
+  const btn = document.getElementById('regrade-all-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Recalculating...';
+  }
+  
+  try {
+    const response = await axios.post(`${API_BASE}/assignments/${assignmentId}/regrade-all`, {}, {
+      headers: { Authorization: `Bearer ${token}` },
+      timeout: 120000
+    });
+    
+    if (response.data.success) {
+      const d = response.data.data;
+      alert(`Recalculation complete!\n\n${d.graded} graded successfully${d.failed > 0 ? `\n${d.failed} failed` : ''}\nTotal: ${d.total} submissions`);
+      if (_currentGradingAssignment) {
+        await viewSubmissions(_currentGradingAssignment);
+      }
+    }
+  } catch (error) {
+    console.error('Regrade all error:', error);
+    alert('Failed to recalculate grades: ' + (error.response?.data?.error || error.message));
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-sync-alt mr-2"></i>Recalculate All Grades';
+    }
+  }
 }
 
 async function runAIGrade(submissionId) {
