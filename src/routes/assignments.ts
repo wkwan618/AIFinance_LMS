@@ -157,6 +157,17 @@ app.post('/', requireAuth, requireProfessor, async (c) => {
       return c.json({ success: false, error: 'No active cohort found' }, 400);
     }
 
+    let totalPoints = data.total_points || 100;
+    if (data.questions_json) {
+      try {
+        const qs = typeof data.questions_json === 'string' ? JSON.parse(data.questions_json) : data.questions_json;
+        if (Array.isArray(qs) && qs.length > 0) {
+          const qSum = qs.reduce((s: number, q: any) => s + (q.points || 1), 0);
+          if (qSum > 0) totalPoints = qSum;
+        }
+      } catch (e) {}
+    }
+
     const result = await execute(`
       INSERT INTO assignments (
         cohort_id, lesson_id, title, description, type, due_date, total_points,
@@ -170,7 +181,7 @@ app.post('/', requireAuth, requireProfessor, async (c) => {
       data.description || null,
       data.type,
       data.due_date,
-      data.total_points || 100,
+      totalPoints,
       data.use_ai_grading ? true : false,
       data.auto_grade ? 'auto' : 'assisted',
       data.ai_rubric || null,
@@ -195,6 +206,13 @@ app.put('/:id', requireAuth, requireProfessor, async (c) => {
     const { id } = c.req.param();
     const data = await c.req.json();
 
+    let totalPoints = data.total_points || data.totalPoints;
+    const questionsData = data.questions || (data.questions_json ? (typeof data.questions_json === 'string' ? JSON.parse(data.questions_json) : data.questions_json) : null);
+    if (questionsData && Array.isArray(questionsData) && questionsData.length > 0) {
+      const qSum = questionsData.reduce((s: number, q: any) => s + (q.points || 1), 0);
+      if (qSum > 0) totalPoints = qSum;
+    }
+
     await execute(`
       UPDATE assignments 
       SET title = $1, description = $2, type = $3, due_date = $4, total_points = $5,
@@ -207,7 +225,7 @@ app.put('/:id', requireAuth, requireProfessor, async (c) => {
       data.description,
       data.type,
       data.due_date || data.dueDate,
-      data.total_points || data.totalPoints,
+      totalPoints,
       data.use_ai_grading || data.aiGradingEnabled ? true : false,
       data.auto_grade ? 'auto' : (data.aiGradingMode || 'assisted'),
       data.ai_rubric || data.aiGradingPrompt,
