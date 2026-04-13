@@ -1,0 +1,413 @@
+CityU MBA Finance Guest Speaker Series - Prof Xuelin LI from Columbia Business School
+Thu, Apr 9, 2026
+
+0:00 - Warren Kwan
+Just a second. Just a second.
+
+0:28 - Warren Kwan
+I should leave? Yeah, come down.
+
+0:57 - Warren Kwan
+Okay. Okay.
+
+1:25 - Warren Kwan
+You know what I can do? Let me like... So I can do that part... How can I let people share the screen? Let people share the screen. After the professor comes in, you give him a call to host. Then he can share the screen. What about when he comes in later? He has already come in. Who is this professor? This is Su Lin.
+
+1:54 - Warren Kwan
+You can try to You said, please.
+
+2:25 - Unidentified Speaker
+Oh, thank you.
+
+2:49 - Unidentified Speaker
+This is a very good arrangement.
+
+2:51 - Warren Kwan
+Thank you very much. This is a very good arrangement. It's a good thing Simon suggested it, and we just played around with it this morning. Yes, it's a good thing. This setup is really perfect. That's good. Yes. Thank you. Don't say that. Simon is very good. Thank you, Simon. This is very good. Yes, very good. Thank you.
+
+3:16 - Warren Kwan
+Okay. Okay.
+
+3:45 - Unidentified Speaker
+Hi. Hi, Warren.
+
+3:47 - Xuelin Li
+Morning. Welcome, welcome.
+
+3:49 - Warren Kwan
+Thank you for, wow, your New York already quite bright with the sunshine.
+
+3:56 - Xuelin Li
+Yeah, I'm facing the east side. So it's, you know, my office is facing the east side. So now it's basically the sunrise side.
+
+4:06 - Warren Kwan
+So how many students do you have for the class?
+
+4:10 - Xuelin Li
+We have over 40.
+
+4:12 - Warren Kwan
+Oh, that's quite a lot.
+
+4:14 - Xuelin Li
+Yeah.
+
+4:15 - Warren Kwan
+Well, we are so excited to listen to your amazing research. Oh, no, no.
+
+4:24 - Xuelin Li
+Thank you. Thank you for having me. I'm not sure whether it's a little bit health specific, although it's a big thing in the greater Chinese area right now. I'm not sure how much the the students will. I added a bit of everything. I'll try to make sure it's more consistent with financial engineering option, because there is an option of that. Other than that, there will be a lot of institutional detail.
+
+4:53 - Warren Kwan
+How are the students like, How are they like,
+
+4:58 - Xuelin Li
+What industry do they mostly come from
+
+5:02 - Warren Kwan
+They're quite diverse, actually.
+
+5:07 - Warren Kwan
+And yeah, I think they, after my first couple of lessons with them, which in the beginning they were crying because of my introduction of the Black Shoes formula. But yeah, after that, they are fine. Yeah. Okay.
+
+5:30 - Xuelin Li
+I'm not going to do Black Shoes. That's fine.
+
+5:34 - Warren Kwan
+Just to share my screen really quick.
+
+6:00 - Warren Kwan
+So yeah, I give you permission already. See whether you can share. All right. There we go. OK, great.
+
+6:20 - Xuelin Li
+How do you enjoy teaching as a professor?
+
+6:24 - Warren Kwan
+Interesting. Interesting?
+
+6:26 - Xuelin Li
+What's this?
+
+6:27 - Warren Kwan
+Actually, I enjoy it very much.
+
+6:29 - Xuelin Li
+Yeah, hopefully one day I can, I can, I can be in your, in your class, be your guest speaker too. Yeah, sure. Yeah, of course. And you already like had some lecture with the, I remember you, you were working with Harry for some of the MSSV students. Is that right?
+
+6:55 - Warren Kwan
+Yeah. Okay.
+
+7:01 - Unidentified Speaker
+Hello.
+
+7:18 - Unidentified Speaker
+Hello.
+
+7:24 - Warren Kwan
+Am I all clear?
+
+7:52 - Unidentified Speaker
+back, thank you.
+
+8:21 - Warren Kwan
+Yes, yes, yes, Yeah, just have some technical issues we want to talk about. No problem. I used to be able to understand Cantonese. Used to.
+
+9:17 - Warren Kwan
+About 10 ago, when I was exchanging at HKU, now I cannot.
+
+9:24 - Unidentified Speaker
+Oh!
+
+9:24 - Warren Kwan
+I can't hear you. So you mean this was the one that was hit? But he also didn't share his phone number.
+
+9:44 - Warren Kwan
+Because normally, when you see it here, it should have a close, but function. It has it's like a make this, then close you don't need it. If it's like this, then you don't need it. Actually, I was afraid that the technical issue, I was thinking about how to help you, but now that I have set it up, Okay. Okay.
+
+10:35 - Warren Kwan
+Oh, okay.
+
+11:32 - Warren Kwan
+By the way, I may come to New York around The FS, the advisory board meeting is around April, no, May 21st.
+
+11:47 - Xuelin Li
+Oh, okay. I think I may actually, I may be traveling around those days, but if I'm here, I'll stop by and say hi. Okay. Yeah, I think I'm in DC, actually. Oh.
+
+12:07 - Warren Kwan
+Yeah.
+
+12:09 - Warren Kwan
+Yeah, I am.
+
+12:10 - Xuelin Li
+How long do you stay here?
+
+12:15 - Warren Kwan
+I don't know. Depends on where my, where Alanna is.
+
+12:22 - Xuelin Li
+Yeah.
+
+12:24 - Xuelin Li
+Interesting. How is she doing?
+
+12:27 - Warren Kwan
+Oh, she's, she's enjoying it.
+
+12:30 - Xuelin Li
+Enjoying? Yeah. It seems to be. I mean, I was meeting her already.
+
+12:41 - Xuelin Li
+Seems I should quite enjoy it.
+
+13:05 - Warren Kwan
+Okay, we should stop.
+
+13:08 - Warren Kwan
+Let me let me do the introduction.
+
+13:15 - Warren Kwan
+Today we are actually very fortunate to have a very prominent guest speaker from Columbia Business School, Professor Xuelin Lee.
+
+13:30 - Warren Kwan
+A lot of you might have a love connection as well because he's also from China and he also has some experience in Hong Kong.
+
+13:44 - Warren Kwan
+Professor Lee is Assistant Professor of Finance at Columbia Business School. He's also a faculty member of the Healthcare and Pharmaceutical Management Program and affiliate of the Columbia University Data Science Institute. His research lies at the intersection of finance and health care, examining how financing and investment decisions shape the economic landscape of the medical sector, with a particular focus on hospital and pharmaceutical innovation. His work combines empirical and theoretical approaches and has been published in leading journals, such as American Economic Review.
+
+14:29 - Warren Kwan
+Professor Lee received his PhD in finance from Carlson School of Management at the University of Minnesota and his bachelor's degree from Peking University. So welcome. I will pass the presentation to you now.
+
+14:48 - Xuelin Li
+Yeah, so thanks for having me and I'll say good evening everyone and good morning from New York. So this is like, so, you know, as you probably have already figured out, and also thanks for the wonderful introduction. So basically, a lot of my work and what I teach at Columbia is really related to life science. Now, I guess life science does have a little bit, you know, financial engineering option component, like later on, you will see in the presentation or in this lecture, but I can assure you that there's no black shells. Everything is like, I try to make things as simple as possible so you don't need to worry about there's no math. I will show you one slide which has the crazy code in reality how exactly you would really need to to do evaluation for a drug but you know here is just for your you know some sort of institutional knowledge to give you a sense of what's going on. And you know they're like before I start like typically you know when I teach at a company of our mba because also this is a general seems to be a general finance class. How many of you have somehow some experience or some working opportunity that you know a little bit about life science sector? Anyone?
+
+16:08 - Unidentified Speaker
+Anyone?
+
+16:08 - Warren Kwan
+Life science? Healthcare? No one.
+
+16:10 - Unidentified Speaker
+Okay.
+
+16:12 - Xuelin Li
+That's why I'm here. I can, you know, in a way, I think it's a good opportunity, not because I want to advertise what we're doing, at Columbia, but also, I think, you know, for the past several years, the greater China area, including Hong Kong, Taiwan, Singapore, not necessarily Singapore, but those kind of area, you start to see that there is a lot of kind of like new development in the industry, because in the past, typically what people believe is that all the innovative drugs, they are innovated in the US, like, you know, Pfizer, Gilead, they develop drugs, Now, once their drug is approved in the US, they're going to sell the commercialization rights to China. And because China is really cheap to do manufacturing, they're going to kind of distribute the drug as a supply chain. Now, over the years, you start to see a reverse trend, which is seeing that nowadays, most of the innovation drugs actually come from Hong Kong and China. And the local scientists, they develop the new technology. And the reverse, they sell the patent, sell the technology back to the US companies so that developed the drug. So it completely changed the business model and gives a lot of new opportunities in the area. Anyone knows, have heard about Incitical? Anyone? So like it's a very famous Hong Kong, you know, AI drug company. I will spend a little bit of time talking about this particular company today just to help you understand if you're interested, you apply something of the financial engineering knowledge and how would you interpret the market. So that's the background. A little bit about myself. I am at Columbia. I'm at the Columbia Business School, specifically in the finance department. As Rory mentioned, I'm really affiliated with this health and pharmaceutical program. Columbia is a little bit weird. You have a division that's really about your research. And each person is also affiliated with a program, which is for teaching. So I'm mostly affiliated to the health program. And what is it? It's basically every year we have roughly 200 students specifically specialized in life science and healthcare delivery. A lot of them actually come from Hong Kong and Taiwan and mainland China. And what we do here, we have different kind of industry even sometimes we do, we invite people from DC to talk about the new regulation. How does the US or CMS, FDA, change the reimbursement, regulatory process of the new drugs. We recently, because this is, I know this is the title of the class, has some AI components for interested. We recently launched a AI plus health initiative at our CVS AI Institute. And you can figure out what exactly we're doing. We're collaborating with the industry to apply AI in life science and also healthcare delivery.
+
+19:10 - Xuelin Li
+So I'm going kind of like I try to basically separate this presentation today into four components just so that because it's you know US arguably it is the kind of the most innovative part of drug in the world I want you to have a little bit sense of how drugs are approved and the whole process and also kind of like give you the basic institutional knowledge that you need in order to price a a novel drug and drew some valuation. I'm going to introduce in a second part, I'm going to introduce to you what people used to do in the industry to value a novel drug, novel life science project. That was probably back to 1990s and early 2000, which is a very simple method. It's essentially as what you learn in your corporate finance class, discounting future cashflow, very, very simple. Now the problem is like, of course, it's a simple idea. So that most people can understand. Now, the problem with that is because it's too simple, and it's actually somewhat wrong. So to connect it with this class, which is more about financial engineering derivative, and turns out nowadays most people value a drug project, a life science project, literally using, essentially you can think about a drug project as a sequence of call options, and people nowadays literally value the drug in this way. The second and third component are a little bit technical, but I'll be ready just to give you the idea. Then the last one is mostly try to be more realistic or practical. I will tell you how exactly I see the AI development in the life science sector. What is the ROI of using AI in life science? Hopefully, after this lecture, you have some basic idea. Presumably, if you if you're going forward, if you're working in banking, for example, you wanna do some sort of like mergers acquisition, investment banking deal for some US drug company, which I do know that they do a lot in Hong Kong. Probably you will remember what we discussed today. Okay, so just to, this is actually a quite large market just to begin with. To give you a sense, roughly 17% of the US GDP actually all happens in the healthcare sector. So we're literally talking about a non-trivial sector in the U.S. And apparently all the drugs that, you know, if you look at the blockbuster drugs that's being approved, now there's Kachuta, which is like a very famous drug, but I guess that for most of the people that you probably have heard Ozempic. Anyone knows what Ozempic is? I don't know how it's called in Hong Kong, It's a very famous weight loss drug that used to be, is actually very effective, used to treat diabetes. Now it's like a highly used by, you know, by celebrities, by the stars, they actually use it to lose weight. So you can see that every single year, just to look at Olympic, in where we have the most recent data, the total annual sales, it is $17.5 billion. So you can see, Think about it, that's like a really, really large cashflow in terms of revenue down the road. Now, on the other hand, now working in this industry, specifically focusing on lifestyle, sometimes you are running into this kind of inconsistent in a sense. At one point, you see all those drugs, as soon as they are approved, their annual sales is typically in tens of billions of dollars, really a lot of money if the drug is approved. But on the other hand, you typically run into newspapers, if you go to some sort of like Wall Street Journal, you will typically see that all the drug companies, even in China or in Hong Kong, they complained a lot about their financial situation. They're going to say that, look, if you reduce the drug price by X percent, our company will go bankrupt. We will basically give up all the development of novel drugs. So how could it be the case that, you know, it's still a challenge to finance a single drug development process, given the fact that as soon as they're approved, they're going to give you billions of dollars in annual sales.
+
+23:38 - Xuelin Li
+Now here I listed three kind of like major challenges right here. Now if I ask you without really showing you the detail, you probably already have the sense, right? So like if you are the investor, even if you know that the drug will be, as long as the drug is approved, is going to give you $10 billion, what is the challenge that you're facing in order to invest in the sector? Anyone? OK. So it's actually very, in a way, very straightforward. A, the whole process is very, very long. I will show you some data. And secondly, most people didn't know that. But if I want you to guess, suppose that today you develop a novel drug. So you're a genius, you work at the CDU and you're a genius chemistry or biology professor, you found this kind of like really, really amazing compound that can potentially cure, let's just say HIV. Now, unconditionally, given that you have this novel compound, what is the ultimate chance that your drug will be approved? Starting from the earliest phase, like you start developing a novel drug, what's your rational expectation for a drug that can be ultimately approved? Is it like What number do you have in mind? If I want you to guess.
+
+25:13 - Warren Kwan
+People say Oh, I see. I cannot hear. Ah, I see.
+
+25:19 - Warren Kwan#+#Xuelin Li
+You guys are muted. That's why. All right.
+
+25:22 - Xuelin Li
+Sorry. I was asking questions and I didn't notice you were muted. Yes. So 10% is actually the right number. Whoever said that, you're a genius. You should work in the life science industry. So this is exactly the right institutional detail. And you have, you know, and something also people didn't notice that, you know, even if you have this high failure risk, and probably Warren have already taught you this, is, you know, if you think about a stock and even if you invest in, let's just say a high yield bound or a really risky stock, and particularly this particular bound has a really, really high default risk. In reality, in the general case, in a financial portfolio holding perspective, what would you do?
+
+26:08 - Xuelin Li
+Suppose you know that one particular stock is really risky. How would you like hazardous risk in your investment decision?
+
+26:21 - Xuelin Li
+I cannot hear you, but there's a very simple solution that people have told you probably have learned in your investment class, which is you want to, in a way, diversify our risk, right? So you will never just invest in one single stock. In your portfolio, you probably will have 30 or 50 stocks in your portfolio, of those idiosyncratic failures will be diversified away. It turns out that's actually not possible in the life science industry. Typically, in the life science industry, each VC will invest in roughly 20 startups, those kind of startup-driven novel drugs. But you will see that it's really hard for the VC, for a given VC to really diversify all the failures within this kind of startup.
+
+27:08 - Xuelin Li
+So I'm gonna kind of really quickly give you some sort of really, really quick overview about the drug development process. Apparently, you don't need to, like, every time now, so it's really interesting. I started to teach this before COVID. And before COVID, when I teach this thing, it actually will take me probably 30 minutes to explain to people what exactly is the drug development process. You know, for good or bad, COVID actually is a public lecture that taught everyone more or less that's the whole drug development process. So most people now have a basic idea of what exactly, you know, how a drug is approved. But I'm gonna stop sharing really quick and sort of like, not sure if you, can you see my screen? Can you see me here? Yes, yes.
+
+27:57 - Warren Kwan
+Okay, great.
+
+27:59 - Xuelin Li
+I'm gonna show you this, okay? This is typically, I explain to my mba students who have never worked in the life science industry, of speaking to understand what exactly the drug. So what you're seeing right here is literally a drug, okay? Or like how drug works in your body. We call it PDPK, which is what does a drug do to our body, and what does your body do to a drug, okay? Now, this is the circuit right here. In a life science perspective, in life science investment perspective, we call it the pathway. You can imagine that this is just the function of a body, And there is this little button right here. If I push the button, I'm not sure, can you hear it? There is some sort of like noise. Can you hear it? There is a beep sound.
+
+28:50 - Warren Kwan#+#Xuelin Li
+Yes, we can hear.
+
+28:52 - Unidentified Speaker
+Right, great.
+
+28:53 - Xuelin Li
+So there is a beep sound right here that's beeping over here. And there is also this fire right here. If I open the button, this button the fine well basically wrong. So how is it actually related to drug development? Our whole body is like this circuit. There's this pathway. And this particular button right here, you can imagine that those are the protein, the receptor on your cell. So whenever you want a particular function of your body to work, you want to push the button. If you don't want it to work, you want to unpush the button. That's essentially how typically your body control all the kind of function in reality. Now, the problem is that this is actually a cancer cell. Just imagine that in reality, somebody, what is actually the cancer? The cancer is basically saying that for whatever reason, your button is kept being pushed. And you can always hear this noise in the background, that's literally the cancer process. This cancer cell, the button's always open and the cancer cell is being kind of like duplicated unlimitedly and ultimately people die. And now what exactly is the drug? So the drug is basically, actually the idea is very simple. A drug is basically finding a particular chemical compound that the retina literally had somewhere in this pathway to stop the duplication process of the cancer cell over here. So naively, you're going to see that I have a very simple solution, which is I am going to basically find a particular chemical compound that permanently disable the sputum. If I cannot push the sputum, cancer cell will not be duplicating in reality at all, right? So this, what I'm talking about right here, this is called efficacy of the drug, which is whether or not you can stop the duplication of the cancer cell, which is very simple, right? So you just find, take off this button, you're done. However, remember this fine right here, this thing right here, this is actually your normal cell. So then a drug, in order for a drug to be effective, it has to be both effective and also safe. If I just permanently remove this button, what it also means that whenever my body needs this fine to work, or is it permanently gone, right? So what exactly you need to do in reality, what we do is that you actually try to find a particular chemical compound that's working along this pathway that just disable the cancer cell duplication process. For example, if I just remove this person, particular circuit right here, and I push the button. Now you can see the sign we all wrong, and the cancer cell will not duplicate at all. So this is a drug that's both safe and effective. So hopefully you can understand what exactly we're doing in the in the life science industry. And as soon as you understand that I'm not going to sort of like speed, spend the whole amount of time to talk about what exactly you added to people do to really get a drug approved. So more or less saying, by the way, are you, is it okay? So it's like, do you sort of see what's going on with it? You're good? Good?
+
+32:13 - Warren Kwan
+Yes or no? Okay, great. Okay.
+
+32:16 - Xuelin Li
+So now, you know, basically the whole process for the drug starts with this drug discovery stage. I will spend some time talking about the discovery stage because it actually matters later on when I talk about how AIs are used in the life science industry. So typically what people do is that even before we run the clinical trial in the human body, we actually spend a lot of time on the lab just to find a particular molecule compound that is both effective and safe. Remember this trade-off right here. In fact, you can always make the drug very, very effective, by making it super unsafe and people will be killed and they will be died right away, okay? And also other hand, on the other hand, you can also make the drug super safe, but not effective at all. So there's always a trade trade-off in reality. There is no such a perfect drug in the ideal sense. So what people do is that typically in the lab, they do chemistry computation. They also tested on animals just to initially screen a potential workable molecule compound. And you can see that typically people underestimate how hard it is. Nowadays, you actually need to screen over 10,000 compound and 0.4% of that 10,000 compound will be actually useful, potentially meaning that you can actually bring those 40 compound to the next stage to start on the human body. Not to talk about the drug will be approved, just to make it to human body to the clinical trial process. Spend some money on that. The next thing that you do is apparently, I'm not going to talk about this whole, from the life science perspective, what they see are, but you can basically understand that in this whole discovery process, we're just trying to identify the particular point of the circuit that you can block the duplication of the cancer cell. And then there's something called preclinical, people spend some time on the preclinical, which is just to make sure that as soon as you discover the drug, now this is mostly in computer. You want to make sure that it's safe for human body. So sometimes there's this whole process you want to do to basically do some lab experiment on mice nowadays just to make sure that people, because next step, you're going to administer the drug on human bodies. You want to make sure that when people eat the drug, they don't die. So that's the whole goal of this preclinical process.
+
+34:51 - Xuelin Li
+Next, so now you probably heard that drugs are, you know, in reality, you mostly this process called phase one, two, three, drugs are developed in different phases. Phase one is mostly testing the safety of the drug. At this stage, you actually don't need to take anyone that is sick. Okay, so you actually would only recruit healthy volunteers. So people are completely healthy, you give them the drug, and the whole goal of phase one is that people don't die, okay? And because you can see that this is a very short period and also a small sample, typically each clinical trial in phase one, this is roughly five to $6 million. And the phase two is what we actually call the death valley of the life science sector. And this is the kind of like a killing stage where you actually have to demonstrate the efficacy efficacy of the drug. So basically I have to prove that the drug will be literally curing the disease. So at this step, you typically need to recruit 100 or 200 patients. They have to at least somehow have this underlying condition they're trying to target. And essentially phase two, you have two phases and you want to do two things. One is that you want to make sure that the drug is going to work. And secondly, remember, there's also the safety concern. You typically want to do some variation in the dosage amount, how many drugs you get. You want this person to take 10 pills in a given day, or just two pills is good enough. You also want to figure out the dosage. And you want to make sure that you have the least amount of dosage that can still be effective. That's the whole goal of phase two. And each particular clinical trial in this phase, people typically do, I would say, three clinical trials nowadays on average in this phase, each clinical trial is 10 to 15 million dollars. So again, a lot of money. And then phase three. Phase three, this is really, I tend to call it the robustness check stage. And this is actually a very, very expensive stage because A, you want to recruit a lot of patients. You want to make sure that the whole difference is that But in phase two, you can actually cherry pick patients. You can actually pick the patients that you believe will be most responsive to your drug. Essentially, it's not really, really, really a random ideal experiment, you know, because you choose the patient. Now in phase three, you cannot do that. You have to recruit all kinds of patients, like demographic, male, female, by age group, by ethnicity, which is also a problem in the U.S. You wanna make sure that the drugs work for everyone. And there's also no severe side effect that you ignored by just, you know, typically, I hate to say this, but typically in phase two, they would actually pick middle-aged white men, okay? That's what happened in phase two, because those people are, somehow they can survive. Phase three, you cannot do that. You have to get everyone. Also, you need to have a lot of patients, which also kind of like, really sometimes people ignore in phase three is that not only you have to show that the drug works, you also have to show that the drug significantly work much better than all the existing drug. So you must demonstrate that for the drug to be approved that there's sufficient efficacy gain. You just cannot show they're simply effective. You have to show that there are much more effective than the existing drugs, which makes it really, really, really lengthy and really, really, really expensive. Each particular clinical trial is probably 30 to $65 million. So, you know, on the road, you can also say that this whole process, a lot of time for cancer drugs, if you want to really kind of see whether or not the people survive the phase three clinical trials over, I would say probably sometimes seven years. So it's a really, really lengthy process. So that's the whole point. It's expensive and lengthy. And you can see that on, I would say on average, if you look at across different disease area, roughly speaking from phase one, at least you need to, you expect 10 to 12 years, in many cases, 15 years. This is just the average time that you need, that it takes for a drug to be approved from the beginning to the end. OK, and remember, this is just the survivors. Along the road, there's also a lot of attrition, which is the failure risk. Just to tell you that in reality, how we gather the data, how we estimate the clinical trial cost, this is because it somewhat matters if you are serious about this for doing evaluation. So typically, in reality, the contract of doing clinical trial is actually very simple. A quote for the cost per patient. So let's just say, suppose I want to do a cardio drug, in order to recruit one patient to do phase one, I'm going to spend $60,000. And then you tell the clinical trial agency, okay, so I want 40 patients. And then you also figure out in phase one, how many clinical trials you want to do. So you basically can multiply the three respectively at each different stage, the numbers together. You can see that on average for clinical trials, if you want to seriously bring a drug to be approved, and $40 million. So it's a lot of drug. You remember, this is just the cost for clinical trials. We haven't considered, you have to recruit, you pay a lot of money to the scientists, you also pay a lot of money to the office space. Next thing, I also want to give you a basic idea. This is actually not something new in the life science. It's actually a long-term trend in the US. You start to observe that the US companies especially the public ones, they spend a lot of money on R&D. Not just life science, Google, Apple, they spend a lot of money on R&D. GE, all those engineering companies, they also spend a lot of money on R&D. The ROI, the return rate of R&D in the US has been declining. This is actually a long-term trade over the last 30 years. And the idea is actually very, very simple. It's basically like when you just started to do R&D, you're always going to start with the lower hanging fruit. It's very easy for you. You want to pick some easy ones. Now this, essentially all the lower hanging fruits are already taken. You have to try the harder ones. Like I learned this recently by talking to Columbia. There's some sort of Columbia. Columbia don't own it, but Columbia connected company called Schrodinger. I'll mention the company later. It's literally a, well, you cannot really call it AI drug company, but it was actually doing chemistry computation to find the novel drugs actually started in 1990s. In the 1990s, in order to find one particular molecule compound for one given disease, back then on average, they only need to screen over roughly eight million potential compounds to find one particular compound that is workable. That's in the 90s. Nowadays, if they want to find one particular compound for a given condition, they need to screen 8 billion. So 8 billion of molecule compound to find one compound that's potentially workable for D. You can just see that the cost, the difficulty of developing a novel drug, finding a new molecule compound nowadays that's potentially effective and safe is just exponentially hard nowadays.
+
+43:00 - Xuelin Li
+And you already guessed it very successfully. So average is roughly, you know, it depends, really depends on the specific sector you're talking about, but this is basically the unconditional approval rate. Your starter molecule comes roughly from, in a difficult area, the cardiology is probably 5%, but in some other areas like metabolic, like, you know, weight loss or infection this disease as roughly 15%. I guess like most people didn't know that most of the failure actually does not happen in phase one. Remember phase one is actually just for the safety, right? So most people will say, okay, it must be the case that the difficulty of clinical trials just, you know, gradually improve that increases across different phases. It must be the case that phase three is sounds like phase three is much harder than phase two, must be the case that most of the drug actually failed in phase three. It's actually not the case. Most of the drug, in reality, they fail actually in phase two at the particular stage that people need to demonstrate the efficacy of the drug. Now, why is that? Well, the reason, actually, I will show you the kind of the market structure is that it's not apparently, of course, the efficacy is hard, there is a scientific component of most of the failure concentrated in phase two. But there is also a different component, which is a financing component. This is literally the financing gap where most of the startup, most of the VC, they cannot afford a phase three because it's too expensive. So which alternative basically means that most of the startup, large-scale startup, they need to access in phase two. Either they go public, they choose to be acquired, or they license their technology out. And a lot of these drugs actually just cannot find a new financier after phase two. And they're just permanently suspended, not because the drug is not useful, not because the drug isn't safe. It's actually because no one wants to take over the drug. And this is a serious situation. Because in COVID, back to roughly 2006, after SARS, there is a University of Houston professor that successfully developed a COVID vaccine. Of course, at that moment, it was not called COVID vaccine. The drug basically failed at phase two. It works very, very well, but just because in the US there was no SARS and people didn't really believe that there will be another large pandemic going forward. So no one wants to invest in the drug. So the project's permanently being suspended simply because no one wants to finance the drug. So that's why I guess the whole point is that by training, I don't have a PhD in life science. I don't have a PhD in chemistry. I have a PhD in finance. But that doesn't mean for a person like me and probably you, assume that a lot of you have some sort of like mba or finance or background, you can still save people's life without knowing. I mean, you need to have a little bit of knowledge of life science, but without knowing the detail of the technology, not by solving the technology per se, but solving the problem of how to finance technology. And that's how I see my job is doing, kind of like an intrinsic value of my job, just to advertise it a little bit. So I sort of mentioned this in the diversification, right? So if you are a life science VC, you want to, you know, you understand that each particular drug, you must, it has a really high failure risk. In reality, you know, if you're thinking about the hash fund, you're thinking about a mutual fund, what they will do is that they will diversify the portfolio by having a portfolio of different stocks, right? So why don't we have a portfolio of different stocks? So that some drug will fail by 10%, but if I invest a sufficient number of drugs, ultimately, we can achieve diversification benefits, so at least some of the drug will ultimately work in reality. What is the constraint of achieving diversification benefit in the Lifesense portfolio? Imagine that you are an investor, you are the VC investing in Lifesense, you can invest in 20 biotech companies. What stops you from achieving the diversification benefit as a VC?
+
+47:43 - Unidentified Speaker
+Anyone want to guess?
+
+47:52 - Xuelin Li
+Any questions so far? I guess, like, you know, feel free to ask any question. I hope, like, you find it interesting and you somehow want to kind of, like, chime in because I don't want to be this. Honestly, I don't have a one hour and a half slides. If you don't talk, I'm going to finish this lecture probably in 10 minutes.
+
+48:14 - Warren Kwan
+I'm kidding. But anyone?
+
+48:22 - Xuelin Li
+Any other questions so far? Or if you have some thoughts on the question you want to Should I continue? Well, can you hear the question?
+
+48:38 - Warren Kwan
+No, I cannot.
+
+48:39 - Xuelin Li
+I cannot. I think the ambient students are muted on my screen.
+
+48:45 - Warren Kwan
+Can you use your Zoom? Yeah, yeah.
+
+48:57 - Justin Tsui
+Yeah, can you hear me?
+
+48:59 - Unidentified Speaker
+I can.
+
+48:59 - Xuelin Li
+I can't hear someone.
+
+49:01 - Warren Kwan
+Yeah, yeah, yeah. Go ahead, Justin. Go ahead. Oh, is it like a time horizon thing?
+
+49:05 - Xuelin Li
+Yeah. Sorry, you're muted again.
+
+49:10 - Justin Tsui
+Looks like feedback here.
+
+49:12 - Warren Kwan
+I need to mute.
+
+49:17 - Xuelin Li
+Yeah, sorry. Maybe whoever like it's late in Hong Kong and you want to move your fit a little bit whoever want to ask a question you can come to the Warren space and just yeah yeah I think you have to come to my my desk so that I also can have a closer look of who you are you want? You want? There's no pressure, by the way. I just don't, I want you to have some sort of engagement in the lecture, but you don't feel pressured to ask questions. There's no such a thing.
+
+49:54 - Warren Kwan
+Yeah, they're putting it in your chat, I think. Oh, okay.
+
+50:02 - Xuelin Li
+That also works. So while I'm waiting for the question, let me just like briefly kind of like talk the problem of diversification in reality. It's actually very simple. In reality, this is also a sector that you need a lot of expertise. I'm going to skip this, which is in reality, there's no such a VC in life science that is generous. You often do not see a VC that invests in diabetes, invests in cardiology, in blood cancer, invest in breast cancer, also invest in weight loss, okay? It's basically impossible because you have to have the, basically the GP, the directors have some expertise, have some knowledge in the particular field. And a lot of those GP, those directors actually come from the licensed, you know, professor like academia, they actually know a little bit about specific technology. So as a result, because of the need of the expertise, most likely, within the startup or within the VC, they just all in in the specific technology or all in in a specific disease area. And actually this is, you know, this is a, just to show you this, this is basically what you see right here is that, all right, so you can imagine time zero, this is your competitor that gave up the R&D process on a particular disease. Now in reality, Okay, most people will think, oh, this must be a good news because in an R&D patent race, now you lose a competitor. It basically means that from your perspective, you want to continue the drug more because you don't face a lot of competition down the road. In reality, it's actually not the case. You see that as soon as somebody see their competitor gave up a particular drug, gave up a particular disease area, you see the underlying company also up more often. And there is a big reason under the hood, which is, I'm not going to go through the detail of AIDS, but if you really look at it nowadays, this PD-1, CD3, all those things, those are essentially, you can imagine that this is the technology of the drug. You can see that a lot of drugs actually fundamentally competing using exactly the same technology. And a lot of drugs actually compete in a very similar disease area using very similar technology. So literally, if your competitor fails, it basically means that they learned something, that the drug will not work in this given disease, and you learn from this failure so that you will figure out your drug will also won't work. And it's kind of like, it's really weird, it's also really bad that people in reality do not really achieve this diversification balance because they have this kind of superficial invasion of them having some sort of expertise. But in reality, it's actually completely not useful at all. And this is what my advisor at MIT is trying to do, is that in reality, in fact, it's really hard nowadays to find 30 stocks. I will say, I can assure you it's impossible to find 30 stocks that that almost have close to zero correlation in the portfolio. In reality, now it's really, really hard. If you want to build a portfolio, it's really hard to find the 30 stocks that are pairwise almost independent. But in reality, it is possible to find the 30 novel drugs for rare disease that is, technologically speaking, pairwise independent. So it's actually very, very easy to achieve using the financial engineering to achieve a portfolio of rare disease where every single drug is perfectly diversified. It's just surprising to me that in reality, people don't think in this. They still live in this old world where the belief that the scientists are just a smart guy. You have to have some scientists in your VC company to be the director. And I simply think that's kind of stupid. You're ignoring the financial benefit of using diversification. Which I present this every year to my students. Some of them are from VC. They really hate me saying that, but I'll keep saying that every year. So financial diversification can save life. So that's everything I have so far. Any questions so far in terms of the, sort of speaking, the whole process of life science? Anyone?
+
+54:55 - Unidentified Speaker
+Okay.
+
+54:59 - Warren Kwan#+#Xuelin Li
+I have a question.
+
+55:01 - Warren Kwan
+Just now you talk about the difficulties of having drugs that are not correlated because they're all focusing on one area. And I always say they are copying each other of one common drug. And then you talk about using financial engineering to diversify it. How can that happen if the industry itself is going in that direction?
+
+55:33 - Xuelin Li
+Let me be clear. So this is...
+
+55:40 - Xuelin Li
+So what you see right here is that this is essentially this, all those target right here, this you see on the right figure, there are the underlying there are this, there are the underlying basically part of the pathway, the plug, which is the receptor of your body. And presumably people can, you know, there are actually a very large category of receptor. You can basically specifically focus on the subset of the receptor that's specific. Some is for cancer, some is for blood cancer, some is for breast cancer. You know, there are still subcategories. The lack of diversification actually most happen in VC. Because VC believe that in order for them to successfully, they all have this illusion of value adding service. So they want their director to be a scientist. And because they want their director to be a scientist, the scientist only knows, for example, PD1 target for breast cancer. So as a result, that particular VC in a given fund, they will just invest in a bunch of startups. Say, competing with each other using similar technology, not exactly the same, but similar technologies, PD-1 target, targeting breast cancers. So essentially, you can imagine that for this fund, there's 12 startups. The 12 startups are not perfectly correlated, but they're highly, highly correlated in terms of their technology. And it's very stupid to do that, actually. Versus in reality, you could alternatively build a portfolio as a using purely financial engineering way, you'll find out pairwise how correlated the technology are and a pairwise how correlated the disease are. You can build a portfolio. If you look at across all the VC's portfolio, you can extract one starter from each VC's portfolio and combine them together, you can achieve diversification. Does that answer your question? Is it one is within VC, one is across VC, you can improve it?
+
+57:40 - Warren Kwan
+Yes, yes, you answered it.
+
+57:45 - Xuelin Li
+But by the way, so my advisor, they actually start a rare disease fund that's using this financial engineering method. And it's actually doing very well. The fund recently have licensed two technologies, which is like a lot of like, you know, from financial performance really good. So I'm going to give you some basic sense of how valuation works in life science.
+
+58:12 - Xuelin Li
+The first one, I hope you just trust me, Columbia mba student in terms of their quantitative skill, in terms of mathematics skill, I'm pretty sure they're not as good as you guys sitting in Hong Kong. So as long as they can understand this, I'm pretty sure you can understand this. So don't worry, it's not rocket science. So in fact, everything we have just mentioned, the time horizon of the project, For each particular drug, what is the probability of success? What is the R&D cost? What is the revenue? You basically need to have everything to begin with to estimate the value of the drug. Now, apparently, again, this is very simple. It's a simple DCF framework. And I'm not going to go through the details. I hope you just kind of have a basic sense of it so that we can move to more complicated method. So basically, in the very beginning, okay, so there is, I see one question. Can AI reduce, I just read it for everyone, can AI reduce the cost of healthcare R&D when I was serving the market on the AI in healthcare? That's actually a very good question. I specifically, which is where how currently AIs I are see being used in life science. And from my observation, also from what I talked to the industry people, I can tell you where the ROI is, but I'll defer the question probably when it comes to, because there is a slides for that, but that's a very good question. All right, I'll just continue. So basically, you probably are very familiar with this. You probably have seen this somewhere in your corporate finance It's a very simple DCI framework. Typically, you need is that you figure out how many years you need to spend each phase, two years in phase one, three years in phase two, three years in phase three, for example. And you figure out what is the R&D expenditure you need to do for each year. And you also figure out the probability of the cash flow, which is meaning that, let's say we start from phase one, 100%, we're going to spend the cost in phase one. However, from phase one to phase two, there is a 50% failure risk. So from today's perspective, there is only a 50% chance that we will spend the cost in phase two. And then from phase two, from phase three, there are some additional failure risk. So from today's perspective, there's only a 15% chance you will spend the phase three cost and then automated drug will be approved. This was sort of like you just estimate the probability of any entering into each stage, also estimate the R&D cost. And then you can figure out from expectations perspective, on average, how much you need to spend going forward every year. OK, so this is first, we lay out the phase, just to build a timeline. Now, I sort of mentioned this earlier. In reality, this is the model for how we estimate the cost R&D, which is number of patients per trial, number of trials per phase, and cost per patient. And there's a reason we do this, because this is actually highly relevant for Hong Kong and China, because most of the drugs R&D development, you know, this is really weird, because people typically say that it's the U.S. That's developing novel drugs. It's actually wrong. It is Asia that is developing the novel drugs. Nowadays, most of the clinical trials, you probably have heard this company called Wuxitech.
+
+1:02:09 - Warren Kwan
+It's a very famous, we call it CRO, Clinical Research Organization or CDMO.
+
+1:02:16 - Xuelin Li
+Those are essentially outsourced clinical trial agents that basically Pfizer, Gilead, or Johnson, they tell Wuxitech whatever they want to do, they give the clinical trial design and it's is going to be executed in Asia and in Hong Kong, that Wuxi Tech is actually responsible for taking the patients, for actually doing the clinical trials. So what is the reason why nowadays most of the clinical trials happen in Hong Kong or in mainland China or in Taiwan?
+
+1:02:49 - Xuelin Li
+It's very apparent. We have more people. It's really, really hard to find enough people to do clinical trials in US. Expensive for the cost reasons cheaper in China. And as a result, you know, in reality, at least in the old days, in the old days, the typical contract looks like this. So Wu Xitek will tell Johnson, look, you want 40 people in this clinic trial, and you want to do two trials in this phase one per patient. I'm going to charge you $40,000. That's it. That's how exactly the drug company estimate the cost. But as I mentioned, nowadays, this is another kind of like within Asia, just to further convince you that it literally happens in Hong Kong and China. You can see that roughly 90% of drugs happen in Eastern Asia. And when we say Eastern Asia, actually, it's like there's Japan and Korea, they don't really do a lot of this. It's basically mainland China, Hong Kong, and Taiwan.
+
+1:03:51 - Xuelin Li
+But as I mentioned, nowadays, essentially, Wuxitec, for example, they also have their own biotech arm. They start to, because it's really like how Huawei and also the cell phone company develop their own business. They start by making cell phone for Apple, and then they learn how to make cell phone. Same for Woostech. They start for doing clinical trial for Pfizer, and then they learn how to do clinical trials. So nowadays, internally, they develop novel drugs. And reversely, they sell the commercialization right. Everything of their novel technology to the U.S. So if you really look at for the past two years, where are the innovation, where are the innovative idea development? It's all in China and in Hong Kong. So that's what I'm saying. It's a really, really growing industry and a lot of people haven't really thought about it.
+
+1:04:42 - Xuelin Li
+So this is how exactly we estimate the R&D cost by using this equation. It's literally just figuring out your contract cost. Now, I'm going to tell you what is the difference between this traditional method people are using in the 90s compared to your corporate finance class. It's essentially a DCF model, but you understand that there is a failure risk. Your drug will be ultimately approved by more or less 10% chance. So due to this uncertainty, there is a chance your drug will be approved. You're going to receive the cash flow. There's a chance our drug will not be approved, you got nothing. So in reality, how do you estimate the value of a project with uncertainty? So in the 90s, people have a very simple idea, which is why don't we just calculating the expectation, which is I'm gonna use the probability of the drug being approved times the expected sales, right? And people call it a risk adjusted net price RMPV. There's like nothing fancy over there. The only thing they did, I mean, it's just really weird in finance. People tend to give something really simple, a really fancy name. It's nothing fancy right here. It's basically, basically multiply the cash flow with the probability of approving, with the probability of entering into different phases.
+
+1:06:13 - Xuelin Li
+Now, in reality, how do we get this particular probability, you build your own database. You have the similar database. Basically, we can figure out for this kind of compound, you estimate some of the probability that the drug will be approved. And in year three, for example, there's a 50% chance from today's perspective, you will be working on phase two. And suppose you work on phase two, every year costs you $4 million. You got some sort of expected negative cost. So this is the R&D phase. Alternatively, you can do the same thing for the probability of approval. So with 10% chance, your drug will be approved. And you also need to predict the peak sales of the drugs. What is the sale of the drug? And there is some profit margin. Afterward, you get some expected profit. And then you use DCF. It is a very simple. Again, this is not really a licensed validation class. I'm not going to tell you how it Exactly in reality, you do the DCF, you build a spreadsheet, but this is just for the entertainment. So in reality, just to further tell you that in reality, this is typically how a drug sale over the years look like, Imbruvica is a very famous BTK cancer drug, oncology drug, very, very famous drug. Arguably is the first kind of like inhibitor drug. So this is when the drug is approved, I would say around the late 2014. And this is the annual sales of the drug in billions of dollars. You can see that it typically has this kind of hump shape, right? So initially the sales are increasing and then it gradually decreases over the years. So we typically predict a peak sale over here or you can alternatively predict the cell has this hump shape. So there's a question, but before I answer the question, can anyone want to guess? Suppose you have a drug, newly approved, why does the cell distribution, profit distribution of a drug look like this? Over the years it has a hump shape. Anyone want to guess?
+
+1:08:44 - Unidentified Speaker
+What happens over here? Like why all of a sudden in 2021 the sales start to decline?
+
+1:08:52 - Xuelin Li
+Some sort of like industry sense.
+
+1:08:56 - Warren Kwan
+Some answer that that's new technology. Okay, so new technology.
+
+1:09:02 - Xuelin Li
+Okay, that's so it's on the right So essentially, there is some competitor, right? So somehow there is a competitor entering in roughly 2021 and 2022. And there is someone, exactly, so a patent, okay? So now remember, in reality, each particular drug has an underlying technology. The technology is protected by the patent. Before your patent expired, even if, everybody understand how to make this drug. They cannot use this technology for this given disease because it's a patent infringement. So most of the time you see this harm shape of sales literally because in later years the patent will be expiring and there's generically also other copycat drug entering the market. So Matthew, you're right. Do you work in the licensing industry? How do you know this?
+
+1:09:58 - Warren Kwan
+Yes, he did an intern. Oh, I see.
+
+1:10:04 - Xuelin Li
+Okay, that makes sense. So there's another question by John which is, can you further explain the probability of the cash flow and expected cash flow? How does the distribution show the company profile and the strategy? OK, great. So this is, again, the probability is actually very simple. So typically, when we start to value a project, we, again, to begin with, this is a very simple methodology. It has nothing to do with the company's strategy. That's exactly the problem of this particular method, which is you just naively assume the company does nothing. Whenever they start the project, they're always going to continue the project. So that's the assumption. With this assumption, the only thing you need to worry about is the chance the drug will move to phase two, is the chance of the drug will move to phase three, is the chance of the drug that will ultimately be approved. So essentially, in the 1990s, the method very, very simple. People will literally, literally take a table like this, they figure out what, suppose you develop a new oncology drug, right? So there's a 50% chance you move to the next phase, 25% chance you move from phase one to phase two, and then 50% chance to move to phase three. We just keep basically multiplying phase two phase transition probability and bring this number to somewhat like a spreadsheet like this. Is that very simple? And then you multiply the chance of moving to a different phase with the underlying cost. From today's perspective, because you know that we're not going to pay for the phase two cost for sure, you're only going to pay for the phase two cost when the drug actually has a chance to enter into phase two, which is 50% of the rate. Does that make sense?
+
+1:11:57 - Xuelin Li
+Okay.
+
+1:11:58 - Warren Kwan
+All right, great.
+
+1:12:01 - Xuelin Li
+So that's, but you're already right. This is actually a somewhat stupid method and it doesn't really make sense. So that's why we are, oh, before that, before, I just like want to tell you in reality, all those numbers, they are, it's really, really hard. So like, again, you probably learned this in your corporate finance class. Whether or not you have a good valuation fundamentally depends on your assumptions. So every single number right here, although I showed it to you in just one second, every number actually matters a lot. People spend a lot of time on trying to figure out whether or not you should use 10% of the chance to be approved. And in fact, for a lot of investment bankers in the US and the life center, They're also called the business development, BD, in pharmaceutical firm. They spend a lot of time trying to predict the peak sales. And underlying, they have a huge model, which is considering once you introduce a new drug, you first figure out what's the patient population, what's the pricing regulation 10 years later. Also, you need to model this gigantic transition matrix. Like suppose you introduce a new drug, how many new patients will take your drug, how many existing patients that used to use a different drug will switch to your drug, and how many people, while they are using your drug, will drop out and then stop paying your drug. So those are actually very complicating dynamics that, for now, I just showed you in just one second. But in our class, we actually spent a whole lecture talking about how exactly you predict the peak sales. So there's another angle of using AI actually in this phase. I'm actually going to skip this. This is something new in the US. The whole punchline is that under the Trump administration, they really hated the lengthy drug development process. So they actually, they want to shorten it, for example, by reducing the number of trials you need to do. And they give a lot of kind of fast track for drugs to be approved. This is something in case you're interested in the life science industry, something you probably we'll hear about. Okay, so now let's move to, I'm going to be really quick. Again, I'm not trying to kind of scare you with black shells, all the kind of like option pricing model. But exactly as Justin's question, the discounting future cash flow method is really, really naive in the sense that a sort of assumes that once you start a project, there's no financing decision, there's no company strategy. Everything just continues purely based on the probability of a drug to move to the next phase, which is driven by scientific reason. In reality, this is very, very wrong because from the beginning to the end, there are multiple different investors involved in a drug process. There's no such a thing that somebody invests in a drug in the beginning and hold the drug in the next 10 years and ultimately continue until the drug is approved to the market. And in fact, just to go echo the earlier points, you actually have very different set of investors that start to come in at different phases. Initially, most of the drugs are actually developed by universities. It's actually university financing the drug. And once the drug finishes the lab experiment, they're going to sell it to venture capital. And then VC firms start to consider whether to invest or not. Firm, most likely, in reality, they finance startup. So they're going to finance phase one and phase two. And then from phase two, startups need to exit. They either go public or they choose to be acquired or license their technology to pharmaceutical firm. So now you can can see that at any single time point, the probability of moving to the next phase not only depend on the technology availability, so whether or not from a technology perspective, whether or not you'll move to the next phase, but also depends on the investment decision of different investors. For example, from pre-clinical phase one, there's also a concern whether or not the VCs are willing to acquire or willing to invest in this drug. From phase two to three, there's also a question pharmaceutical firm, a public market are willing to invest in this drug. A lot of times, it's actually not driven by technology reason, but instead for a commercial reason. So how would we actually consider this particular fact that there's always this decision?
+
+1:16:53 - Xuelin Li
+Basically, we do this way called stage financing. Now, especially, for example, you don't have to read it, but basically, never ever use the DCF method in reality because it basically assumes that you're going to continue the drug no matter what. And in reality, instead, we don't do that because the drug development process is highly dynamic with a sequence of decisions under different uncertainty. Pretty differently, if you ask me, like 10 years ago, anyone want to predict the weight loss market? Anyone want to predict the sales of Ozempic, there's no one gonna tell that the sales will be $14 billion every year. Because in reality, A, the weight loss drug is really hard to administrate in many cases. It's really hard to prove to be effective. And in fact, Ozempic started to be a drug for diabetes. No one knew back 10 ago, this drug will be so effective for weight loss. It's completely a shock that people didn't expect. But it fundamentally changed our prediction of the peak sales. So in reality, how do you do this? You probably have seen this. This is the binomial tree, essentially. So every single time point before you spend the actual $5 million on whether or not to continue to invest in a drug, you basically will figure out what's the expected sale at each time point. For example, in this example, in year zero spent 5 million, now in year one, all of a sudden you will learn whether or not the drug is the drug market. The sales will be high or sales will be low. Okay, very simple. If the sales are high, you got $20 billion. If sales low, you only got $1 million. So what does the previous DCF model essentially just tell you that you're going to completely ignore the market condition. You're going to always spend the $5 million no matter what, which is kind of stupid, right? If you really look at this particular figure, very simple. If I ask you to make a business decision, you're going to tell me that, look, at t equal to one, a year later, I will only spend the $5 million if I learn that the payoff is $20 million, because I'm going to make $15 million. If all of a sudden I figure the market is bad, I'm only gonna receive $1 million, I'm gonna stop, right? Of course, stop will give me nothing, but it is still better off compared to lose $4 million. So this is what I'm seeing that in reality, no one commit. And any kind of like peer-to-peer, face-to-face transition decision actually always depends on a recalculation of the market condition of the expected value of the project. And essentially what happened, I'm going to skip all the kind of detail on this, but hopefully you understand the gist of the model. But essentially, at each particular phase, the company will do this calculation. And in reality, what happens that this is later, later, you must have seen this in the financial derivative class, which is the binomial tree. In reality, phase by phase, you need to model the probability of the sales to go up or go down as a stock price, right? So later as a binomial tree, you have all those batches and you have essentially, you will let the company to give up the project whenever the market is bad. So put it differently, you should really think the left valuation problem as valuing a sequence of call options. At each particular stage, you are only going to exercise the option if the MPV of the project, basically if the strike price is positive using the language of the financing derivatives.
+
+1:21:03 - Xuelin Li
+Now, does that make sense, sort of, before I move to in reality how we do it?
+
+1:21:09 - Unidentified Speaker
+Again, it's a little bit fast. I'm not sure how much you want to learn this.
+
+1:21:13 - Xuelin Li
+In our class at SCVS, we probably all spend two lectures on first telling the underlying economics and then do a little bit of math. But hopefully you understand. I guess the punchline is that the DCF model is just so wrong because it ignores the competent decision. In reality, you should really price this as an option. Yes, so I think that's very interesting.
+
+1:21:37 - Warren Kwan
+I did not present the binomial tree, but I used Monte Carlo simulation to present this. I think this can be also used to present this.
+
+1:21:54 - Xuelin Li
+So I'm glad you said that because in reality no one used the binomial So what do we do in reality? Well, apparently binomial tree, like basically, although you probably, like given that Warren didn't tell you what exactly binomial tree, so basically at each time point, each year, you need to predict the market go down, market become worse or good, right? There's an obvious probability it's going to be worse. And, but there's kind of like all possible situations just quickly exponentially multiply, right?
+
+1:22:29 - Xuelin Li
+2x2x2x2x2 after 10 years is 2 to the power of 10. You need to predict a lot of different probability. And that's basically impossible. And in reality, here I'm just giving you the example of the market size. But in reality, to seriously model and consider the value of the drug, you need to predict the technology path. The probability of success, how long does it take? To get your drug approved, you need to predict the economic layer. What is the cost? What is the market size? What is the pricing? What is the competitive landscape? It's impossible for you to use a binomial tree to model all possible situations. So what do we do in reality? Well, typically, again, you cannot model everything. So typically, we assume that many things will not change. For example, I'm going to assume the timeline of the drug development is more or less fixed. And we're going to assume that all always face a similar competition situation, I'm going to assume that I always need to do 10 different trials. And then I'm going to model some of the parameters as a Monte Carlo simulation. The market price, I understand there's an AR1 process. There's some sort of like Brownian motion process underlying. I model some stochastic process of the pricing. I model also the valuation multiples, which is basically when I go public, given the sale, how much valuation my company will be. And then I also model some success probability, pure by the scientific reason. And there we go. So on the right, this is in reality. Again, this is a little bit stupid because I'm still using MATLAB. But in reality, this is how exactly we use Monte Carlo simulation to solve the problem. I'm not going to show you the full code, but this is actually just setting up the function. So there's nothing real. But you can see that as soon as I set up the model, many things become super easy. For example, this M right here, this tells you how many clinical trials you need to do for phase 3. And there's the first factor is equilibrium. You can forget about it. This is basically like the pricing pressure. And you can see that basically the reason we do this is that we can actually figure out, suppose Trump reduced the number of trials from current say six to five, how much additional valuation you can get from a company's perspective or from a drug's perspective by simply just reducing one number of clinical trials. And what's M again?
+
+1:25:04 - Warren Kwan
+Sorry, what's M?
+
+1:25:05 - Xuelin Li
+So M is the number of clinical trials you expect to do for a drug to be approved. So this is essentially trying to show you that now Trump tried to reduce the phase three trial from two to one, which is reducing one clinical trial. This is trying to tell you that per drug, how much economic value it creates. By reducing the number of trial?
+
+1:25:31 - Warren Kwan
+By reducing the number.
+
+1:25:33 - Xuelin Li
+So in total, roughly speaking, on average now you need to finish six clinical trials for a drug to be approved. And Trump is now going to remove one clinical trial in the FDA process. So this is trying to simulate it. From 6 5, how much additional value you should give for each drug project. And this is just the average.
+
+1:25:52 - Warren Kwan#+#Xuelin Li
+Apparently, for different projects, you have different valuation gain.
+
+1:25:58 - Xuelin Li
+It depends on the parameter. But this is just the average. OK.
+
+1:26:03 - Warren Kwan
+Yeah.
+
+1:26:04 - Xuelin Li
+So in reality, again, it is literally an option problem. That's why I say I fit in this class. But unfortunately, I also don't want to overwhelm you with all those kind of crazy This code is probably, you know, because we were doing this in a really kind of like a simulation with code that's very, very long, whatever. So going back to Matthew's question, and hopefully this is probably the part you are most excited about, which is the AI. So now I want to start by saying that there are three portions ROI return rate of AI in the life science. And I want to summarize this in the three dimensions. And I would call one of them the hype, okay? Which is nowadays you see a lot of startups are doing, a lot of VCs are talking about, a lot of people are, you know, when they start their own company, they learn some large language model, they believe what they can do. And then I will tell you, I call two point the real ROI, which is what really, really generates the benefits of using AI in life science. So roughly speaking nowadays, there are three, I would say like, these are the three dimensions, but people are actually working on, you see a lot of stuff trying to do the first. Very simple idea. The idea is basically using generative AI, large-language model to identify, to discover a new drug compound. So the idea is that in the old days, without large-language model, we can only do some sort of lab experiment simulation based on some physics. Maybe we can only simulate a small molecule drug. Now, with large-language model, you probably have heard of AlphaFault, right? The computation power of this model is just so large. You can actually actually predict, especially now with quantum computing, you can actually simulate and predict large protein processing in your body. So you must be able to discover such brilliant new drug that have never, ever been thought about in the old days, right? So this is basically using AI to solve the problem in this toy, okay? So identifying the drug.
+
+1:28:32 - Xuelin Li
+The second use of AI nowadays is in a clinical development, which is take this drug as given, how should we develop the drug? How should we design the clinical trial? How should we select the patient? How should we look at the bell markers, which is basically the metrics to prove the drug is effective or safe? So this is basically using AI to help you do the R&D, to help you design the clinical trial. And the last part, which I also think is a big ROI, which is using AI to help you model, using AI to help you estimate all the statistic process of those unknowns from today's perspective, give you a more accurate estimation of the success probability, give you a more accurate estimation of the future market size. I think the three of them are all the potential ROI. I definitely see a lot of startups in the discovery stage. We start to see some AI company not focusing on the discovery stage, but focusing on the clinical design stage. And then we see very, I would say we see some use of the large-language model in the business development process. So let me give you this example because we talked about Insilico in the beginning. So again, Insilico is actually a Hong Kong public traded company. It won the actual IPO in 2035, late 2035 in Hong Kong. This is actually a deal that is super, super easy very recent deal, it just happened about two weeks ago. And a lot of people are super, super hype about this particular deal, which is Eli. You probably know Eli, which is the company that made the weight loss drug. So Eli actually strike a, this is typically what's in the newspaper title covers that people talking about. So Eli strike a 2.75 billion deal with Incitico to use AI for drug development. This is actually a very wrong takeaway for what actually happened. In fact, what really happened is that Incidico is a company that they call them end-to-end AI-driven drug discovery platform. Basically, they use AI to design the molecule compound, and they already have some AI drug in their own pipeline. So just to be clear, they're not just a software company. They're not just a platform
