@@ -1,0 +1,617 @@
+<!-- Lesson 13: Guest Lecture - Life Science Valuation & Drug Development Finance -->
+
+<div class="lesson-container" data-lesson-id="13" data-total-slides="12">
+
+  <!-- Slide 1: Cover -->
+  <div class="lesson-slide" data-slide="1">
+    <div class="slide-content cover-slide">
+      <h1 class="cover-title">Guest Lecture</h1>
+      <h2 class="cover-subtitle">Life Science Valuation &amp; Drug Development Finance</h2>
+      <p class="cover-tagline">How financing and investment decisions shape the economic landscape of the pharmaceutical sector.</p>
+      <div class="cover-institution">
+        <p class="institution-name">CityU MBA</p>
+        <p class="department">Prof Xuelin Li &mdash; Columbia Business School</p>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; max-width: 600px; margin-left: auto; margin-right: auto;">
+        <div style="padding: 1rem; background: rgba(16, 185, 129, 0.1); border-radius: 8px; border-left: 4px solid #10b981; text-align: center;">
+          <i class="fas fa-pills" style="color: #10b981; font-size: 1.25rem; margin-bottom: 0.5rem; display: block;"></i>
+          <p style="margin: 0; font-size: 0.9rem; color: #047857; font-weight: 600;">Drug Development</p>
+        </div>
+        <div style="padding: 1rem; background: rgba(102, 126, 234, 0.1); border-radius: 8px; border-left: 4px solid #667eea; text-align: center;">
+          <i class="fas fa-chart-line" style="color: #667eea; font-size: 1.25rem; margin-bottom: 0.5rem; display: block;"></i>
+          <p style="margin: 0; font-size: 0.9rem; color: #4338ca; font-weight: 600;">Real Options Valuation</p>
+        </div>
+      </div>
+      <div style="margin-top: 1.5rem; padding: 0.75rem 1.25rem; background: rgba(139, 92, 246, 0.08); border-radius: 8px; display: inline-block;">
+        <p style="margin: 0; font-size: 0.85rem; color: #6d28d9;">Guest Lecturer: Prof Xuelin Li, Columbia Business School</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 2: The Drug Development Pipeline -->
+  <div class="lesson-slide" data-slide="2">
+    <div class="slide-header">
+      <h3 class="slide-title">The Drug Development Pipeline</h3>
+      <p class="slide-module">From Discovery to Market</p>
+    </div>
+
+    <div class="slide-content">
+      <p style="margin: 0 0 1rem 0; font-size: 0.95rem; color: #555; line-height: 1.7;">Drug development is a long, expensive, and risky journey. Understanding the full pipeline is essential for any financial analysis of pharmaceutical companies.</p>
+
+      <!-- Pipeline diagram -->
+      <div style="display: flex; align-items: center; gap: 0.25rem; margin-bottom: 1.25rem; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 100px; padding: 0.75rem 0.5rem; background: linear-gradient(135deg, #e0e7ff, #c7d2fe); border-radius: 8px; text-align: center; border: 2px solid #a5b4fc;">
+          <i class="fas fa-flask" style="color: #6366f1; font-size: 1.1rem; display: block; margin-bottom: 0.3rem;"></i>
+          <p style="margin: 0; font-size: 0.75rem; font-weight: 700; color: #4338ca;">Discovery</p>
+          <p style="margin: 0.2rem 0 0 0; font-size: 0.65rem; color: #6366f1;">3&ndash;6 years</p>
+        </div>
+        <i class="fas fa-chevron-right" style="color: #cbd5e1; font-size: 0.7rem;"></i>
+        <div style="flex: 1; min-width: 100px; padding: 0.75rem 0.5rem; background: linear-gradient(135deg, #dbeafe, #bfdbfe); border-radius: 8px; text-align: center; border: 2px solid #93c5fd;">
+          <i class="fas fa-vial" style="color: #3b82f6; font-size: 1.1rem; display: block; margin-bottom: 0.3rem;"></i>
+          <p style="margin: 0; font-size: 0.75rem; font-weight: 700; color: #1d4ed8;">Preclinical</p>
+          <p style="margin: 0.2rem 0 0 0; font-size: 0.65rem; color: #3b82f6;">1&ndash;2 years</p>
+        </div>
+        <i class="fas fa-chevron-right" style="color: #cbd5e1; font-size: 0.7rem;"></i>
+        <div style="flex: 1; min-width: 100px; padding: 0.75rem 0.5rem; background: linear-gradient(135deg, #d1fae5, #a7f3d0); border-radius: 8px; text-align: center; border: 2px solid #6ee7b7;">
+          <i class="fas fa-user-check" style="color: #10b981; font-size: 1.1rem; display: block; margin-bottom: 0.3rem;"></i>
+          <p style="margin: 0; font-size: 0.75rem; font-weight: 700; color: #047857;">Phase I</p>
+          <p style="margin: 0.2rem 0 0 0; font-size: 0.65rem; color: #10b981;">Safety</p>
+        </div>
+        <i class="fas fa-chevron-right" style="color: #cbd5e1; font-size: 0.7rem;"></i>
+        <div style="flex: 1; min-width: 100px; padding: 0.75rem 0.5rem; background: linear-gradient(135deg, #fef3c7, #fde68a); border-radius: 8px; text-align: center; border: 2px solid #fcd34d;">
+          <i class="fas fa-heartbeat" style="color: #f59e0b; font-size: 1.1rem; display: block; margin-bottom: 0.3rem;"></i>
+          <p style="margin: 0; font-size: 0.75rem; font-weight: 700; color: #b45309;">Phase II</p>
+          <p style="margin: 0.2rem 0 0 0; font-size: 0.65rem; color: #f59e0b;">Efficacy</p>
+        </div>
+        <i class="fas fa-chevron-right" style="color: #cbd5e1; font-size: 0.7rem;"></i>
+        <div style="flex: 1; min-width: 100px; padding: 0.75rem 0.5rem; background: linear-gradient(135deg, #fee2e2, #fecaca); border-radius: 8px; text-align: center; border: 2px solid #fca5a5;">
+          <i class="fas fa-users" style="color: #ef4444; font-size: 1.1rem; display: block; margin-bottom: 0.3rem;"></i>
+          <p style="margin: 0; font-size: 0.75rem; font-weight: 700; color: #b91c1c;">Phase III</p>
+          <p style="margin: 0.2rem 0 0 0; font-size: 0.65rem; color: #ef4444;">Large-scale</p>
+        </div>
+        <i class="fas fa-chevron-right" style="color: #cbd5e1; font-size: 0.7rem;"></i>
+        <div style="flex: 1; min-width: 100px; padding: 0.75rem 0.5rem; background: linear-gradient(135deg, #f3e8ff, #e9d5ff); border-radius: 8px; text-align: center; border: 2px solid #c4b5fd;">
+          <i class="fas fa-check-circle" style="color: #8b5cf6; font-size: 1.1rem; display: block; margin-bottom: 0.3rem;"></i>
+          <p style="margin: 0; font-size: 0.75rem; font-weight: 700; color: #6d28d9;">FDA</p>
+          <p style="margin: 0.2rem 0 0 0; font-size: 0.65rem; color: #8b5cf6;">Approval</p>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <h5 style="margin: 0 0 0.3rem 0; color: #92400e; font-size: 0.9rem;">Three Key Challenges for Investors</h5>
+          <ol style="margin: 0; padding-left: 1.25rem; font-size: 0.85rem; color: #78350f; line-height: 1.6;">
+            <li><strong>Very long time horizon</strong> &mdash; 10&ndash;15 years from discovery to market</li>
+            <li><strong>Very high failure risk</strong> &mdash; only ~10% of drugs that enter clinical trials get approved</li>
+            <li><strong>Very hard to diversify</strong> &mdash; portfolio correlation due to expertise concentration</li>
+          </ol>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #f5f3ff; border-radius: 8px; border-left: 4px solid #8b5cf6;">
+        <p style="margin: 0; font-size: 0.85rem; color: #6d28d9; line-height: 1.6;"><strong>How drugs work:</strong> Think of your body as a circuit. Receptors on cells are like switches (buttons). A drug is a molecule designed to either <em>press the button</em> (agonist) to activate a function, or <em>block the button</em> (antagonist/inhibitor) to stop it. The drug discovery process is about finding the right molecule that fits the right receptor.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 3: Clinical Trial Phases & Pass Rates -->
+  <div class="lesson-slide" data-slide="3">
+    <div class="slide-header">
+      <h3 class="slide-title">Clinical Trial Phases &amp; Pass Rates</h3>
+      <p class="slide-module">Where Do Drugs Fail?</p>
+    </div>
+
+    <div class="slide-content">
+      <p style="margin: 0 0 1rem 0; font-size: 0.95rem; color: #555; line-height: 1.7;">A common misconception is that Phase III &mdash; the most expensive phase &mdash; is where most drugs fail. In reality, <strong>Phase II has the lowest pass rate</strong>.</p>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+        <!-- Phase I -->
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, #ecfdf5, #d1fae5); border-radius: 12px; border: 2px solid #a7f3d0; text-align: center;">
+          <div style="width: 60px; height: 60px; margin: 0 auto 0.75rem; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+            <span style="color: white; font-weight: 800; font-size: 1.25rem;">I</span>
+          </div>
+          <h4 style="margin: 0 0 0.3rem 0; color: #047857; font-size: 1rem;">Phase I</h4>
+          <p style="margin: 0 0 0.5rem 0; font-size: 2rem; font-weight: 800; color: #10b981;">~50%</p>
+          <p style="margin: 0; font-size: 0.8rem; color: #047857;">pass rate</p>
+          <div style="margin-top: 0.75rem; padding: 0.5rem; background: white; border-radius: 6px;">
+            <p style="margin: 0; font-size: 0.75rem; color: #555;"><strong>Goal:</strong> Safety testing on <em>healthy</em> volunteers</p>
+            <p style="margin: 0.25rem 0 0 0; font-size: 0.75rem; color: #555;">&ldquo;People don&rsquo;t die&rdquo;</p>
+          </div>
+        </div>
+
+        <!-- Phase II -->
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, #fef3c7, #fde68a); border-radius: 12px; border: 2px solid #fcd34d; text-align: center; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);">
+          <div style="width: 60px; height: 60px; margin: 0 auto 0.75rem; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+            <span style="color: white; font-weight: 800; font-size: 1.25rem;">II</span>
+          </div>
+          <h4 style="margin: 0 0 0.3rem 0; color: #92400e; font-size: 1rem;">Phase II</h4>
+          <p style="margin: 0 0 0.5rem 0; font-size: 2rem; font-weight: 800; color: #ef4444;">~25%</p>
+          <p style="margin: 0; font-size: 0.8rem; color: #b91c1c; font-weight: 700;">&#x2B07; Lowest pass rate</p>
+          <div style="margin-top: 0.75rem; padding: 0.5rem; background: white; border-radius: 6px;">
+            <p style="margin: 0; font-size: 0.75rem; color: #555;"><strong>Goal:</strong> Efficacy testing on <em>sick</em> patients</p>
+            <p style="margin: 0.25rem 0 0 0; font-size: 0.75rem; color: #555;">&ldquo;Does the drug actually work?&rdquo;</p>
+          </div>
+        </div>
+
+        <!-- Phase III -->
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, #fee2e2, #fecaca); border-radius: 12px; border: 2px solid #fca5a5; text-align: center;">
+          <div style="width: 60px; height: 60px; margin: 0 auto 0.75rem; background: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+            <span style="color: white; font-weight: 800; font-size: 1.25rem;">III</span>
+          </div>
+          <h4 style="margin: 0 0 0.3rem 0; color: #b91c1c; font-size: 1rem;">Phase III</h4>
+          <p style="margin: 0 0 0.5rem 0; font-size: 2rem; font-weight: 800; color: #ef4444;">~50%</p>
+          <p style="margin: 0; font-size: 0.8rem; color: #b91c1c;">pass rate</p>
+          <div style="margin-top: 0.75rem; padding: 0.5rem; background: white; border-radius: 6px;">
+            <p style="margin: 0; font-size: 0.75rem; color: #555;"><strong>Goal:</strong> Large-scale trials, no cherry-picking</p>
+            <p style="margin: 0.25rem 0 0 0; font-size: 0.75rem; color: #555;">~7 years, most expensive phase</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #eff6ff; border-radius: 8px; border-left: 4px solid #3b82f6; margin-bottom: 1rem;">
+        <h5 style="margin: 0 0 0.4rem 0; color: #1d4ed8; font-size: 0.9rem;"><i class="fas fa-info-circle" style="margin-right: 0.4rem;"></i>Why Does Phase II Have the Lowest Pass Rate?</h5>
+        <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.6;">Two reasons combine to make Phase II the graveyard of drug development:</p>
+        <ol style="margin: 0.5rem 0 0 0; padding-left: 1.25rem; font-size: 0.85rem; color: #555; line-height: 1.6;">
+          <li><strong>Scientific:</strong> This is the first time efficacy is truly tested in sick patients. Many drugs that are safe simply don&rsquo;t work well enough.</li>
+          <li><strong>Financial:</strong> This is the &ldquo;financing gap&rdquo; &mdash; most startups and VCs cannot afford Phase III (too expensive). Many drugs are permanently suspended at this stage, not because they don&rsquo;t work, but because no one will finance the next phase.</li>
+        </ol>
+      </div>
+
+      <div style="padding: 0.75rem 1rem; background: #fef2f2; border-radius: 8px; border: 1px solid #fecaca;">
+        <p style="margin: 0; font-size: 0.85rem; color: #7f1d1d;"><i class="fas fa-exclamation-triangle" style="margin-right: 0.4rem; color: #dc2626;"></i><strong>Overall:</strong> Only about <strong>10%</strong> of drugs entering clinical trials are ultimately approved. The unconditional approval rate ranges from ~5% (cardiology) to ~15% (metabolic/infection).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 4: Drug Development as a "Call Option" -->
+  <div class="lesson-slide" data-slide="4">
+    <div class="slide-header">
+      <h3 class="slide-title">Drug Development as a &ldquo;Call Option&rdquo;</h3>
+      <p class="slide-module">Real Options Thinking</p>
+    </div>
+
+    <div class="slide-content">
+      <p style="margin: 0 0 1rem 0; font-size: 0.95rem; color: #555; line-height: 1.7;">The pharmaceutical industry interprets each stage of drug development as a <strong>call option</strong>. At each milestone, the investor decides whether to &ldquo;exercise&rdquo; (continue investing) or &ldquo;let the option expire&rdquo; (abandon the project).</p>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, #eff6ff, #dbeafe); border-radius: 12px; border: 1px solid #93c5fd;">
+          <h5 style="margin: 0 0 0.5rem 0; color: #1d4ed8; font-size: 0.95rem;"><i class="fas fa-chart-line" style="margin-right: 0.4rem;"></i>Financial Perspective</h5>
+          <ul style="margin: 0; padding-left: 1rem; font-size: 0.85rem; color: #555; line-height: 1.7;">
+            <li>Capital deployed to reach next data readout (= expiration date)</li>
+            <li>Bad data? Drop the option &mdash; stop investing</li>
+            <li>Good data? Exercise &mdash; invest in next phase</li>
+            <li>Prioritizes &ldquo;blockbuster&rdquo; markets with huge upside</li>
+          </ul>
+        </div>
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, #ecfdf5, #d1fae5); border-radius: 12px; border: 1px solid #6ee7b7;">
+          <h5 style="margin: 0 0 0.5rem 0; color: #047857; font-size: 0.95rem;"><i class="fas fa-microscope" style="margin-right: 0.4rem;"></i>Scientific Perspective</h5>
+          <ul style="margin: 0; padding-left: 1rem; font-size: 0.85rem; color: #555; line-height: 1.7;">
+            <li>Focus on patient outcomes and scientific merit</li>
+            <li>Rare diseases may be scientifically interesting but not lucrative</li>
+            <li>Public health needs don&rsquo;t always align with financial returns</li>
+            <li>May continue research even without blockbuster potential</li>
+          </ul>
+        </div>
+      </div>
+
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #1e293b, #334155); border-radius: 12px; margin-bottom: 1rem;">
+        <h5 style="margin: 0 0 0.75rem 0; color: #f8fafc; font-size: 0.95rem;"><i class="fas fa-calculator" style="margin-right: 0.4rem; color: #38bdf8;"></i>Implications of 10% Success Rate</h5>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <div style="padding: 0.75rem; background: rgba(255,255,255,0.08); border-radius: 8px;">
+            <p style="margin: 0; font-size: 0.85rem; color: #e2e8f0; line-height: 1.5;"><strong style="color: #38bdf8;">Fail fast, fail cheap:</strong> Cut losses early at each stage rather than pouring money into a losing drug</p>
+          </div>
+          <div style="padding: 0.75rem; background: rgba(255,255,255,0.08); border-radius: 8px;">
+            <p style="margin: 0; font-size: 0.85rem; color: #e2e8f0; line-height: 1.5;"><strong style="color: #38bdf8;">Aggressive pricing:</strong> The 10% that succeed must generate enormous revenue to subsidize the 90% that failed</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #f5f3ff; border-radius: 8px; border-left: 4px solid #8b5cf6;">
+        <p style="margin: 0; font-size: 0.85rem; color: #6d28d9; line-height: 1.6;"><i class="fas fa-quote-left" style="margin-right: 0.4rem;"></i>&ldquo;Even if you know a stock is risky, you can diversify by holding 30&ndash;50 stocks. In life science, that&rsquo;s not possible &mdash; the failures are correlated, and diversification is extremely hard.&rdquo; &mdash; Prof Li</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 5: VC Healthcare Portfolios & Diversification Problem -->
+  <div class="lesson-slide" data-slide="5">
+    <div class="slide-header">
+      <h3 class="slide-title">The VC Diversification Problem in Healthcare</h3>
+      <p class="slide-module">Why Healthcare Portfolios Are Correlated</p>
+    </div>
+
+    <div class="slide-content">
+      <p style="margin: 0 0 1rem 0; font-size: 0.95rem; color: #555; line-height: 1.7;">Unlike traditional equity investing, life science VC portfolios tend to be <strong>highly correlated and undiversified</strong>. This isn&rsquo;t a mistake &mdash; it&rsquo;s a structural feature of the industry.</p>
+
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #fef3c7, #fde68a); border-radius: 12px; border: 2px solid #fcd34d; margin-bottom: 1.25rem;">
+        <h5 style="margin: 0 0 0.75rem 0; color: #92400e; font-size: 0.95rem;"><i class="fas fa-exclamation-triangle" style="margin-right: 0.4rem;"></i>The Root Cause: Expertise Requirement</h5>
+        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+          <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
+            <span style="width: 28px; height: 28px; min-width: 28px; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 0.8rem;">1</span>
+            <p style="margin: 0; font-size: 0.85rem; color: #78350f; line-height: 1.5;">VCs hire <strong>MDs and PhDs</strong> as directors/GPs because life science investing requires deep scientific expertise</p>
+          </div>
+          <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
+            <span style="width: 28px; height: 28px; min-width: 28px; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 0.8rem;">2</span>
+            <p style="margin: 0; font-size: 0.85rem; color: #78350f; line-height: 1.5;">These scientists only know their <strong>specific field</strong> (e.g., PD-1 targets for breast cancer)</p>
+          </div>
+          <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
+            <span style="width: 28px; height: 28px; min-width: 28px; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 0.8rem;">3</span>
+            <p style="margin: 0; font-size: 0.85rem; color: #78350f; line-height: 1.5;">Result: a fund with 12 startups all using <strong>similar technology targeting the same disease</strong> &mdash; highly correlated</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1rem; background: #fee2e2; border-radius: 8px; text-align: center;">
+          <i class="fas fa-times-circle" style="color: #ef4444; font-size: 1.5rem; margin-bottom: 0.5rem; display: block;"></i>
+          <h5 style="margin: 0 0 0.3rem 0; color: #b91c1c; font-size: 0.85rem;">Within a Single VC Fund</h5>
+          <p style="margin: 0; font-size: 0.8rem; color: #7f1d1d; line-height: 1.5;">All startups focus on same technology/disease area. When one competitor fails, others often drop too.</p>
+        </div>
+        <div style="padding: 1rem; background: #d1fae5; border-radius: 8px; text-align: center;">
+          <i class="fas fa-check-circle" style="color: #10b981; font-size: 1.5rem; margin-bottom: 0.5rem; display: block;"></i>
+          <h5 style="margin: 0 0 0.3rem 0; color: #047857; font-size: 0.85rem;">Across VCs (Financial Engineering)</h5>
+          <p style="margin: 0; font-size: 0.8rem; color: #065f46; line-height: 1.5;">Extract one startup from each VC, combine into a diversified portfolio using pairwise correlation analysis.</p>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #eff6ff; border-radius: 8px; border-left: 4px solid #3b82f6;">
+        <p style="margin: 0; font-size: 0.85rem; color: #1e40af; line-height: 1.6;"><i class="fas fa-lightbulb" style="margin-right: 0.4rem; color: #3b82f6;"></i><strong>Real-world example:</strong> Prof Li&rsquo;s advisor started a rare disease fund using this financial engineering method &mdash; building a diversified portfolio across different VCs&rsquo; expertise areas. The fund has successfully licensed two technologies and is performing well.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 6: Valuation Method 1 - rNPV -->
+  <div class="lesson-slide" data-slide="6">
+    <div class="slide-header">
+      <h3 class="slide-title">Valuation Method 1: Risk-Adjusted NPV (rNPV)</h3>
+      <p class="slide-module">The Traditional Approach (1990s)</p>
+    </div>
+
+    <div class="slide-content">
+      <p style="margin: 0 0 1rem 0; font-size: 0.95rem; color: #555; line-height: 1.7;">The simplest approach to valuing a drug project is a DCF model adjusted for the probability of success at each phase. This is called <strong>Risk-Adjusted Net Present Value (rNPV)</strong>.</p>
+
+      <div style="padding: 1.25rem; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 1.25rem;">
+        <h5 style="margin: 0 0 0.75rem 0; color: #1e293b; font-size: 0.95rem;">How It Works</h5>
+        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+          <div style="padding: 0.5rem 0.75rem; background: #eff6ff; border-radius: 6px; display: flex; align-items: center; gap: 0.5rem;">
+            <span style="font-weight: 700; color: #3b82f6; font-size: 0.9rem; min-width: 24px;">1.</span>
+            <p style="margin: 0; font-size: 0.85rem; color: #555;">Estimate <strong>time</strong> for each phase (e.g., 2 years Phase I, 3 years Phase II, 3 years Phase III)</p>
+          </div>
+          <div style="padding: 0.5rem 0.75rem; background: #ecfdf5; border-radius: 6px; display: flex; align-items: center; gap: 0.5rem;">
+            <span style="font-weight: 700; color: #10b981; font-size: 0.9rem; min-width: 24px;">2.</span>
+            <p style="margin: 0; font-size: 0.85rem; color: #555;">Estimate <strong>R&amp;D cost</strong> per year at each phase</p>
+          </div>
+          <div style="padding: 0.5rem 0.75rem; background: #fef3c7; border-radius: 6px; display: flex; align-items: center; gap: 0.5rem;">
+            <span style="font-weight: 700; color: #f59e0b; font-size: 0.9rem; min-width: 24px;">3.</span>
+            <p style="margin: 0; font-size: 0.85rem; color: #555;">Multiply each cash flow by the <strong>probability</strong> of reaching that phase</p>
+          </div>
+          <div style="padding: 0.5rem 0.75rem; background: #f5f3ff; border-radius: 6px; display: flex; align-items: center; gap: 0.5rem;">
+            <span style="font-weight: 700; color: #8b5cf6; font-size: 0.9rem; min-width: 24px;">4.</span>
+            <p style="margin: 0; font-size: 0.85rem; color: #555;">Predict <strong>peak sales</strong> if the drug is approved (hump-shaped sales curve)</p>
+          </div>
+          <div style="padding: 0.5rem 0.75rem; background: #fee2e2; border-radius: 6px; display: flex; align-items: center; gap: 0.5rem;">
+            <span style="font-weight: 700; color: #ef4444; font-size: 0.9rem; min-width: 24px;">5.</span>
+            <p style="margin: 0; font-size: 0.85rem; color: #555;"><strong>Discount</strong> everything back to present value</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1rem;">
+        <i class="fas fa-chart-area" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <h5 style="margin: 0 0 0.3rem 0; color: #92400e; font-size: 0.9rem;">Drug Sales: The Hump Shape</h5>
+          <p style="margin: 0; font-size: 0.85rem; color: #78350f; line-height: 1.6;">After approval, sales rise as the drug gains adoption, then decline as <strong>patents expire</strong> and generic/copycat drugs enter the market. Example: Imbruvica (BTK cancer drug) peaked around 2020&ndash;2021 then declined as competitors arrived.</p>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; border: 1px solid #fecaca;">
+        <h5 style="margin: 0 0 0.3rem 0; color: #dc2626; font-size: 0.9rem;"><i class="fas fa-times-circle" style="margin-right: 0.4rem;"></i>The Problem with rNPV</h5>
+        <p style="margin: 0; font-size: 0.85rem; color: #7f1d1d; line-height: 1.6;">rNPV assumes the company will <strong>always continue</strong> the project no matter what. It ignores the most valuable aspect of drug development: the <strong>option to abandon</strong> a failing project. This makes it &ldquo;a somewhat stupid method&rdquo; &mdash; Prof Li.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 7: Valuation Method 2 - Binomial Tree vs Monte Carlo -->
+  <div class="lesson-slide" data-slide="7">
+    <div class="slide-header">
+      <h3 class="slide-title">Why Binomial Trees Don&rsquo;t Work &amp; Monte Carlo Does</h3>
+      <p class="slide-module">Real Options Valuation in Practice</p>
+    </div>
+
+    <div class="slide-content">
+      <p style="margin: 0 0 1rem 0; font-size: 0.95rem; color: #555; line-height: 1.7;">Since rNPV ignores the option to abandon, we need <strong>real options valuation</strong>. The binomial tree is the textbook approach &mdash; but it fails in practice for life science.</p>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+        <!-- Binomial Tree -->
+        <div style="padding: 1.25rem; background: #fee2e2; border-radius: 12px; border: 2px solid #fca5a5;">
+          <h5 style="margin: 0 0 0.75rem 0; color: #b91c1c; font-size: 0.95rem;"><i class="fas fa-times-circle" style="margin-right: 0.4rem;"></i>Binomial Tree</h5>
+          <ul style="margin: 0; padding-left: 1rem; font-size: 0.85rem; color: #7f1d1d; line-height: 1.7;">
+            <li>Each node: market goes up or down</li>
+            <li>After 10 years: 2<sup>10</sup> = 1,024 possible outcomes</li>
+            <li>Must predict probability for <strong>every branch</strong></li>
+            <li>Only models market size &mdash; but you also need technology path, costs, competition, pricing, regulatory outcomes&hellip;</li>
+          </ul>
+          <div style="margin-top: 0.75rem; padding: 0.75rem; background: white; border-radius: 8px;">
+            <p style="margin: 0; font-size: 0.85rem; color: #b91c1c; font-weight: 700; text-align: center;"><i class="fas fa-ban" style="margin-right: 0.3rem;"></i>Too many outcomes &mdash; impossible to make realistic assumptions</p>
+          </div>
+        </div>
+
+        <!-- Monte Carlo -->
+        <div style="padding: 1.25rem; background: #d1fae5; border-radius: 12px; border: 2px solid #6ee7b7;">
+          <h5 style="margin: 0 0 0.75rem 0; color: #047857; font-size: 0.95rem;"><i class="fas fa-check-circle" style="margin-right: 0.4rem;"></i>Monte Carlo Simulation</h5>
+          <ul style="margin: 0; padding-left: 1rem; font-size: 0.85rem; color: #065f46; line-height: 1.7;">
+            <li>Fix some parameters (timeline, # of trials)</li>
+            <li>Model key variables as stochastic processes</li>
+            <li>Simulate thousands of possible paths</li>
+            <li>Can model: market price, valuation multiples, success probability simultaneously</li>
+          </ul>
+          <div style="margin-top: 0.75rem; padding: 0.75rem; background: white; border-radius: 8px;">
+            <p style="margin: 0; font-size: 0.85rem; color: #047857; font-weight: 700; text-align: center;"><i class="fas fa-check" style="margin-right: 0.3rem;"></i>More realistic &mdash; captures complexity with manageable assumptions</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #f5f3ff; border-radius: 8px; border-left: 4px solid #8b5cf6; margin-bottom: 1rem;">
+        <h5 style="margin: 0 0  0.4rem 0; color: #6d28d9; font-size: 0.9rem;"><i class="fas fa-lightbulb" style="margin-right: 0.4rem;"></i>The Key Insight</h5>
+        <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.6;">A binomial tree tries to enumerate <em>every</em> possible future state &mdash; which is impossible when you have multiple uncertain variables. Monte Carlo instead <strong>samples</strong> from realistic distributions, making it practical even with many sources of uncertainty. You don&rsquo;t need to predict every branch &mdash; you model the distributions and let the simulation explore the space.</p>
+      </div>
+
+      <div style="padding: 1rem; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+        <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.6;"><i class="fas fa-quote-left" style="margin-right: 0.4rem; color: #94a3b8;"></i>&ldquo;In reality, no one uses the binomial tree. The possible situations just quickly exponentially multiply &mdash; 2&times;2&times;2&times;2&times;2 after 10 years. It&rsquo;s basically impossible.&rdquo; &mdash; Prof Li</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 8: Clinical Trials in Asia -->
+  <div class="lesson-slide" data-slide="8">
+    <div class="slide-header">
+      <h3 class="slide-title">Clinical Trials in Asia</h3>
+      <p class="slide-module">Why ~90% of Eastern Asian Trials Are in Greater China</p>
+    </div>
+
+    <div class="slide-content">
+      <p style="margin: 0 0 1rem 0; font-size: 0.95rem; color: #555; line-height: 1.7;">A massive shift has occurred: clinical trials are increasingly concentrated in Asia, particularly in mainland China, Hong Kong, and Taiwan. This raises important questions.</p>
+
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #dbeafe, #bfdbfe); border-radius: 12px; border: 1px solid #93c5fd; margin-bottom: 1.25rem;">
+        <h5 style="margin: 0 0 0.75rem 0; color: #1d4ed8; font-size: 0.95rem;"><i class="fas fa-globe-asia" style="margin-right: 0.4rem;"></i>Why Asia?</h5>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <div style="padding: 0.75rem; background: white; border-radius: 8px;">
+            <p style="margin: 0; font-size: 0.85rem; color: #555;"><i class="fas fa-users" style="margin-right: 0.3rem; color: #3b82f6;"></i><strong>Huge population</strong> &mdash; easier to recruit patients for trials</p>
+          </div>
+          <div style="padding: 0.75rem; background: white; border-radius: 8px;">
+            <p style="margin: 0; font-size: 0.85rem; color: #555;"><i class="fas fa-dollar-sign" style="margin-right: 0.3rem; color: #3b82f6;"></i><strong>Lower cost</strong> &mdash; significantly cheaper than US/EU trials</p>
+          </div>
+          <div style="padding: 0.75rem; background: white; border-radius: 8px;">
+            <p style="margin: 0; font-size: 0.85rem; color: #555;"><i class="fas fa-industry" style="margin-right: 0.3rem; color: #3b82f6;"></i><strong>CRO/CDMO infrastructure</strong> &mdash; companies like WuXi AppTec</p>
+          </div>
+          <div style="padding: 0.75rem; background: white; border-radius: 8px;">
+            <p style="margin: 0; font-size: 0.85rem; color: #555;"><i class="fas fa-rocket" style="margin-right: 0.3rem; color: #3b82f6;"></i><strong>Growing innovation</strong> &mdash; Asian biotechs now developing novel drugs</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; border-top: 3px solid #ef4444;">
+          <h5 style="margin: 0 0 0.5rem 0; color: #b91c1c; font-size: 0.85rem;"><i class="fas fa-balance-scale" style="margin-right: 0.3rem;"></i>Ethical</h5>
+          <ul style="margin: 0; padding-left: 1rem; font-size: 0.8rem; color: #7f1d1d; line-height: 1.6;">
+            <li>Informed consent in vulnerable populations</li>
+            <li>Post-trial access: can locals afford the approved drug?</li>
+          </ul>
+        </div>
+        <div style="padding: 1rem; background: #eff6ff; border-radius: 8px; border-top: 3px solid #3b82f6;">
+          <h5 style="margin: 0 0 0.5rem 0; color: #1d4ed8; font-size: 0.85rem;"><i class="fas fa-dna" style="margin-right: 0.3rem;"></i>Scientific</h5>
+          <ul style="margin: 0; padding-left: 1rem; font-size: 0.8rem; color: #1e3a5f; line-height: 1.6;">
+            <li>Standard of Care (SoC) differences &mdash; beating an older generic may not satisfy FDA</li>
+            <li>Pharmacogenomics &mdash; efficacy may not translate across populations</li>
+          </ul>
+        </div>
+        <div style="padding: 1rem; background: #ecfdf5; border-radius: 8px; border-top: 3px solid #10b981;">
+          <h5 style="margin: 0 0 0.5rem 0; color: #047857; font-size: 0.85rem;"><i class="fas fa-shipping-fast" style="margin-right: 0.3rem;"></i>Logistical</h5>
+          <ul style="margin: 0; padding-left: 1rem; font-size: 0.8rem; color: #065f46; line-height: 1.6;">
+            <li>Cold-chain integrity for drug transport</li>
+            <li>Harmonizing foreign trial data with US/EU regulatory standards</li>
+          </ul>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-exchange-alt" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <h5 style="margin: 0 0 0.3rem 0; color: #92400e; font-size: 0.9rem;">The WuXi AppTec Model</h5>
+          <p style="margin: 0; font-size: 0.85rem; color: #78350f; line-height: 1.6;">Started as a CRO (Clinical Research Organization) executing trials for Pfizer and J&amp;J. Like how Huawei learned to make phones by manufacturing for Apple, WuXi learned drug development by running trials &mdash; and now develops its own novel drugs, selling commercialization rights back to US firms.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 9: Phase III Barriers & Industry Change -->
+  <div class="lesson-slide" data-slide="9">
+    <div class="slide-header">
+      <h3 class="slide-title">Phase III Barriers &amp; The Future of Drug Discovery</h3>
+      <p class="slide-module">$8 Billion to Find a New Molecule</p>
+    </div>
+
+    <div class="slide-content">
+      <p style="margin: 0 0 1rem 0; font-size: 0.95rem; color: #555; line-height: 1.7;">Phase III trials impose the highest barriers: <strong>no cherry-picking patients</strong>, must demonstrate superiority over existing treatments, roughly <strong>7 years</strong> and hundreds of millions of dollars. These barriers profoundly shape innovation.</p>
+
+      <div style="padding: 1.25rem; background: #fef2f2; border-radius: 12px; border: 2px solid #fecaca; margin-bottom: 1.25rem;">
+        <h5 style="margin: 0 0 0.75rem 0; color: #b91c1c; font-size: 0.95rem;"><i class="fas fa-lock" style="margin-right: 0.4rem;"></i>How High Barriers Affect Innovation</h5>
+        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+          <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px;">
+            <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.5;"><strong style="color: #ef4444;">Risk aversion:</strong> Capital flows toward &ldquo;derisked&rdquo; assets &mdash; incremental &ldquo;me-too&rdquo; drugs rather than novel breakthroughs</p>
+          </div>
+          <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px;">
+            <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.5;"><strong style="color: #ef4444;">Consolidation:</strong> Small biotechs must sell to Big Pharma to fund Phase III, concentrating innovation in fewer hands</p>
+          </div>
+          <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px;">
+            <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.5;"><strong style="color: #ef4444;">Slow access:</strong> Even promising drugs take years to reach patients due to regulatory requirements</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1.25rem; background: #ecfdf5; border-radius: 12px; border: 2px solid #6ee7b7; margin-bottom: 1rem;">
+        <h5 style="margin: 0 0 0.75rem 0; color: #047857; font-size: 0.95rem;"><i class="fas fa-rocket" style="margin-right: 0.4rem;"></i>How the Industry Must Change</h5>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem;">
+          <div style="padding: 0.75rem; background: white; border-radius: 8px; text-align: center;">
+            <i class="fas fa-robot" style="color: #10b981; font-size: 1.5rem; display: block; margin-bottom: 0.5rem;"></i>
+            <h6 style="margin: 0 0 0.3rem 0; color: #047857; font-size: 0.8rem;">AI &amp; In Silico Screening</h6>
+            <p style="margin: 0; font-size: 0.75rem; color: #555; line-height: 1.5;">ML to predict molecular interactions, weed out failures before the lab</p>
+          </div>
+          <div style="padding: 0.75rem; background: white; border-radius: 8px; text-align: center;">
+            <i class="fas fa-dna" style="color: #10b981; font-size: 1.5rem; display: block; margin-bottom: 0.5rem;"></i>
+            <h6 style="margin: 0 0 0.3rem 0; color: #047857; font-size: 0.8rem;">Precision Medicine</h6>
+            <p style="margin: 0; font-size: 0.75rem; color: #555; line-height: 1.5;">Genetic biomarkers enable smaller, targeted trials with higher success rates</p>
+          </div>
+          <div style="padding: 0.75rem; background: white; border-radius: 8px; text-align: center;">
+            <i class="fas fa-cubes" style="color: #10b981; font-size: 1.5rem; display: block; margin-bottom: 0.5rem;"></i>
+            <h6 style="margin: 0 0 0.3rem 0; color: #047857; font-size: 0.8rem;">Platform Tech</h6>
+            <p style="margin: 0; font-size: 0.75rem; color: #555; line-height: 1.5;">Reusable platforms (mRNA, CRISPR) where only the payload changes</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #f5f3ff; border-radius: 8px; border-left: 4px solid #8b5cf6;">
+        <p style="margin: 0; font-size: 0.85rem; color: #6d28d9; line-height: 1.6;"><i class="fas fa-gavel" style="margin-right: 0.4rem;"></i><strong>Policy angle:</strong> The Trump administration attempted to shorten the drug development process by reducing Phase III requirements (e.g., from two trials to one) and offering fast-track approvals. This is estimated to create significant economic value per drug.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 10: Stage Financing & The Option to Abandon -->
+  <div class="lesson-slide" data-slide="10">
+    <div class="slide-header">
+      <h3 class="slide-title">Stage Financing &amp; The Option to Abandon</h3>
+      <p class="slide-module">Why DCF Is Wrong for Drug Valuation</p>
+    </div>
+
+    <div class="slide-content">
+      <p style="margin: 0 0 1rem 0; font-size: 0.95rem; color: #555; line-height: 1.7;">The most important insight in life science valuation: <strong>never use a simple DCF model</strong>, because it ignores the option to stop investing when things go wrong.</p>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: #fee2e2; border-radius: 12px; border: 1px solid #fca5a5;">
+          <h5 style="margin: 0 0: 0.5rem 0; color: #b91c1c; font-size: 0.9rem;"><i class="fas fa-times" style="margin-right: 0.3rem;"></i>Naive DCF</h5>
+          <p style="margin: 0.5rem 0 0 0; font-size: 0.85rem; color: #7f1d1d; line-height: 1.6;">Assumes you <em>always</em> spend $5M per year regardless of market conditions. Even if the market turns bad, the model says keep investing. &ldquo;Kind of stupid.&rdquo;</p>
+        </div>
+        <div style="padding: 1.25rem; background: #d1fae5; border-radius: 12px; border: 1px solid #6ee7b7;">
+          <h5 style="margin: 0 0 0.5rem 0; color: #047857; font-size: 0.9rem;"><i class="fas fa-check" style="margin-right: 0.3rem;"></i>Real Options (Stage Financing)</h5>
+          <p style="margin: 0.5rem 0 0 0; font-size: 0.85rem; color: #065f46; line-height: 1.6;">Before spending each $5M, evaluate: is the expected payoff still worth it? If the market turned bad &rarr; <strong>abandon</strong>. If good &rarr; <strong>continue</strong>. Each stage is a new decision point.</p>
+        </div>
+      </div>
+
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #1e293b, #334155); border-radius: 12px; margin-bottom: 1rem;">
+        <h5 style="margin: 0 0 0.75rem 0; color: #f8fafc; font-size: 0.95rem;"><i class="fas fa-sitemap" style="margin-right: 0.4rem; color: #38bdf8;"></i>Simple Example</h5>
+        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+          <div style="padding: 0.5rem 0.75rem; background: rgba(255,255,255,0.08); border-radius: 6px;">
+            <p style="margin: 0; font-size: 0.85rem; color: #e2e8f0;"><strong>t=0:</strong> Invest $5M to start development</p>
+          </div>
+          <div style="padding: 0.5rem 0.75rem; background: rgba(255,255,255,0.08); border-radius: 6px;">
+            <p style="margin: 0; font-size: 0.85rem; color: #e2e8f0;"><strong>t=1, Good scenario:</strong> Market says $20B potential &rarr; <span style="color: #4ade80;">Continue investing</span></p>
+          </div>
+          <div style="padding: 0.5rem 0.75rem; background: rgba(255,255,255,0.08); border-radius: 6px;">
+            <p style="margin: 0; font-size: 0.85rem; color: #e2e8f0;"><strong>t=1, Bad scenario:</strong> Market says $1M potential &rarr; <span style="color: #f87171;">Abandon the project</span></p>
+          </div>
+        </div>
+        <p style="margin: 0.75rem 0 0 0; font-size: 0.85rem; color: #94a3b8;">The option to abandon has real value &mdash; it limits your downside while preserving the upside.</p>
+      </div>
+
+      <div style="padding: 1rem; background: #eff6ff; border-radius: 8px; border-left: 4px solid #3b82f6;">
+        <p style="margin: 0; font-size: 0.85rem; color: #1e40af; line-height: 1.6;"><i class="fas fa-lightbulb" style="margin-right: 0.4rem; color: #3b82f6;"></i><strong>Ozempic example:</strong> 10 years ago, no one predicted weight loss drugs would generate $14B/year. Ozempic started as a diabetes drug &mdash; its weight loss effects were a complete surprise. This illustrates why static models fail: the drug development process is &ldquo;highly dynamic with a sequence of decisions under different uncertainty.&rdquo;</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 11: AI in Life Science -->
+  <div class="lesson-slide" data-slide="11">
+    <div class="slide-header">
+      <h3 class="slide-title">AI in Life Science: Where Is the ROI?</h3>
+      <p class="slide-module">Current Applications &amp; Limitations</p>
+    </div>
+
+    <div class="slide-content">
+      <p style="margin: 0 0 1rem 0; font-size: 0.95rem; color: #555; line-height: 1.7;">AI is being applied across the drug development pipeline, but the real question is: <strong>where does it actually add value?</strong></p>
+
+      <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1rem; background: #d1fae5; border-radius: 8px; border-left: 4px solid #10b981; display: flex; align-items: flex-start; gap: 0.75rem;">
+          <div style="width: 40px; height: 40px; min-width: 40px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+            <i class="fas fa-flask" style="color: white; font-size: 0.9rem;"></i>
+          </div>
+          <div>
+            <h5 style="margin: 0 0 0.25rem 0; color: #047857; font-size: 0.9rem;">Drug Discovery (Highest ROI)</h5>
+            <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.5;">AI for molecular screening and compound identification. Machine learning can predict which molecules will bind to target receptors, dramatically reducing the time and cost of the discovery phase. This is where the &ldquo;low-hanging fruit&rdquo; for AI exists.</p>
+          </div>
+        </div>
+
+        <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; border-left: 4px solid #f59e0b; display: flex; align-items: flex-start; gap: 0.75rem;">
+          <div style="width: 40px; height: 40px; min-width: 40px; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+            <i class="fas fa-clipboard-list" style="color: white; font-size: 0.9rem;"></i>
+          </div>
+          <div>
+            <h5 style="margin: 0 0 0.25rem 0; color: #92400e; font-size: 0.9rem;">Clinical Trial Design (Moderate ROI)</h5>
+            <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.5;">AI to optimize patient selection and trial design, potentially reducing the number of patients needed or identifying biomarkers that predict response.</p>
+          </div>
+        </div>
+
+        <div style="padding: 1rem; background: #eff6ff; border-radius: 8px; border-left: 4px solid #3b82f6; display: flex; align-items: flex-start; gap: 0.75rem;">
+          <div style="width: 40px; height: 40px; min-width: 40px; background: #3b82f6; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+            <i class="fas fa-chart-bar" style="color: white; font-size: 0.9rem;"></i>
+          </div>
+          <div>
+            <h5 style="margin: 0 0 0.25rem 0; color: #1d4ed8; font-size: 0.9rem;">Peak Sales Prediction (Emerging)</h5>
+            <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.5;">Predicting market dynamics: patient population, pricing regulation, competitive landscape, and the transition matrix of patients switching between treatments. AI can help model these complex dynamics.</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #f5f3ff; border-radius: 8px; border-left: 4px solid #8b5cf6;">
+        <h5 style="margin: 0 0 0.4rem 0; color: #6d28d9; font-size: 0.9rem;"><i class="fas fa-lightbulb" style="margin-right: 0.4rem;"></i>The Big Picture</h5>
+        <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.6;">AI won&rsquo;t replace clinical trials &mdash; you still need to prove safety and efficacy in humans. But AI can dramatically reduce the <strong>pre-clinical</strong> costs and timeline by screening millions of molecular candidates computationally rather than physically. The estimated $8 billion cost to find a new molecule could be significantly reduced through in silico screening.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 12: Summary & Key Takeaways -->
+  <div class="lesson-slide" data-slide="12">
+    <div class="slide-header">
+      <h3 class="slide-title">Key Takeaways</h3>
+      <p class="slide-module">Summary</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+        <div style="padding: 1rem; background: #eff6ff; border-radius: 8px; border-left: 4px solid #3b82f6;">
+          <h5 style="margin: 0 0 0.3rem 0; color: #1d4ed8; font-size: 0.9rem;"><i class="fas fa-pills" style="margin-right: 0.4rem;"></i>Drug Development Pipeline</h5>
+          <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.5;">10&ndash;15 years, ~10% overall approval rate. <strong>Phase II has the lowest pass rate</strong> due to both scientific (efficacy) and financial (funding gap) reasons.</p>
+        </div>
+
+        <div style="padding: 1rem; background: #f5f3ff; border-radius: 8px; border-left: 4px solid #8b5cf6;">
+          <h5 style="margin: 0 0 0.3rem 0; color: #6d28d9; font-size: 0.9rem;"><i class="fas fa-chart-line" style="margin-right: 0.4rem;"></i>Drug Development = Call Option</h5>
+          <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.5;">Each phase is a decision point: exercise (continue) or let expire (abandon). This drives &ldquo;fail fast, fail cheap&rdquo; strategies and aggressive pricing for the 10% that succeed.</p>
+        </div>
+
+        <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; border-left: 4px solid #f59e0b;">
+          <h5 style="margin: 0 0 0.3rem 0; color: #92400e; font-size: 0.9rem;"><i class="fas fa-calculator" style="margin-right: 0.4rem;"></i>Valuation: rNPV &rarr; Binomial &rarr; Monte Carlo</h5>
+          <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.5;">rNPV ignores the abandonment option. Binomial trees have too many branches to be realistic. <strong>Monte Carlo simulation</strong> is the practical solution.</p>
+        </div>
+
+        <div style="padding: 1rem; background: #ecfdf5; border-radius: 8px; border-left: 4px solid #10b981;">
+          <h5 style="margin: 0 0 0.3rem 0; color: #047857; font-size: 0.9rem;"><i class="fas fa-users" style="margin-right: 0.4rem;"></i>VC Diversification Problem</h5>
+          <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.5;">Healthcare VCs hire MD/PhD specialists who invest narrowly in their expertise. Result: correlated portfolios. Solution: financial engineering across VCs.</p>
+        </div>
+
+        <div style="padding: 1rem; background: #fee2e2; border-radius: 8px; border-left: 4px solid #ef4444;">
+          <h5 style="margin: 0 0 0.3rem 0; color: #b91c1c; font-size: 0.9rem;"><i class="fas fa-globe-asia" style="margin-right: 0.4rem;"></i>Asia&rsquo;s Growing Role</h5>
+          <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.5;">~90% of Eastern Asian trials in Greater China. Benefits: cost, population, infrastructure. Risks: ethical concerns, SoC differences, pharmacogenomics, regulatory harmonization.</p>
+        </div>
+
+        <div style="padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #64748b;">
+          <h5 style="margin: 0 0 0.3rem 0; color: #334155; font-size: 0.9rem;"><i class="fas fa-robot" style="margin-right: 0.4rem;"></i>Future: AI + Precision Medicine + Platforms</h5>
+          <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.5;">Industry must shift to AI-driven discovery, biomarker-targeted trials, and reusable platform technologies (mRNA, CRISPR) to overcome $8B drug discovery costs.</p>
+        </div>
+      </div>
+
+      <div style="margin-top: 1rem; padding: 0.75rem 1.25rem; background: rgba(139, 92, 246, 0.08); border-radius: 8px; text-align: center;">
+        <p style="margin: 0; font-size: 0.85rem; color: #6d28d9;">Guest Lecture by <strong>Prof Xuelin Li</strong>, Assistant Professor of Finance, Columbia Business School</p>
+      </div>
+    </div>
+  </div>
+
+</div>
