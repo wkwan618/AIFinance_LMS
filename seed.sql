@@ -36,13 +36,13 @@ INSERT OR IGNORE INTO lessons (lesson_number, title, description, module, order_
 (5, 'Greeks: Managing Option Sensitivities', 'Understand Delta, Gamma, Theta, Vega, and Rho. Learn how traders use Greeks to manage risk and position.', 'Derivatives Fundamentals', 5, 1),
 (6, 'Monte Carlo Simulation for Pricing', 'Learn computational methods for pricing complex derivatives using Monte Carlo simulation and random walks.', 'Derivatives Fundamentals', 6, 1),
 
--- Module 2: Exotic Derivatives (Lessons 7-12)
+-- Module 2: Exotic Derivatives (Lessons 7-10) & AI in Finance (Lessons 11-12)
 (7, 'Path-Dependent Options', 'Study Asian options, lookback options, and barrier options. Understand how path dependency affects pricing.', 'Exotic Derivatives', 7, 1),
 (8, 'Multi-Asset Derivatives', 'Learn about basket options, spread options, and correlation trading. Master multi-dimensional pricing.', 'Exotic Derivatives', 8, 1),
 (9, 'Convertible Bonds & Structured Products', 'Understand hybrid securities combining debt and equity features. Learn valuation and credit stripping.', 'Exotic Derivatives', 9, 1),
 (10, 'Credit Derivatives & CDS', 'Master Credit Default Swaps, credit spreads, and default probability modeling.', 'Exotic Derivatives', 10, 1),
-(11, 'Interest Rate Derivatives', 'Study interest rate swaps, caps, floors, and swaptions. Understand yield curve modeling.', 'Exotic Derivatives', 11, 1),
-(12, 'Commodity & Energy Derivatives', 'Learn about commodity futures, options, and energy derivatives. Understand seasonality and storage costs.', 'Exotic Derivatives', 12, 1),
+(11, 'How LLMs Actually Work', 'Understand the core concepts behind Large Language Models: tokenization, embeddings, neural networks, attention mechanisms, and transformers. Based on Guest TA Kellogg''s presentation.', 'AI in Finance', 11, 1),
+(12, 'LLMs in Practice: RAG, Fine-Tuning & Real-World Use Cases', 'Learn applied LLM techniques including RAG, fine-tuning with LoRA, and explore a real-world case study of LLMs in quantitative trading. Based on Guest TA Kellogg''s research project.', 'AI in Finance', 12, 1),
 
 -- Module 3: Market Microstructure (Lessons 13-16)
 (13, 'Market Making & Bid-Ask Spreads', 'Understand how market makers provide liquidity and manage inventory risk.', 'Market Microstructure', 13, 1),

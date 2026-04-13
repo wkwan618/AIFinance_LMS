@@ -1,0 +1,919 @@
+<!-- Lesson 12: LLMs in Practice: RAG, Fine-Tuning & Real-World Use Cases -->
+
+<div class="lesson-container" data-lesson-id="12" data-total-slides="17">
+
+  <!-- Slide 1: Cover -->
+  <div class="lesson-slide" data-slide="1">
+    <div class="slide-content cover-slide">
+      <h1 class="cover-title">Lesson 12</h1>
+      <h2 class="cover-subtitle">LLMs in Practice</h2>
+      <p class="cover-tagline">RAG, Fine-Tuning &amp; Real-World Use Cases</p>
+      <div class="cover-institution">
+        <p class="institution-name">CityU MBA</p>
+        <p class="department">Module 2: AI in Finance</p>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; max-width: 600px; margin-left: auto; margin-right: auto;">
+        <div style="padding: 1rem; background: rgba(16, 185, 129, 0.1); border-radius: 8px; border-left: 4px solid #10b981; text-align: center;">
+          <i class="fas fa-tools" style="color: #10b981; font-size: 1.25rem; margin-bottom: 0.5rem; display: block;"></i>
+          <p style="margin: 0; font-size: 0.9rem; color: #047857; font-weight: 600;">Applied Techniques</p>
+        </div>
+        <div style="padding: 1rem; background: rgba(102, 126, 234, 0.1); border-radius: 8px; border-left: 4px solid #667eea; text-align: center;">
+          <i class="fas fa-chart-line" style="color: #667eea; font-size: 1.25rem; margin-bottom: 0.5rem; display: block;"></i>
+          <p style="margin: 0; font-size: 0.9rem; color: #4338ca; font-weight: 600;">Trading Case Study</p>
+        </div>
+      </div>
+      <div style="margin-top: 1.5rem; padding: 0.75rem 1.25rem; background: rgba(139, 92, 246, 0.08); border-radius: 8px; display: inline-block;">
+        <p style="margin: 0; font-size: 0.85rem; color: #6d28d9;">Based on Guest TA Kellogg&rsquo;s quantitative trading project</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 2: RAG Introduction -->
+  <div class="lesson-slide" data-slide="2">
+    <div class="slide-header">
+      <h3 class="slide-title">RAG: Retrieval-Augmented Generation</h3>
+      <p class="slide-module">Lesson 12: LLMs in Practice</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 1.25rem; background: #f8fafc; border-radius: 12px; border-top: 4px solid #3b82f6; margin-bottom: 1.25rem;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #1d4ed8; font-size: 1rem;"><i class="fas fa-search" style="margin-right: 0.5rem;"></i>In One Sentence</h4>
+        <p style="margin: 0; font-size: 1.05rem; color: #333; font-weight: 600;">Look into a <span style="color: #3b82f6;">vector database</span> before answering.</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: #fef2f2; border-radius: 12px; border-top: 4px solid #ef4444;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #dc2626; text-align: center;"><i class="fas fa-brain" style="margin-right: 0.4rem;"></i>Without RAG</h4>
+          <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;"><i class="fas fa-minus" style="color: #ef4444; margin-right: 0.4rem;"></i>LLM answers from memory only</div>
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;"><i class="fas fa-minus" style="color: #ef4444; margin-right: 0.4rem;"></i>Knowledge frozen at training time</div>
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;"><i class="fas fa-minus" style="color: #ef4444; margin-right: 0.4rem;"></i>May hallucinate confidently</div>
+          </div>
+        </div>
+
+        <div style="padding: 1.25rem; background: #ecfdf5; border-radius: 12px; border-top: 4px solid #10b981;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #047857; text-align: center;"><i class="fas fa-database" style="margin-right: 0.4rem;"></i>With RAG</h4>
+          <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;"><i class="fas fa-plus" style="color: #10b981; margin-right: 0.4rem;"></i>Retrieves relevant documents first</div>
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;"><i class="fas fa-plus" style="color: #10b981; margin-right: 0.4rem;"></i>Always has up-to-date context</div>
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;"><i class="fas fa-plus" style="color: #10b981; margin-right: 0.4rem;"></i>Answers grounded in real data</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1.25rem; background: #f5f3ff; border-radius: 12px; border-left: 5px solid #8b5cf6; margin-bottom: 1.25rem;">
+        <h4 style="margin: 0 0  0.5rem 0; color: #6d28d9; font-size: 0.95rem;"><i class="fas fa-briefcase" style="margin-right: 0.4rem;"></i>Office Analogy</h4>
+        <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.6;">If your boss asks about a contract, you don&rsquo;t just guess from memory &mdash; you look it up in the filing cabinet first, then answer. That&rsquo;s RAG: <strong>retrieve first, then generate.</strong></p>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #92400e;">Key Insight:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> In the vector database, documents are stored as embeddings &mdash; not just words, but meaning. Similar news articles sit near each other in this high-dimensional space, making retrieval of related content fast and accurate.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 3: Vector Databases in Practice -->
+  <div class="lesson-slide" data-slide="3">
+    <div class="slide-header">
+      <h3 class="slide-title">Vector Databases in Practice: Finding Similar Past Events</h3>
+      <p class="slide-module">Lesson 12: LLMs in Practice</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="margin-bottom: 1.25rem;">
+        <svg viewBox="0 0 800 300" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <defs>
+            <marker id="ragArr12" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#64748b"/>
+            </marker>
+          </defs>
+
+          <rect x="10" y="10" width="200" height="80" rx="10" fill="#fef2f2" stroke="#ef4444" stroke-width="2"/>
+          <text x="110" y="38" text-anchor="middle" font-size="11" font-weight="bold" fill="#dc2626">New News Arrives</text>
+          <text x="110" y="58" text-anchor="middle" font-size="9" fill="#555">&quot;Microsoft signs nuclear</text>
+          <text x="110" y="72" text-anchor="middle" font-size="9" fill="#555">power deal for AI data centers&quot;</text>
+
+          <line x1="215" y1="50" x2="260" y2="50" stroke="#64748b" stroke-width="2" marker-end="url(#ragArr12)"/>
+
+          <rect x="265" y="10" width="180" height="80" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+          <text x="355" y="38" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d4ed8">Convert to Embedding</text>
+          <text x="355" y="58" text-anchor="middle" font-size="9" fill="#555">[0.45, -0.12, 0.78, ...]</text>
+          <text x="355" y="72" text-anchor="middle" font-size="9" fill="#3b82f6" font-style="italic">768+ dimensions</text>
+
+          <line x1="450" y1="50" x2="495" y2="50" stroke="#64748b" stroke-width="2" marker-end="url(#ragArr12)"/>
+
+          <rect x="500" y="10" width="280" height="80" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="2"/>
+          <text x="640" y="30" text-anchor="middle" font-size="11" font-weight="bold" fill="#6d28d9">Pinecone Vector Database</text>
+          <text x="640" y="50" text-anchor="middle" font-size="9" fill="#555">Search for nearest neighbors</text>
+          <text x="640" y="68" text-anchor="middle" font-size="9" fill="#8b5cf6">(most similar past news)</text>
+
+          <line x1="640" y1="95" x2="640" y2="120" stroke="#64748b" stroke-width="2" marker-end="url(#ragArr12)"/>
+
+          <rect x="80" y="125" width="650" height="160" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+          <text x="405" y="148" text-anchor="middle" font-size="12" font-weight="bold" fill="#047857">3 Nearest Past News Retrieved</text>
+
+          <rect x="100" y="160" width="200" height="50" rx="6" fill="white" stroke="#6ee7b7" stroke-width="1.5"/>
+          <text x="200" y="178" text-anchor="middle" font-size="8" font-weight="600" fill="#333">1. Talen Energy nuclear-powered</text>
+          <text x="200" y="192" text-anchor="middle" font-size="8" fill="#555">crypto mining campus stake</text>
+
+          <rect x="310" y="160" width="200" height="50" rx="6" fill="white" stroke="#6ee7b7" stroke-width="1.5"/>
+          <text x="410" y="178" text-anchor="middle" font-size="8" font-weight="600" fill="#333">2. PayPal lifts 2024 profit</text>
+          <text x="410" y="192" text-anchor="middle" font-size="8" fill="#555">forecast, margins improve</text>
+
+          <rect x="520" y="160" width="200" height="50" rx="6" fill="white" stroke="#6ee7b7" stroke-width="1.5"/>
+          <text x="620" y="178" text-anchor="middle" font-size="8" font-weight="600" fill="#333">3. FACTBOX: Microsoft AI data</text>
+          <text x="620" y="192" text-anchor="middle" font-size="8" fill="#555">center power demand</text>
+
+          <text x="405" y="240" text-anchor="middle" font-size="9" fill="#047857" font-weight="600">Each comes with: past price data + sentiment score + price impact</text>
+
+          <rect x="200" y="255" width="410" height="25" rx="6" fill="#1e293b"/>
+          <text x="405" y="272" text-anchor="middle" font-size="9" fill="#e2e8f0">All enriched context fed to the LLM for <tspan fill="#fbbf24" font-weight="bold">informed prediction</tspan></text>
+        </svg>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #92400e;">Key Insight:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> RAG gives the LLM &ldquo;memory&rdquo; by finding similar past events. When new news hits, the model can look at what happened before in similar situations &mdash; just like an experienced trader would.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 4: Fine-Tuning -->
+  <div class="lesson-slide" data-slide="4">
+    <div class="slide-header">
+      <h3 class="slide-title">Fine-Tuning: Teaching an LLM Your Domain</h3>
+      <p class="slide-module">Lesson 12: LLMs in Practice</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 1rem; background: #f8fafc; border-radius: 12px; border-top: 4px solid #667eea; margin-bottom: 1.25rem;">
+        <p style="margin: 0; font-size: 0.95rem; color: #333; line-height: 1.7;">The base, general-purpose LLM isn&rsquo;t specialized enough for your use case, and you need persistent behavior that <strong>prompt engineering alone can&rsquo;t reliably achieve</strong>.</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: #eff6ff; border-radius: 12px; border-left: 5px solid #3b82f6;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #1d4ed8; font-size: 0.95rem;"><i class="fas fa-graduation-cap" style="margin-right: 0.4rem;"></i>Domain Specialization</h4>
+          <p style="margin: 0; font-size: 0.82rem; color: #555; line-height: 1.6;">Teach the model finance jargon, acronyms, and workflows that rarely appear in public training data.</p>
+        </div>
+        <div style="padding: 1.25rem; background: #ecfdf5; border-radius: 12px; border-left: 5px solid #10b981;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #047857; font-size: 0.95rem;"><i class="fas fa-bullseye" style="margin-right: 0.4rem;"></i>Task-Specific Performance</h4>
+          <p style="margin: 0; font-size: 0.82rem; color: #555; line-height: 1.6;">Optimize for narrow tasks: classification, extraction, price prediction, sentiment scoring.</p>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 1.25rem;">
+        <svg viewBox="0 0 800 140" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <rect x="30" y="20" width="220" height="100" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>
+          <text x="140" y="55" text-anchor="middle" font-size="12" font-weight="bold" fill="#64748b">Base Model Weights</text>
+          <text x="140" y="80" text-anchor="middle" font-size="28" font-weight="bold" fill="#94a3b8">W</text>
+          <text x="140" y="105" text-anchor="middle" font-size="9" fill="#94a3b8">General knowledge</text>
+
+          <text x="290" y="75" text-anchor="middle" font-size="28" font-weight="bold" fill="#64748b">+</text>
+
+          <rect x="330" y="20" width="220" height="100" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+          <text x="440" y="55" text-anchor="middle" font-size="12" font-weight="bold" fill="#047857">Fine-Tuned Adjustments</text>
+          <text x="440" y="80" text-anchor="middle" font-size="28" font-weight="bold" fill="#10b981">&Delta;W</text>
+          <text x="440" y="105" text-anchor="middle" font-size="9" fill="#10b981">Domain-specific changes</text>
+
+          <text x="590" y="75" text-anchor="middle" font-size="28" font-weight="bold" fill="#64748b">=</text>
+
+          <rect x="630" y="20" width="150" height="100" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="2.5"/>
+          <text x="705" y="55" text-anchor="middle" font-size="12" font-weight="bold" fill="#6d28d9">Specialized</text>
+          <text x="705" y="75" text-anchor="middle" font-size="12" font-weight="bold" fill="#6d28d9">Model</text>
+          <text x="705" y="105" text-anchor="middle" font-size="9" fill="#8b5cf6">W + &Delta;W</text>
+        </svg>
+      </div>
+
+      <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; border: 1px solid #fecaca;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #dc2626; font-size: 0.9rem;">
+          <i class="fas fa-exclamation-circle" style="margin-right: 0.4rem;"></i> Reality Check
+        </h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #7f1d1d;">We do not train our own LLM from scratch &mdash; that costs hundreds of millions of dollars. Fine-tuning takes an existing model and adjusts it for your specific needs at a fraction of the cost.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 5: LoRA -->
+  <div class="lesson-slide" data-slide="5">
+    <div class="slide-header">
+      <h3 class="slide-title">LoRA: Low-Rank Adaptation &mdash; Fine-Tuning on a Budget</h3>
+      <p class="slide-module">Lesson 12: LLMs in Practice</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 1.25rem; background: #f5f3ff; border-radius: 12px; border-top: 4px solid #8b5cf6; margin-bottom: 1.25rem;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #6d28d9; font-size: 1rem;"><i class="fas fa-compress-alt" style="margin-right: 0.5rem;"></i>The &ldquo;Compress the Photo&rdquo; Analogy</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555; line-height: 1.7;">Instead of adjusting every single weight (billions of parameters), LoRA compresses the changes into a much smaller set &mdash; like saving a photo at lower resolution. You lose some detail, but gain massive efficiency.</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: #ecfdf5; border-radius: 12px; text-align: center; border: 2px solid #10b981;">
+          <h5 style="margin: 0 0 0.5rem 0; color: #047857; font-size: 0.9rem;">High Rank (r=25)</h5>
+          <div style="width: 60px; height: 60px; background: #10b981; border-radius: 50%; margin: 0 auto 0.5rem auto; display: flex; align-items: center; justify-content: center;">
+            <span style="color: white; font-weight: 800; font-size: 1.1rem;">25</span>
+          </div>
+          <p style="margin: 0; font-size: 0.8rem; color: #555;">Most accurate</p>
+          <p style="margin: 0.25rem 0 0 0; font-size: 0.78rem; color: #ef4444;">Most expensive</p>
+        </div>
+        <div style="padding: 1.25rem; background: #fffbeb; border-radius: 12px; text-align: center; border: 2px solid #f59e0b;">
+          <h5 style="margin: 0 0 0.5rem 0; color: #b45309; font-size: 0.9rem;">Medium Rank (r=20)</h5>
+          <div style="width: 60px; height: 60px; background: #f59e0b; border-radius: 50%; margin: 0 auto 0.5rem auto; display: flex; align-items: center; justify-content: center;">
+            <span style="color: white; font-weight: 800; font-size: 1.1rem;">20</span>
+          </div>
+          <p style="margin: 0; font-size: 0.8rem; color: #555;">Good balance</p>
+          <p style="margin: 0.25rem 0 0 0; font-size: 0.78rem; color: #f59e0b;">Moderate cost</p>
+        </div>
+        <div style="padding: 1.25rem; background: #fef2f2; border-radius: 12px; text-align: center; border: 2px solid #ef4444;">
+          <h5 style="margin: 0 0 0.5rem 0; color: #dc2626; font-size: 0.9rem;">Low Rank (r=10)</h5>
+          <div style="width: 60px; height: 60px; background: #ef4444; border-radius: 50%; margin: 0 auto 0.5rem auto; display: flex; align-items: center; justify-content: center;">
+            <span style="color: white; font-weight: 800; font-size: 1.1rem;">10</span>
+          </div>
+          <p style="margin: 0; font-size: 0.8rem; color: #555;">Less accurate</p>
+          <p style="margin: 0.25rem 0 0 0; font-size: 0.78rem; color: #10b981;">Least expensive</p>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #92400e;">Key Insight:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> LoRA makes fine-tuning accessible &mdash; you can adapt a model on a single GPU instead of needing a data center. The rank (r) is your dial between cost and accuracy.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 6: Fine-Tuning Tools & TV Remote Analogy -->
+  <div class="lesson-slide" data-slide="6">
+    <div class="slide-header">
+      <h3 class="slide-title">Fine-Tuning Tools: You Don&rsquo;t Need to Understand Every Detail</h3>
+      <p class="slide-module">Lesson 12: LLMs in Practice</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 1.25rem; background: #f5f3ff; border-radius: 12px; border-left: 5px solid #8b5cf6; margin-bottom: 1.25rem;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #6d28d9; font-size: 1rem;"><i class="fas fa-tv" style="margin-right: 0.5rem;"></i>The TV Remote Analogy</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555; line-height: 1.7;">You don&rsquo;t need to understand how infrared signals work to change the channel. Similarly, you don&rsquo;t need to understand every mathematical detail to fine-tune an LLM &mdash; you just need the right tools.</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #10b981; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+            <div style="width: 44px; height: 44px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+              <i class="fas fa-bolt" style="color: white; font-size: 1.1rem;"></i>
+            </div>
+            <h5 style="margin: 0; color: #047857; font-size: 0.95rem;">Unsloth</h5>
+          </div>
+          <p style="margin: 0; font-size: 0.82rem; color: #555; line-height: 1.6;">2x faster training, 60% less memory. Makes fine-tuning practical on consumer hardware.</p>
+        </div>
+
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #3b82f6; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+            <div style="width: 44px; height: 44px; background: #3b82f6; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+              <i class="fas fa-cog" style="color: white; font-size: 1.1rem;"></i>
+            </div>
+            <h5 style="margin: 0; color: #1d4ed8; font-size: 0.95rem;">Hugging Face</h5>
+          </div>
+          <p style="margin: 0; font-size: 0.82rem; color: #555; line-height: 1.6;">Model hub with pre-trained models, tokenizers, and training pipelines ready to use.</p>
+        </div>
+      </div>
+
+      <div style="padding: 1.25rem; background: #eff6ff; border-radius: 12px; margin-bottom: 1.25rem;">
+        <h4 style="margin: 0 0 0.75rem 0; color: #1d4ed8; font-size: 0.95rem;"><i class="fas fa-sliders-h" style="margin-right: 0.4rem;"></i>Model Parameters You Should Know</h4>
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+            <thead>
+              <tr>
+                <th style="padding: 0.5rem 0.75rem; background: #dbeafe; border: 1px solid #93c5fd; text-align: left; color: #1d4ed8; font-weight: 700;">Parameter</th>
+                <th style="padding: 0.5rem 0.75rem; background: #dbeafe; border: 1px solid #93c5fd; text-align: left; color: #1d4ed8; font-weight: 700;">What It Does</th>
+                <th style="padding: 0.5rem 0.75rem; background: #dbeafe; border: 1px solid #93c5fd; text-align: left; color: #1d4ed8; font-weight: 700;">Practical Impact</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="padding: 0.5rem 0.75rem; border: 1px solid #e2e8f0; font-weight: 600;">Temperature</td>
+                <td style="padding: 0.5rem 0.75rem; border: 1px solid #e2e8f0;">Controls randomness of output</td>
+                <td style="padding: 0.5rem 0.75rem; border: 1px solid #e2e8f0;">Low (0.1) = factual; High (1.0) = creative</td>
+              </tr>
+              <tr style="background: #f8fafc;">
+                <td style="padding: 0.5rem 0.75rem; border: 1px solid #e2e8f0; font-weight: 600;">Top-p</td>
+                <td style="padding: 0.5rem 0.75rem; border: 1px solid #e2e8f0;">Limits token choices to top %</td>
+                <td style="padding: 0.5rem 0.75rem; border: 1px solid #e2e8f0;">Lower = more focused; Higher = more diverse</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.5rem 0.75rem; border: 1px solid #e2e8f0; font-weight: 600;">Max tokens</td>
+                <td style="padding: 0.5rem 0.75rem; border: 1px solid #e2e8f0;">Maximum response length</td>
+                <td style="padding: 0.5rem 0.75rem; border: 1px solid #e2e8f0;">Controls cost and verbosity</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 7: Data Quality Matters -->
+  <div class="lesson-slide" data-slide="7">
+    <div class="slide-header">
+      <h3 class="slide-title">Data Quality Matters: Garbage In, Garbage Out</h3>
+      <p class="slide-module">Lesson 12: LLMs in Practice</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #1e293b, #334155); border-radius: 12px; text-align: center; margin-bottom: 1.25rem;">
+        <p style="margin: 0; color: white; font-size: 1.15rem; font-weight: 700;">&ldquo;80% of the time is spent on data&rdquo; &mdash; Guest TA Kellogg</p>
+      </div>
+
+      <div style="margin-bottom: 1.25rem;">
+        <svg viewBox="0 0 800 200" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <defs>
+            <marker id="dataArr12" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#64748b"/>
+            </marker>
+          </defs>
+
+          <rect x="20" y="40" width="140" height="120" rx="10" fill="#fef2f2" stroke="#ef4444" stroke-width="2"/>
+          <text x="90" y="65" text-anchor="middle" font-size="10" font-weight="bold" fill="#dc2626">Bloomberg</text>
+          <text x="90" y="85" text-anchor="middle" font-size="8" fill="#555">Best quality</text>
+          <text x="90" y="100" text-anchor="middle" font-size="8" fill="#555">1 sec granularity</text>
+          <text x="90" y="120" text-anchor="middle" font-size="8" fill="#ef4444">Too expensive</text>
+          <text x="90" y="140" text-anchor="middle" font-size="8" fill="#ef4444">$23M for full data</text>
+
+          <line x1="165" y1="100" x2="195" y2="100" stroke="#64748b" stroke-width="2" marker-end="url(#dataArr12)"/>
+
+          <rect x="200" y="40" width="140" height="120" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="2"/>
+          <text x="270" y="65" text-anchor="middle" font-size="10" font-weight="bold" fill="#b45309">Free APIs</text>
+          <text x="270" y="85" text-anchor="middle" font-size="8" fill="#555">Accessible</text>
+          <text x="270" y="100" text-anchor="middle" font-size="8" fill="#f59e0b">Unrelated sources</text>
+          <text x="270" y="120" text-anchor="middle" font-size="8" fill="#f59e0b">Scheduled summaries</text>
+          <text x="270" y="140" text-anchor="middle" font-size="8" fill="#f59e0b">Not impactful enough</text>
+
+          <line x1="345" y1="100" x2="375" y2="100" stroke="#64748b" stroke-width="2" marker-end="url(#dataArr12)"/>
+
+          <rect x="380" y="40" width="140" height="120" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="2"/>
+          <text x="450" y="65" text-anchor="middle" font-size="10" font-weight="bold" fill="#b45309">Web Scraping</text>
+          <text x="450" y="85" text-anchor="middle" font-size="8" fill="#555">Creative approach</text>
+          <text x="450" y="100" text-anchor="middle" font-size="8" fill="#f59e0b">Unreliable timestamps</text>
+          <text x="450" y="120" text-anchor="middle" font-size="8" fill="#f59e0b">Yahoo entertainment</text>
+          <text x="450" y="140" text-anchor="middle" font-size="8" fill="#ef4444">Not reliable</text>
+
+          <line x1="525" y1="100" x2="555" y2="100" stroke="#64748b" stroke-width="2" marker-end="url(#dataArr12)"/>
+
+          <rect x="560" y="40" width="220" height="120" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="2.5"/>
+          <text x="670" y="65" text-anchor="middle" font-size="10" font-weight="bold" fill="#047857">Reuters / Eikon</text>
+          <text x="670" y="85" text-anchor="middle" font-size="8" fill="#10b981" font-weight="600">Education license</text>
+          <text x="670" y="100" text-anchor="middle" font-size="8" fill="#555">Accurate timestamps</text>
+          <text x="670" y="120" text-anchor="middle" font-size="8" fill="#555">Stock tickers labelled</text>
+          <text x="670" y="140" text-anchor="middle" font-size="8" fill="#10b981" font-weight="600">Quality! Not GIGO</text>
+        </svg>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+        <div style="padding: 0.75rem; background: #ecfdf5; border-radius: 8px;">
+          <p style="margin: 0; font-size: 0.85rem; color: #555;"><i class="fas fa-check" style="color: #10b981; margin-right: 0.4rem;"></i><strong>Accurate timestamps</strong> &mdash; must know exactly when news hit to correlate with price</p>
+        </div>
+        <div style="padding: 0.75rem; background: #ecfdf5; border-radius: 8px;">
+          <p style="margin: 0; font-size: 0.85rem; color: #555;"><i class="fas fa-check" style="color: #10b981; margin-right: 0.4rem;"></i><strong>Source reliability</strong> &mdash; reputable sources produce impactful, market-moving news</p>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #92400e;">Key Insight:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> The journey from Bloomberg to free APIs to Reuters teaches a critical lesson: the best model in the world is useless with bad data. Timestamp accuracy and source reliability are non-negotiable.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 8: Case Study Introduction -->
+  <div class="lesson-slide" data-slide="8">
+    <div class="slide-header">
+      <h3 class="slide-title">Case Study: LLM as a Trading Analyst</h3>
+      <p class="slide-module">Lesson 12: LLMs in Practice</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #1e293b, #334155); border-radius: 12px; text-align: center; margin-bottom: 1.25rem;">
+        <p style="margin: 0 0 0.25rem 0; color: #94a3b8; font-size: 0.85rem;">Guest TA Kellogg&rsquo;s Research Project</p>
+        <p style="margin: 0; color: white; font-size: 1.15rem; font-weight: 700;">Advancing Quantitative Trading Strategies Using Fine-Tuned Open-Source LLMs</p>
+        <p style="margin: 0.5rem 0 0 0; font-size: 0.85rem; color: #94a3b8;">A Hybrid Approach with Numerical and Textual Data Integration Using RAG and LoRA</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: #eff6ff; border-radius: 12px; border-left: 5px solid #3b82f6;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #1d4ed8; font-size: 0.95rem;"><i class="fas fa-bullseye" style="margin-right: 0.4rem;"></i>The Big Picture</h4>
+          <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.6;">Treat the LLM as an analyst and teach it how to trade short-term. Feed it news, price data, and sentiment &mdash; ask it to predict price movements.</p>
+        </div>
+
+        <div style="padding: 1.25rem; background: #ecfdf5; border-radius: 12px; border-left: 5px solid #10b981;">
+          <h4 style="margin: 0 0 0.5rem 0; color: #047857; font-size: 0.95rem;"><i class="fas fa-users" style="margin-right: 0.4rem;"></i>What To Tell an Analyst</h4>
+          <ul style="margin: 0; padding-left: 1rem; font-size: 0.85rem; color: #555; line-height: 1.8;">
+            <li>What happened in the past and what was the price impact</li>
+            <li>Current market data and sentiment</li>
+            <li>Technical indicators for context</li>
+          </ul>
+        </div>
+      </div>
+
+      <div style="padding: 1.25rem; background: #fffbeb; border-radius: 12px; border-left: 5px solid #f59e0b; margin-bottom: 1.25rem;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #b45309; font-size: 0.95rem;"><i class="fas fa-map-pin" style="margin-right: 0.4rem;"></i>&ldquo;Pick a Battlefield&rdquo;</h4>
+        <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.6;">News was chosen as the primary signal because it&rsquo;s frequent, forward-looking, and moves stocks. Economic data is mostly numeric, and earnings calls are too low-frequency for short-term trading.</p>
+      </div>
+
+      <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; border: 1px solid #fecaca;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #dc2626; font-size: 0.9rem;">
+          <i class="fas fa-exclamation-circle" style="margin-right: 0.4rem;"></i> Reality Check
+        </h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #7f1d1d;">This was a proof-of-concept completed in 2.5 months. It&rsquo;s just one approach, not the only solution. Many aspects can be further explored.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 9: Universe Selection -->
+  <div class="lesson-slide" data-slide="9">
+    <div class="slide-header">
+      <h3 class="slide-title">Case Study: Picking the Universe &mdash; 50 Tech Stocks</h3>
+      <p class="slide-module">Lesson 12: LLMs in Practice</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: #eff6ff; border-radius: 12px; border-top: 4px solid #3b82f6;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #1d4ed8; text-align: center;"><i class="fas fa-microchip" style="margin-right: 0.4rem;"></i>Why NVDA as Benchmark?</h4>
+          <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;">
+              <i class="fas fa-newspaper" style="color: #3b82f6; margin-right: 0.4rem;"></i>Lots of news that moves the stock
+            </div>
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;">
+              <i class="fas fa-project-diagram" style="color: #3b82f6; margin-right: 0.4rem;"></i>Benchmark in tech &mdash; penetrating effect?
+            </div>
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;">
+              <i class="fas fa-eye" style="color: #3b82f6; margin-right: 0.4rem;"></i>Everyone is watching &rarr; more reactive to news
+            </div>
+          </div>
+        </div>
+
+        <div style="padding: 1.25rem; background: #ecfdf5; border-radius: 12px; border-top: 4px solid #10b981;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #047857; text-align: center;"><i class="fas fa-list" style="margin-right: 0.4rem;"></i>The 50 Stock Universe</h4>
+          <p style="margin: 0 0 0.5rem 0; font-size: 0.85rem; color: #555;">50 tech stocks selected during the AI investment theme era (2023-2024).</p>
+          <p style="margin: 0 0 0.5rem 0; font-size: 0.85rem; color: #555;">Cross-sectional data computed for each: market cap, correlation with NVDA, sector attributes.</p>
+          <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px;">
+            <p style="margin: 0; font-size: 0.82rem; color: #047857; font-style: italic;">Does AAPL news affect NVDA more than EBAY does? Higher correlation = higher penetrating effect.</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #92400e;">Key Insight:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> Picking the right universe matters. Tech stocks during the AI boom had high news volume and high market sensitivity &mdash; ideal for a news-driven trading strategy.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 10: Data Pipeline - Numerical -->
+  <div class="lesson-slide" data-slide="10">
+    <div class="slide-header">
+      <h3 class="slide-title">Case Study: Data Pipeline &mdash; Numerical Data</h3>
+      <p class="slide-module">Lesson 12: LLMs in Practice</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: #eff6ff; border-radius: 12px; border-top: 4px solid #3b82f6;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #1d4ed8;"><i class="fas fa-chart-line" style="margin-right: 0.4rem;"></i>Time Series Data</h4>
+          <p style="margin: 0 0 0.5rem 0; font-size: 0.85rem; color: #555;">Price data (minute-level from Polygon API) expanded with technical indicators:</p>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem;">
+            <div style="padding: 0.3rem 0.5rem; background: white; border-radius: 4px; font-size: 0.78rem; color: #555;">SMA / EMA (5-period)</div>
+            <div style="padding: 0.3rem 0.5rem; background: white; border-radius: 4px; font-size: 0.78rem; color: #555;">Bollinger Bands</div>
+            <div style="padding: 0.3rem 0.5rem; background: white; border-radius: 4px; font-size: 0.78rem; color: #555;">RSI</div>
+            <div style="padding: 0.3rem 0.5rem; background: white; border-radius: 4px; font-size: 0.78rem; color: #555;">MACD</div>
+            <div style="padding: 0.3rem 0.5rem; background: white; border-radius: 4px; font-size: 0.78rem; color: #555;">Momentum / ROC</div>
+            <div style="padding: 0.3rem 0.5rem; background: white; border-radius: 4px; font-size: 0.78rem; color: #555;">ADX / ATR / OBV</div>
+          </div>
+        </div>
+
+        <div style="padding: 1.25rem; background: #ecfdf5; border-radius: 12px; border-top: 4px solid #10b981;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #047857;"><i class="fas fa-table" style="margin-right: 0.4rem;"></i>Cross-Sectional Data</h4>
+          <p style="margin: 0 0 0.5rem 0; font-size: 0.85rem; color: #555;">Company attributes for cross-comparison:</p>
+          <div style="display: flex; flex-direction: column; gap: 0.3rem;">
+            <div style="padding: 0.3rem 0.5rem; background: white; border-radius: 4px; font-size: 0.78rem; color: #555;">Market capitalization</div>
+            <div style="padding: 0.3rem 0.5rem; background: white; border-radius: 4px; font-size: 0.78rem; color: #555;">Correlation with NVDA</div>
+            <div style="padding: 0.3rem 0.5rem; background: white; border-radius: 4px; font-size: 0.78rem; color: #555;">Sector classification</div>
+          </div>
+          <div style="margin-top: 0.5rem; padding: 0.5rem; background: #fef3c7; border-radius: 6px;">
+            <p style="margin: 0; font-size: 0.78rem; color: #b45309;"><i class="fas fa-exclamation-triangle" style="margin-right: 0.3rem;"></i>These change over time! Used as approximations for cross-comparison only.</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #f5f3ff; border-radius: 12px; border-left: 5px solid #8b5cf6; margin-bottom: 1.25rem;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #6d28d9; font-size: 0.95rem;"><i class="fas fa-info-circle" style="margin-right: 0.4rem;"></i>Data Granularity: It&rsquo;s an Art</h4>
+        <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.6;">Minute-level data is enough for this proof-of-concept. Too fine (1-second) = computational burden and noise. For a &ldquo;Warren Buffett AI&rdquo; approach, daily data from yfinance (free!) would work.</p>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #92400e;">Key Insight:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> You don&rsquo;t need to understand every technical indicator. These numbers evaluate price trends and momentum &mdash; they&rsquo;re context for the LLM, not inputs you manually analyze.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 11: Data Pipeline - Text/News/Sentiment -->
+  <div class="lesson-slide" data-slide="11">
+    <div class="slide-header">
+      <h3 class="slide-title">Case Study: Data Pipeline &mdash; News &amp; Sentiment</h3>
+      <p class="slide-module">Lesson 12: LLMs in Practice</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: #eff6ff; border-radius: 12px; border-top: 4px solid #3b82f6;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #1d4ed8;"><i class="fas fa-newspaper" style="margin-right: 0.4rem;"></i>News Data (Primary Signal)</h4>
+          <p style="margin: 0 0 0.5rem 0; font-size: 0.85rem; color: #555;">News acts as the event trigger &mdash; a buy/sell signal.</p>
+          <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+            <div style="padding: 0.5rem; background: #ecfdf5; border-radius: 6px; font-size: 0.82rem; color: #047857;">
+              <i class="fas fa-check" style="margin-right: 0.3rem;"></i><strong>Good news:</strong> Reputable source, accurate timestamp, market-moving
+            </div>
+            <div style="padding: 0.5rem; background: #fef2f2; border-radius: 6px; font-size: 0.82rem; color: #dc2626;">
+              <i class="fas fa-times" style="margin-right: 0.3rem;"></i><strong>Bad news:</strong> Personal opinions, weekly summaries, scheduled aggregations
+            </div>
+          </div>
+        </div>
+
+        <div style="padding: 1.25rem; background: #f5f3ff; border-radius: 12px; border-top: 4px solid #8b5cf6;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #6d28d9;"><i class="fas fa-users" style="margin-right: 0.4rem;"></i>Social Media Sentiment (Supplement)</h4>
+          <p style="margin: 0 0 0.5rem 0; font-size: 0.85rem; color: #555;">A broad indicator of public atmosphere &mdash; not the primary focus.</p>
+          <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+            <div style="padding: 0.5rem; background: white; border-radius: 6px; font-size: 0.82rem; color: #555;">
+              <strong>Source:</strong> Reddit (PRAW API &mdash; free!)
+            </div>
+            <div style="padding: 0.5rem; background: white; border-radius: 6px; font-size: 0.82rem; color: #555;">
+              <strong>Metrics:</strong> Sentiment index + Activity index
+            </div>
+            <div style="padding: 0.5rem; background: #fef3c7; border-radius: 6px; font-size: 0.82rem; color: #b45309;">
+              <i class="fas fa-exclamation-triangle" style="margin-right: 0.3rem;"></i>Noisy data &mdash; &ldquo;cherry on top&rdquo; only
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 1.25rem;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #333; font-size: 0.95rem;"><i class="fas fa-filter" style="color: #667eea; margin-right: 0.4rem;"></i>News Data Cleaning Pipeline</h4>
+        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+          <div style="padding: 0.4rem 0.75rem; background: #eff6ff; border-radius: 6px; font-size: 0.82rem; color: #1d4ed8; font-weight: 600;">71,059 raw news</div>
+          <i class="fas fa-arrow-right" style="color: #64748b;"></i>
+          <div style="padding: 0.4rem 0.75rem; background: #fffbeb; border-radius: 6px; font-size: 0.82rem; color: #b45309; font-weight: 600;">Drop duplicates</div>
+          <i class="fas fa-arrow-right" style="color: #64748b;"></i>
+          <div style="padding: 0.4rem 0.75rem; background: #fffbeb; border-radius: 6px; font-size: 0.82rem; color: #b45309; font-weight: 600;">31,667 unique</div>
+          <i class="fas fa-arrow-right" style="color: #64748b;"></i>
+          <div style="padding: 0.4rem 0.75rem; background: #ecfdf5; border-radius: 6px; font-size: 0.82rem; color: #047857; font-weight: 600;">11,452 independent</div>
+          <i class="fas fa-arrow-right" style="color: #64748b;"></i>
+          <div style="padding: 0.4rem 0.75rem; background: #ecfdf5; border-radius: 6px; font-size: 0.82rem; color: #047857; font-weight: 600;">18,717 rows</div>
+        </div>
+        <p style="margin: 0.5rem 0 0 0; font-size: 0.78rem; color: #64748b;">(1 news article can affect multiple tickers)</p>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #92400e;">Key Insight:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> The thinking process matters as much as the result. Even noisy data (Reddit sentiment) can add value as a supplement &mdash; the key is knowing its role and limitations in your pipeline.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 12: System Architecture -->
+  <div class="lesson-slide" data-slide="12">
+    <div class="slide-header">
+      <h3 class="slide-title">Case Study: System Architecture &mdash; How It All Connects</h3>
+      <p class="slide-module">Lesson 12: LLMs in Practice</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="margin-bottom: 1.25rem;">
+        <svg viewBox="0 0 800 340" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <defs>
+            <marker id="sysArr12" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#64748b"/>
+            </marker>
+          </defs>
+
+          <rect x="10" y="10" width="150" height="70" rx="10" fill="#fef2f2" stroke="#ef4444" stroke-width="2"/>
+          <text x="85" y="38" text-anchor="middle" font-size="11" font-weight="bold" fill="#dc2626">New News</text>
+          <text x="85" y="58" text-anchor="middle" font-size="9" fill="#555">Event Trigger</text>
+          <text x="85" y="72" text-anchor="middle" font-size="8" fill="#ef4444">(e.g. AAPL at 10:00am)</text>
+
+          <line x1="165" y1="45" x2="200" y2="45" stroke="#64748b" stroke-width="2" marker-end="url(#sysArr12)"/>
+
+          <rect x="205" y="10" width="170" height="70" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="2"/>
+          <text x="290" y="35" text-anchor="middle" font-size="11" font-weight="bold" fill="#6d28d9">RAG Retrieval</text>
+          <text x="290" y="55" text-anchor="middle" font-size="9" fill="#555">Find 3 nearest past</text>
+          <text x="290" y="70" text-anchor="middle" font-size="9" fill="#555">news from Pinecone</text>
+
+          <line x1="290" y1="85" x2="290" y2="115" stroke="#64748b" stroke-width="2" marker-end="url(#sysArr12)"/>
+
+          <rect x="135" y="120" width="310" height="90" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+          <text x="290" y="145" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d4ed8">Enrich with Context</text>
+          <text x="290" y="165" text-anchor="middle" font-size="9" fill="#555">Past news + Past price impact + Technical indicators</text>
+          <text x="290" y="185" text-anchor="middle" font-size="9" fill="#555">+ Current price data + Social media sentiment</text>
+          <text x="290" y="200" text-anchor="middle" font-size="8" fill="#3b82f6" font-style="italic">All combined into one prompt</text>
+
+          <line x1="450" y1="165" x2="495" y2="165" stroke="#64748b" stroke-width="2" marker-end="url(#sysArr12)"/>
+
+          <rect x="500" y="100" width="280" height="130" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="2.5"/>
+          <text x="640" y="130" text-anchor="middle" font-size="12" font-weight="bold" fill="#047857">Fine-Tuned LLM</text>
+          <text x="640" y="150" text-anchor="middle" font-size="9" fill="#555">(LoRA-adapted for finance)</text>
+          <rect x="540" y="165" width="200" height="30" rx="6" fill="#047857"/>
+          <text x="640" y="184" text-anchor="middle" font-size="10" font-weight="bold" fill="white">Predict % Price Change</text>
+          <text x="640" y="215" text-anchor="middle" font-size="9" fill="#10b981" font-weight="600">e.g. +0.45% or -1.2%</text>
+
+          <line x1="640" y1="235" x2="640" y2="265" stroke="#64748b" stroke-width="2" marker-end="url(#sysArr12)"/>
+
+          <rect x="480" y="270" width="300" height="55" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="2"/>
+          <text x="630" y="295" text-anchor="middle" font-size="11" font-weight="bold" fill="#b45309">Trading Signal</text>
+          <text x="630" y="315" text-anchor="middle" font-size="9" fill="#555">BUY / SELL / HOLD based on predicted movement</text>
+
+          <rect x="10" y="100" width="110" height="210" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4"/>
+          <text x="65" y="130" text-anchor="middle" font-size="9" font-weight="bold" fill="#64748b">Supporting</text>
+          <text x="65" y="145" text-anchor="middle" font-size="9" font-weight="bold" fill="#64748b">Data</text>
+          <text x="65" y="175" text-anchor="middle" font-size="8" fill="#555">Price (Polygon)</text>
+          <text x="65" y="195" text-anchor="middle" font-size="8" fill="#555">Indicators</text>
+          <text x="65" y="215" text-anchor="middle" font-size="8" fill="#555">(SMA, RSI, etc.)</text>
+          <text x="65" y="245" text-anchor="middle" font-size="8" fill="#555">Reddit</text>
+          <text x="65" y="265" text-anchor="middle" font-size="8" fill="#555">Sentiment</text>
+          <text x="65" y="295" text-anchor="middle" font-size="8" fill="#555">Company</text>
+          <text x="65" y="305" text-anchor="middle" font-size="8" fill="#555">Attributes</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 13: Results - News Impact Distribution -->
+  <div class="lesson-slide" data-slide="13">
+    <div class="slide-header">
+      <h3 class="slide-title">Case Study: Results &amp; News Impact Distribution</h3>
+      <p class="slide-module">Lesson 12: LLMs in Practice</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: #eff6ff; border-radius: 12px; border-top: 4px solid #3b82f6;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #1d4ed8;"><i class="fas fa-chart-bar" style="margin-right: 0.4rem;"></i>News Impact on Price</h4>
+          <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;">
+              Only <strong style="color: #ef4444;">0.96%</strong> of total news makes impact above 3%
+            </div>
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;">
+              Most news has small price impact (&lt;1%)
+            </div>
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;">
+              Distribution shows positive bias (tech sector 2023-2024)
+            </div>
+          </div>
+        </div>
+
+        <div style="padding: 1.25rem; background: #ecfdf5; border-radius: 12px; border-top: 4px solid #10b981;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #047857;"><i class="fas fa-chart-pie" style="margin-right: 0.4rem;"></i>Earnings Surprise Comparison</h4>
+          <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;">
+              <strong style="color: #10b981;">Much higher</strong> price movement than regular news
+            </div>
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;">
+              Earning-announcement algos have been around for years (no edge)
+            </div>
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;">
+              Companies have whole IT teams for this pipeline
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1.25rem; background: #f5f3ff; border-radius: 12px; border-left: 5px solid #8b5cf6; margin-bottom: 1.25rem;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #6d28d9; font-size: 0.95rem;"><i class="fas fa-dumbbell" style="margin-right: 0.4rem;"></i>When Science Meets Reality</h4>
+        <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.6;">The earnings surprise distribution doesn&rsquo;t perfectly follow a bell curve. As Kellogg observed: &ldquo;Math is generally right, but sometimes needs a bit of adjustment.&rdquo; The distribution at 100% surprise is higher than expected &mdash; because achieving a round number is an &ldquo;achievement&rdquo; people aim for.</p>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #92400e;">Key Insight:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> Don&rsquo;t bother trading when the surprise isn&rsquo;t directional enough &mdash; transaction costs and other barriers eat into small movements. Focus on events with meaningful impact.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 14: The Full Prompt -->
+  <div class="lesson-slide" data-slide="14">
+    <div class="slide-header">
+      <h3 class="slide-title">Case Study: Putting It All Into One Prompt</h3>
+      <p class="slide-module">Lesson 12: LLMs in Practice</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 1rem; background: #f8fafc; border-radius: 12px; border-top: 4px solid #667eea; margin-bottom: 1.25rem;">
+        <p style="margin: 0; font-size: 0.9rem; color: #555; line-height: 1.7;">Everything comes together in a single prompt that contains all the context the LLM needs to make an informed prediction:</p>
+      </div>
+
+      <div style="margin-bottom: 1.25rem;">
+        <svg viewBox="0 0 800 260" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <rect x="10" y="10" width="780" height="240" rx="12" fill="#1e293b"/>
+          <text x="400" y="40" text-anchor="middle" font-size="12" font-weight="bold" fill="#fbbf24">The Complete Prompt Contains:</text>
+
+          <rect x="30" y="55" width="230" height="45" rx="8" fill="#2d3748"/>
+          <text x="145" y="75" text-anchor="middle" font-size="9" font-weight="bold" fill="#60a5fa">New News Full Text</text>
+          <text x="145" y="90" text-anchor="middle" font-size="8" fill="#94a3b8">The triggering event</text>
+
+          <rect x="280" y="55" width="230" height="45" rx="8" fill="#2d3748"/>
+          <text x="395" y="75" text-anchor="middle" font-size="9" font-weight="bold" fill="#34d399">Current Technical Indicators</text>
+          <text x="395" y="90" text-anchor="middle" font-size="8" fill="#94a3b8">SMA, RSI, MACD, etc.</text>
+
+          <rect x="530" y="55" width="240" height="45" rx="8" fill="#2d3748"/>
+          <text x="650" y="75" text-anchor="middle" font-size="9" font-weight="bold" fill="#c084fc">Social Media Sentiment</text>
+          <text x="650" y="90" text-anchor="middle" font-size="8" fill="#94a3b8">Sentiment &amp; Activity indices</text>
+
+          <rect x="30" y="115" width="360" height="55" rx="8" fill="#374151"/>
+          <text x="210" y="135" text-anchor="middle" font-size="9" font-weight="bold" fill="#fbbf24">3 Similar Past News (from RAG)</text>
+          <text x="210" y="150" text-anchor="middle" font-size="8" fill="#94a3b8">Each with: news summary + price impact + indicators + sentiment</text>
+          <text x="210" y="163" text-anchor="middle" font-size="8" fill="#94a3b8">e.g. &quot;similar case resulted in -0.29% change&quot;</text>
+
+          <rect x="410" y="115" width="360" height="55" rx="8" fill="#374151"/>
+          <text x="590" y="135" text-anchor="middle" font-size="9" font-weight="bold" fill="#f87171">The Task</text>
+          <text x="590" y="150" text-anchor="middle" font-size="8" fill="#94a3b8">&quot;Find the percentage change in price</text>
+          <text x="590" y="163" text-anchor="middle" font-size="8" fill="#94a3b8">after the news announcement&quot;</text>
+
+          <rect x="200" y="190" width="400" height="45" rx="8" fill="#047857"/>
+          <text x="400" y="210" text-anchor="middle" font-size="10" font-weight="bold" fill="white">LLM Output: Predicted % Price Change</text>
+          <text x="400" y="227" text-anchor="middle" font-size="9" fill="#a7f3d0">e.g. &quot;-0.15%&quot; or &quot;+0.82%&quot;</text>
+        </svg>
+      </div>
+
+      <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; border: 1px solid #fecaca;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #dc2626; font-size: 0.9rem;">
+          <i class="fas fa-exclamation-circle" style="margin-right: 0.4rem;"></i> Reality Check
+        </h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #7f1d1d;">Some context belongs in the system prompt (persistent instructions), and some in the user prompt (per-query data). Getting this separation right matters for consistent behavior.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 15: Key Takeaways -->
+  <div class="lesson-slide" data-slide="15">
+    <div class="slide-header">
+      <h3 class="slide-title">Key Takeaways: LLMs in Practice</h3>
+      <p class="slide-module">Lesson 12: LLMs in Practice</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: #eff6ff; border-radius: 12px; border-left: 5px solid #3b82f6;">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+            <div style="width: 36px; height: 36px; background: #3b82f6; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <span style="color: white; font-weight: 800; font-size: 0.9rem;">1</span>
+            </div>
+            <h5 style="margin: 0; color: #1d4ed8; font-size: 0.95rem;">Intuition &gt; Technical Mastery</h5>
+          </div>
+          <p style="margin: 0; font-size: 0.82rem; color: #555; line-height: 1.6;">You don&rsquo;t need to understand every mathematical detail. Understanding the concepts and knowing which tool to use is what matters.</p>
+        </div>
+
+        <div style="padding: 1.25rem; background: #ecfdf5; border-radius: 12px; border-left: 5px solid #10b981;">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+            <div style="width: 36px; height: 36px; background: #10b981; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <span style="color: white; font-weight: 800; font-size: 0.9rem;">2</span>
+            </div>
+            <h5 style="margin: 0; color: #047857; font-size: 0.95rem;">Derive Meaning, Don&rsquo;t Take Blindly</h5>
+          </div>
+          <p style="margin: 0; font-size: 0.82rem; color: #555; line-height: 1.6;">We derive meaning from what the model tells us &mdash; we don&rsquo;t take it unconditionally. Human judgment remains essential.</p>
+        </div>
+
+        <div style="padding: 1.25rem; background: #fffbeb; border-radius: 12px; border-left: 5px solid #f59e0b;">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+            <div style="width: 36px; height: 36px; background: #f59e0b; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <span style="color: white; font-weight: 800; font-size: 0.9rem;">3</span>
+            </div>
+            <h5 style="margin: 0; color: #b45309; font-size: 0.95rem;">Data Quality Is Everything</h5>
+          </div>
+          <p style="margin: 0; font-size: 0.82rem; color: #555; line-height: 1.6;">80% of the work is data preparation. The best model with bad data produces garbage. Invest in reliable sources and clean pipelines.</p>
+        </div>
+
+        <div style="padding: 1.25rem; background: #f5f3ff; border-radius: 12px; border-left: 5px solid #8b5cf6;">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+            <div style="width: 36px; height: 36px; background: #8b5cf6; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <span style="color: white; font-weight: 800; font-size: 0.9rem;">4</span>
+            </div>
+            <h5 style="margin: 0; color: #6d28d9; font-size: 0.95rem;">The Future Is Hybrid</h5>
+          </div>
+          <p style="margin: 0; font-size: 0.82rem; color: #555; line-height: 1.6;">Combining numerical data + text + sentiment + RAG + fine-tuning creates systems greater than the sum of their parts.</p>
+        </div>
+      </div>
+
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #1e293b, #334155); border-radius: 12px; text-align: center;">
+        <p style="margin: 0; color: white; font-size: 1.1rem; font-weight: 700;">
+          <span style="color: #60a5fa;">RAG</span> (memory) +
+          <span style="color: #34d399;">Fine-Tuning</span> (specialization) +
+          <span style="color: #fbbf24;">Quality Data</span> (fuel) +
+          <span style="color: #f87171;">Human Judgment</span> (wisdom)
+        </p>
+        <p style="margin: 0.5rem 0 0 0; font-size: 0.85rem; color: #94a3b8;">= The future of AI in finance</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 16: Lecture Notes -->
+  <div class="lesson-slide" data-slide="16">
+    <div class="slide-header">
+      <h3 class="slide-title">Lecture Notes: LLMs in Practice</h3>
+      <p class="slide-module">Lesson 12: LLMs in Practice</p>
+    </div>
+
+    <div class="slide-content lecture-notes">
+      <div class="note-item" style="margin-bottom: 1rem;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #1d4ed8;"><i class="fas fa-database" style="margin-right: 0.4rem;"></i>RAG (Retrieval-Augmented Generation)</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555; line-height: 1.7;">RAG lets the LLM &ldquo;look things up&rdquo; before answering. By converting documents into embeddings and storing them in a vector database (like Pinecone), the system can find similar past events and provide that context to the LLM. This grounds the model&rsquo;s answers in real data rather than relying on training memory alone.</p>
+      </div>
+      <div class="note-item" style="margin-bottom: 1rem;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #047857;"><i class="fas fa-wrench" style="margin-right: 0.4rem;"></i>Fine-Tuning &amp; LoRA</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555; line-height: 1.7;">Fine-tuning adjusts the model&rsquo;s weights for your specific domain (W + &Delta;W). LoRA makes this affordable by compressing the adjustments into a low-rank approximation &mdash; like saving a photo at lower resolution. The rank (r) controls the accuracy-cost trade-off.</p>
+      </div>
+      <div class="note-item" style="margin-bottom: 1rem;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #b45309;"><i class="fas fa-exclamation-triangle" style="margin-right: 0.4rem;"></i>Data Quality</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555; line-height: 1.7;">The journey from Bloomberg (&dollar;23M) to free APIs (unreliable) to Reuters (right balance) illustrates a universal truth: data quality determines model quality. Accurate timestamps and reputable sources are non-negotiable for any trading application.</p>
+      </div>
+      <div class="note-item">
+        <h4 style="margin: 0 0 0.5rem 0; color: #6d28d9;"><i class="fas fa-graduation-cap" style="margin-right: 0.4rem;"></i>Case Study Credits</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #555; line-height: 1.7;">This case study is based on Guest TA Kellogg&rsquo;s research project: &ldquo;Advancing Quantitative Trading Strategies Using Fine-Tuned Open-Source Large Language Models: A Hybrid Approach with Numerical and Textual Data Integration Using RAG and LoRA Techniques.&rdquo; Kellogg holds a BEng from HKU and an MSc in Finance from HKUST, and works in fixed income at a hedge fund.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 17: What's Next -->
+  <div class="lesson-slide" data-slide="17">
+    <div class="slide-header">
+      <h3 class="slide-title">The Future of AI in Finance</h3>
+      <p class="slide-module">Lesson 12: LLMs in Practice</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="text-align: center; margin-bottom: 1.5rem;">
+        <p style="margin: 0; font-size: 1rem; color: #667eea; font-weight: 600;">From Concepts to Practice &mdash; Your AI Finance Journey</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #3b82f6; box-shadow: 0 2px 8px rgba(0,0,0,0.05); text-align: center;">
+          <div style="width: 44px; height: 44px; background: #3b82f6; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem auto;">
+            <i class="fas fa-brain" style="color: white; font-size: 1.1rem;"></i>
+          </div>
+          <h5 style="margin: 0 0 0.25rem 0; color: #1d4ed8; font-size: 0.9rem;">Lesson 11</h5>
+          <p style="margin: 0; font-size: 0.8rem; color: #555;">How LLMs work: tokenization, embeddings, attention, transformers</p>
+          <p style="margin: 0.3rem 0 0 0; font-size: 0.75rem; color: #10b981; font-weight: 600;">&#10003; Complete</p>
+        </div>
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #10b981; box-shadow: 0 2px 8px rgba(0,0,0,0.05); text-align: center;">
+          <div style="width: 44px; height: 44px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem auto;">
+            <i class="fas fa-tools" style="color: white; font-size: 1.1rem;"></i>
+          </div>
+          <h5 style="margin: 0 0 0.25rem 0; color: #047857; font-size: 0.9rem;">Lesson 12</h5>
+          <p style="margin: 0; font-size: 0.8rem; color: #555;">RAG, fine-tuning, LoRA, and the trading case study</p>
+          <p style="margin: 0.3rem 0 0 0; font-size: 0.75rem; color: #10b981; font-weight: 600;">&#10003; Complete</p>
+        </div>
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #8b5cf6; box-shadow: 0 2px 8px rgba(0,0,0,0.05); text-align: center;">
+          <div style="width: 44px; height: 44px; background: #8b5cf6; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem auto;">
+            <i class="fas fa-rocket" style="color: white; font-size: 1.1rem;"></i>
+          </div>
+          <h5 style="margin: 0 0 0.25rem 0; color: #6d28d9; font-size: 0.9rem;">Your Turn</h5>
+          <p style="margin: 0; font-size: 0.8rem; color: #555;">Apply these concepts to your own research and trading ideas</p>
+          <p style="margin: 0.3rem 0 0 0; font-size: 0.75rem; color: #f59e0b; font-weight: 600;">Next steps &rarr;</p>
+        </div>
+      </div>
+
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 12px; text-align: center; margin-bottom: 1.25rem;">
+        <p style="margin: 0; color: white; font-size: 1.1rem; font-weight: 700;">&ldquo;We derive meaning from what the model tells us &mdash; we don&rsquo;t take it unconditionally.&rdquo;</p>
+        <p style="margin: 0.5rem 0 0 0; color: rgba(255,255,255,0.8); font-size: 0.85rem;">&mdash; Guest TA Kellogg</p>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #92400e;">Key Insight:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> The tools are accessible, the concepts are understandable, and the future is hybrid. Your competitive advantage isn&rsquo;t in building the model &mdash; it&rsquo;s in knowing what questions to ask it.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,967 @@
+<!-- Lesson 11: How LLMs Actually Work -->
+
+<div class="lesson-container" data-lesson-id="11" data-total-slides="17">
+
+  <!-- Slide 1: Cover -->
+  <div class="lesson-slide" data-slide="1">
+    <div class="slide-content cover-slide">
+      <h1 class="cover-title">Lesson 11</h1>
+      <h2 class="cover-subtitle">How LLMs Actually Work</h2>
+      <p class="cover-tagline">Not Magic &mdash; Just Math (Lots of It)</p>
+      <div class="cover-institution">
+        <p class="institution-name">CityU MBA</p>
+        <p class="department">Module 2: AI in Finance</p>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; max-width: 600px; margin-left: auto; margin-right: auto;">
+        <div style="padding: 1rem; background: rgba(16, 185, 129, 0.1); border-radius: 8px; border-left: 4px solid #10b981; text-align: center;">
+          <i class="fas fa-cogs" style="color: #10b981; font-size: 1.25rem; margin-bottom: 0.5rem; display: block;"></i>
+          <p style="margin: 0; font-size: 0.9rem; color: #047857; font-weight: 600;">Under the Hood</p>
+        </div>
+        <div style="padding: 1rem; background: rgba(102, 126, 234, 0.1); border-radius: 8px; border-left: 4px solid #667eea; text-align: center;">
+          <i class="fas fa-brain" style="color: #667eea; font-size: 1.25rem; margin-bottom: 0.5rem; display: block;"></i>
+          <p style="margin: 0; font-size: 0.9rem; color: #4338ca; font-weight: 600;">Core Concepts</p>
+        </div>
+      </div>
+      <div style="margin-top: 1.5rem; padding: 0.75rem 1.25rem; background: rgba(139, 92, 246, 0.08); border-radius: 8px; display: inline-block;">
+        <p style="margin: 0; font-size: 0.85rem; color: #6d28d9;">Based on a presentation by Guest TA Kellogg</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 2: What is an LLM -->
+  <div class="lesson-slide" data-slide="2">
+    <div class="slide-header">
+      <h3 class="slide-title">What Is a Large Language Model?</h3>
+      <p class="slide-module">Lesson 11: How LLMs Actually Work</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 1.25rem; background: #f8fafc; border-radius: 12px; border-top: 4px solid #667eea; margin-bottom: 1.25rem;">
+        <h4 style="margin: 0 0 0.75rem 0; color: #667eea; font-size: 1rem;"><i class="fas fa-book-open" style="margin-right: 0.5rem;"></i>Definition</h4>
+        <p style="margin: 0; font-size: 0.95rem; color: #333; line-height: 1.7;">A Large Language Model (LLM) is a computer program trained on massive amounts of text data to understand and generate human-like language. Think of it as an extremely well-read assistant that has absorbed billions of pages of text.</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #3b82f6; box-shadow: 0 2px 8px rgba(0,0,0,0.05); text-align: center;">
+          <div style="width: 44px; height: 44px; background: #3b82f6; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem auto;">
+            <i class="fas fa-database" style="color: white; font-size: 1.1rem;"></i>
+          </div>
+          <h5 style="margin: 0 0 0.25rem 0; color: #1d4ed8; font-size: 0.9rem;">Scale</h5>
+          <p style="margin: 0; font-size: 0.8rem; color: #555;">Trained on trillions of words from books, websites, and documents</p>
+        </div>
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #10b981; box-shadow: 0 2px 8px rgba(0,0,0,0.05); text-align: center;">
+          <div style="width: 44px; height: 44px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem auto;">
+            <i class="fas fa-magic" style="color: white; font-size: 1.1rem;"></i>
+          </div>
+          <h5 style="margin: 0 0 0.25rem 0; color: #047857; font-size: 0.9rem;">Capability</h5>
+          <p style="margin: 0; font-size: 0.8rem; color: #555;">Can write, summarize, translate, code, and reason about complex topics</p>
+        </div>
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #f59e0b; box-shadow: 0 2px 8px rgba(0,0,0,0.05); text-align: center;">
+          <div style="width: 44px; height: 44px; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem auto;">
+            <i class="fas fa-exclamation-triangle" style="color: white; font-size: 1.1rem;"></i>
+          </div>
+          <h5 style="margin: 0 0 0.25rem 0; color: #b45309; font-size: 0.9rem;">Limitation</h5>
+          <p style="margin: 0; font-size: 0.8rem; color: #555;">Does not truly &ldquo;understand&rdquo; &mdash; it predicts the most likely next word</p>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; border: 1px solid #fecaca;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #dc2626; font-size: 0.9rem;">
+          <i class="fas fa-exclamation-circle" style="margin-right: 0.4rem;"></i> Reality Check
+        </h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #7f1d1d;">LLMs are not magic. They are sophisticated pattern-matching systems built on linear algebra, calculus, and probability. Understanding this helps you know when to trust them &mdash; and when not to.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 3: LLMs You Already Know -->
+  <div class="lesson-slide" data-slide="3">
+    <div class="slide-header">
+      <h3 class="slide-title">LLMs You Already Know</h3>
+      <p class="slide-module">Lesson 11: How LLMs Actually Work</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: #ecfdf5; border-radius: 12px; border-left: 5px solid #10b981;">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+            <div style="width: 36px; height: 36px; background: #10b981; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <i class="fas fa-comment-dots" style="color: white; font-size: 1rem;"></i>
+            </div>
+            <h5 style="margin: 0; color: #047857; font-size: 0.95rem;">ChatGPT (OpenAI)</h5>
+          </div>
+          <p style="margin: 0; font-size: 0.82rem; color: #555; line-height: 1.6;">General-purpose assistant, content generation, coding help</p>
+          <p style="margin: 0.4rem 0 0 0; font-size: 0.78rem; color: #10b981; font-weight: 600;">200M+ weekly users</p>
+        </div>
+
+        <div style="padding: 1.25rem; background: #eff6ff; border-radius: 12px; border-left: 5px solid #3b82f6;">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+            <div style="width: 36px; height: 36px; background: #3b82f6; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <i class="fas fa-flask" style="color: white; font-size: 1rem;"></i>
+            </div>
+            <h5 style="margin: 0; color: #1d4ed8; font-size: 0.95rem;">Claude (Anthropic)</h5>
+          </div>
+          <p style="margin: 0; font-size: 0.82rem; color: #555; line-height: 1.6;">Research, analysis, long document processing</p>
+          <p style="margin: 0.4rem 0 0 0; font-size: 0.78rem; color: #3b82f6; font-weight: 600;">Enterprise-focused</p>
+        </div>
+
+        <div style="padding: 1.25rem; background: #fffbeb; border-radius: 12px; border-left: 5px solid #f59e0b;">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+            <div style="width: 36px; height: 36px; background: #f59e0b; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <i class="fas fa-search" style="color: white; font-size: 1rem;"></i>
+            </div>
+            <h5 style="margin: 0; color: #b45309; font-size: 0.95rem;">Gemini (Google)</h5>
+          </div>
+          <p style="margin: 0; font-size: 0.82rem; color: #555; line-height: 1.6;">Search integration, multimodal (text + images)</p>
+          <p style="margin: 0.4rem 0 0 0; font-size: 0.78rem; color: #f59e0b; font-weight: 600;">Integrated into Google products</p>
+        </div>
+
+        <div style="padding: 1.25rem; background: #f5f3ff; border-radius: 12px; border-left: 5px solid #8b5cf6;">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+            <div style="width: 36px; height: 36px; background: #8b5cf6; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <i class="fas fa-code" style="color: white; font-size: 1rem;"></i>
+            </div>
+            <h5 style="margin: 0; color: #6d28d9; font-size: 0.95rem;">Copilot (Microsoft)</h5>
+          </div>
+          <p style="margin: 0; font-size: 0.82rem; color: #555; line-height: 1.6;">Office productivity, code generation</p>
+          <p style="margin: 0.4rem 0 0 0; font-size: 0.78rem; color: #8b5cf6; font-weight: 600;">Built into Microsoft 365</p>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #1e293b; border-radius: 8px; text-align: center;">
+        <p style="margin: 0; color: #e2e8f0; font-size: 0.95rem;"><i class="fas fa-chart-line" style="color: #fbbf24; margin-right: 0.5rem;"></i>The LLM market is projected to reach <strong style="color: #fbbf24;">$260B+ by 2030</strong>, reshaping every industry.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 4: Tokenization -->
+  <div class="lesson-slide" data-slide="4">
+    <div class="slide-header">
+      <h3 class="slide-title">Tokenization: How Computers Read Words</h3>
+      <p class="slide-module">Lesson 11: How LLMs Actually Work</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 1rem; background: #f8fafc; border-radius: 12px; border-top: 4px solid #3b82f6; margin-bottom: 1.25rem;">
+        <p style="margin: 0; font-size: 0.95rem; color: #333; line-height: 1.7;">Computers cannot read words directly. <strong>Tokenization</strong> is the process of breaking text into smaller pieces called &ldquo;tokens&rdquo; &mdash; similar to how we break sentences into words, but sometimes even smaller.</p>
+      </div>
+
+      <div style="margin-bottom: 1.25rem;">
+        <svg viewBox="0 0 800 200" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <rect x="10" y="10" width="780" height="180" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+          <text x="400" y="40" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d4ed8">Worked Example</text>
+
+          <text x="80" y="72" font-size="11" fill="#64748b" font-weight="600">Input:</text>
+          <text x="150" y="72" font-size="13" fill="#333" font-weight="bold">&quot;Tokenization is fascinating&quot;</text>
+
+          <text x="80" y="105" font-size="11" fill="#64748b" font-weight="600">Tokens:</text>
+          <rect x="150" y="90" width="90" height="26" rx="6" fill="#3b82f6"/>
+          <text x="195" y="107" text-anchor="middle" font-size="10" fill="white" font-weight="600">&quot;Token&quot;</text>
+          <rect x="250" y="90" width="100" height="26" rx="6" fill="#6366f1"/>
+          <text x="300" y="107" text-anchor="middle" font-size="10" fill="white" font-weight="600">&quot;-ization&quot;</text>
+          <rect x="360" y="90" width="70" height="26" rx="6" fill="#8b5cf6"/>
+          <text x="395" y="107" text-anchor="middle" font-size="10" fill="white" font-weight="600">&quot; is&quot;</text>
+          <rect x="440" y="90" width="90" height="26" rx="6" fill="#a855f7"/>
+          <text x="485" y="107" text-anchor="middle" font-size="10" fill="white" font-weight="600">&quot; fascin&quot;</text>
+          <rect x="540" y="90" width="85" height="26" rx="6" fill="#c084fc"/>
+          <text x="582" y="107" text-anchor="middle" font-size="10" fill="white" font-weight="600">&quot;-ating&quot;</text>
+
+          <text x="80" y="145" font-size="11" fill="#64748b" font-weight="600">Token IDs:</text>
+          <rect x="150" y="130" width="90" height="26" rx="6" fill="white" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="195" y="147" text-anchor="middle" font-size="11" fill="#1d4ed8" font-weight="700">4066</text>
+          <rect x="250" y="130" width="100" height="26" rx="6" fill="white" stroke="#6366f1" stroke-width="1.5"/>
+          <text x="300" y="147" text-anchor="middle" font-size="11" fill="#4338ca" font-weight="700">2065</text>
+          <rect x="360" y="130" width="70" height="26" rx="6" fill="white" stroke="#8b5cf6" stroke-width="1.5"/>
+          <text x="395" y="147" text-anchor="middle" font-size="11" fill="#6d28d9" font-weight="700">318</text>
+          <rect x="440" y="130" width="90" height="26" rx="6" fill="white" stroke="#a855f7" stroke-width="1.5"/>
+          <text x="485" y="147" text-anchor="middle" font-size="11" fill="#7c3aed" font-weight="700">17372</text>
+          <rect x="540" y="130" width="85" height="26" rx="6" fill="white" stroke="#c084fc" stroke-width="1.5"/>
+          <text x="582" y="147" text-anchor="middle" font-size="11" fill="#9333ea" font-weight="700">803</text>
+
+          <text x="400" y="175" text-anchor="middle" font-size="10" fill="#64748b" font-style="italic">Each token gets a unique numeric ID. The model only sees numbers, not letters.</text>
+        </svg>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #92400e;">Key Insight:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> API pricing is based on token count. A 1,000-word document is roughly 1,300 tokens. Understanding tokenization helps you estimate costs and optimize prompts.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 5: How Tokenization Works in Practice -->
+  <div class="lesson-slide" data-slide="5">
+    <div class="slide-header">
+      <h3 class="slide-title">How Tokenization Works in Practice</h3>
+      <p class="slide-module">Lesson 11: How LLMs Actually Work</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: #eff6ff; border-radius: 12px; border-top: 4px solid #3b82f6;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #1d4ed8; text-align: center; font-size: 0.95rem;"><i class="fas fa-font" style="margin-right: 0.4rem;"></i>Word-Level</h4>
+          <p style="margin: 0 0 0.5rem 0; font-size: 0.82rem; color: #555;">Split by spaces. Simple but struggles with new words or typos.</p>
+          <div style="padding: 0.6rem; background: white; border-radius: 6px; margin-bottom: 0.5rem;">
+            <p style="margin: 0; font-size: 0.8rem; color: #1d4ed8; font-family: 'Courier New', monospace; text-align: center;">&quot;running&quot; = 1 token</p>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 0.3rem;">
+            <p style="margin: 0; font-size: 0.78rem; color: #10b981;"><i class="fas fa-plus" style="margin-right: 0.3rem;"></i>Easy to understand</p>
+            <p style="margin: 0; font-size: 0.78rem; color: #ef4444;"><i class="fas fa-minus" style="margin-right: 0.3rem;"></i>Huge vocabulary needed</p>
+          </div>
+        </div>
+
+        <div style="padding: 1.25rem; background: #ecfdf5; border-radius: 12px; border-top: 4px solid #10b981;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #047857; text-align: center; font-size: 0.95rem;"><i class="fas fa-puzzle-piece" style="margin-right: 0.4rem;"></i>Subword (BPE)</h4>
+          <p style="margin: 0 0 0.5rem 0; font-size: 0.82rem; color: #555;">Split into common sub-pieces. Used by GPT, Claude, and most modern LLMs.</p>
+          <div style="padding: 0.6rem; background: white; border-radius: 6px; margin-bottom: 0.5rem;">
+            <p style="margin: 0; font-size: 0.8rem; color: #047857; font-family: 'Courier New', monospace; text-align: center;">&quot;running&quot; = [&quot;run&quot;, &quot;ning&quot;]</p>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 0.3rem;">
+            <p style="margin: 0; font-size: 0.78rem; color: #10b981;"><i class="fas fa-plus" style="margin-right: 0.3rem;"></i>Balanced vocabulary</p>
+            <p style="margin: 0; font-size: 0.78rem; color: #ef4444;"><i class="fas fa-minus" style="margin-right: 0.3rem;"></i>Less intuitive</p>
+          </div>
+        </div>
+
+        <div style="padding: 1.25rem; background: #fef2f2; border-radius: 12px; border-top: 4px solid #ef4444;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #dc2626; text-align: center; font-size: 0.95rem;"><i class="fas fa-text-width" style="margin-right: 0.4rem;"></i>Character-Level</h4>
+          <p style="margin: 0 0 0.5rem 0; font-size: 0.82rem; color: #555;">Every letter is a token. Maximum flexibility but very slow.</p>
+          <div style="padding: 0.6rem; background: white; border-radius: 6px; margin-bottom: 0.5rem;">
+            <p style="margin: 0; font-size: 0.8rem; color: #dc2626; font-family: 'Courier New', monospace; text-align: center;">&quot;cat&quot; = [&quot;c&quot;, &quot;a&quot;, &quot;t&quot;]</p>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 0.3rem;">
+            <p style="margin: 0; font-size: 0.78rem; color: #10b981;"><i class="fas fa-plus" style="margin-right: 0.3rem;"></i>Handles any text</p>
+            <p style="margin: 0; font-size: 0.78rem; color: #ef4444;"><i class="fas fa-minus" style="margin-right: 0.3rem;"></i>Very long sequences</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #1e293b; border-radius: 8px; text-align: center;">
+        <p style="margin: 0; color: #e2e8f0; font-size: 0.95rem;"><i class="fas fa-star" style="color: #fbbf24; margin-right: 0.5rem;"></i><strong style="color: #fbbf24;">Modern LLMs use subword tokenization (BPE)</strong> &mdash; a middle ground that balances vocabulary size with flexibility.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 6: Embeddings - The GPS Analogy -->
+  <div class="lesson-slide" data-slide="6">
+    <div class="slide-header">
+      <h3 class="slide-title">Embeddings: Giving Words Meaning in Numbers</h3>
+      <p class="slide-module">Lesson 11: How LLMs Actually Work</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 1rem; background: #f8fafc; border-radius: 12px; border-top: 4px solid #667eea; margin-bottom: 1.25rem;">
+        <p style="margin: 0; font-size: 0.95rem; color: #333; line-height: 1.7;">After tokenization, each token is converted into an <strong>&ldquo;embedding&rdquo;</strong> &mdash; a list of hundreds of numbers that captures the token&rsquo;s meaning, context, and relationships to other words.</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: #eff6ff; border-radius: 12px; border-left: 5px solid #3b82f6;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #1d4ed8; font-size: 0.95rem;"><i class="fas fa-map-marker-alt" style="margin-right: 0.4rem;"></i>The GPS Analogy</h4>
+          <p style="margin: 0 0 0.5rem 0; font-size: 0.85rem; color: #555; line-height: 1.6;">Just as GPS coordinates (latitude, longitude) place a city on a map, embeddings place a word in a <strong>&ldquo;meaning space.&rdquo;</strong></p>
+          <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.6;">Words with similar meanings are close together. &ldquo;King&rdquo; and &ldquo;Queen&rdquo; are nearby. &ldquo;King&rdquo; and &ldquo;refrigerator&rdquo; are far apart.</p>
+        </div>
+
+        <div style="padding: 1.25rem; background: #f5f3ff; border-radius: 12px; border-left: 5px solid #8b5cf6;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #6d28d9; font-size: 0.95rem;"><i class="fas fa-vector-square" style="margin-right: 0.4rem;"></i>What an Embedding Looks Like</h4>
+          <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+            <p style="margin: 0; font-size: 0.82rem; color: #555; font-family: 'Courier New', monospace;">&quot;King&quot; &rarr; [0.21, -0.45, 0.87, ...]</p>
+            <p style="margin: 0; font-size: 0.82rem; color: #555; font-family: 'Courier New', monospace;">&quot;Queen&quot; &rarr; [0.19, -0.43, 0.91, ...]</p>
+            <p style="margin: 0; font-size: 0.82rem; color: #555; font-family: 'Courier New', monospace;">&quot;Car&quot; &rarr; [-0.72, 0.33, -0.15, ...]</p>
+          </div>
+          <p style="margin: 0.5rem 0 0 0; font-size: 0.78rem; color: #8b5cf6; font-weight: 600;">Typically 768 to 12,288 dimensions</p>
+        </div>
+      </div>
+
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #1e293b, #334155); border-radius: 12px; text-align: center; margin-bottom: 1.25rem;">
+        <p style="margin: 0 0 0.25rem 0; color: #94a3b8; font-size: 0.85rem;">The Famous Equation</p>
+        <p style="margin: 0; color: white; font-size: 1.3rem; font-weight: 800; letter-spacing: 0.5px;">
+          <span style="color: #60a5fa;">King</span> &minus; <span style="color: #f472b6;">Man</span> + <span style="color: #f472b6;">Woman</span> &asymp; <span style="color: #34d399;">Queen</span>
+        </p>
+        <p style="margin: 0.5rem 0 0 0; font-size: 0.82rem; color: #94a3b8;">Embeddings capture relationships so well that you can do arithmetic with meaning.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 7: Why Token IDs Aren't Enough -->
+  <div class="lesson-slide" data-slide="7">
+    <div class="slide-header">
+      <h3 class="slide-title">Why Token IDs Alone Aren&rsquo;t Enough</h3>
+      <p class="slide-module">Lesson 11: How LLMs Actually Work</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: #fef2f2; border-radius: 12px; border-top: 4px solid #ef4444;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #dc2626; text-align: center;"><i class="fas fa-hashtag" style="margin-right: 0.4rem;"></i>Token IDs (1 Dimension)</h4>
+          <div style="padding: 0.75rem; background: white; border-radius: 8px; margin-bottom: 0.75rem; font-family: 'Courier New', monospace; font-size: 0.85rem; text-align: center; color: #555;">
+            King = 10, Man = 9, Woman = 1, Queen = 2
+          </div>
+          <p style="margin: 0; font-size: 0.82rem; color: #555;">10 &minus; 9 + 1 = 2 &check; The equation works!</p>
+          <p style="margin: 0.5rem 0 0 0; font-size: 0.82rem; color: #dc2626; font-weight: 600;">But King (10) is far from Queen (2), even though they should be similar!</p>
+        </div>
+
+        <div style="padding: 1.25rem; background: #ecfdf5; border-radius: 12px; border-top: 4px solid #10b981;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #047857; text-align: center;"><i class="fas fa-cube" style="margin-right: 0.4rem;"></i>Embeddings (768+ Dimensions)</h4>
+          <div style="padding: 0.75rem; background: white; border-radius: 8px; margin-bottom: 0.75rem; font-family: 'Courier New', monospace; font-size: 0.82rem; color: #555;">
+            King &rarr; [0.21, -0.45, 0.87, ...]<br>
+            Queen &rarr; [0.19, -0.43, 0.91, ...]
+          </div>
+          <p style="margin: 0; font-size: 0.82rem; color: #047857; font-weight: 600;">King and Queen are nearby in meaning space, as they should be!</p>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 1.25rem;">
+        <svg viewBox="0 0 800 220" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <rect x="10" y="10" width="780" height="200" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+          <text x="400" y="40" text-anchor="middle" font-size="13" font-weight="bold" fill="#333">1D Number Line vs 3D Meaning Space</text>
+
+          <text x="60" y="80" font-size="10" fill="#64748b" font-weight="600">1D:</text>
+          <line x1="100" y1="80" x2="700" y2="80" stroke="#cbd5e1" stroke-width="2"/>
+          <circle cx="160" cy="80" r="8" fill="#ef4444"/>
+          <text x="160" y="100" text-anchor="middle" font-size="9" fill="#ef4444" font-weight="600">Queen(2)</text>
+          <circle cx="520" cy="80" r="8" fill="#3b82f6"/>
+          <text x="520" y="100" text-anchor="middle" font-size="9" fill="#3b82f6" font-weight="600">Man(9)</text>
+          <circle cx="580" cy="80" r="8" fill="#8b5cf6"/>
+          <text x="580" y="100" text-anchor="middle" font-size="9" fill="#8b5cf6" font-weight="600">King(10)</text>
+
+          <text x="60" y="155" font-size="10" fill="#64748b" font-weight="600">3D:</text>
+          <circle cx="350" cy="145" r="8" fill="#8b5cf6"/>
+          <text x="350" y="165" text-anchor="middle" font-size="9" fill="#8b5cf6" font-weight="600">King</text>
+          <circle cx="380" cy="155" r="8" fill="#ef4444"/>
+          <text x="380" y="175" text-anchor="middle" font-size="9" fill="#ef4444" font-weight="600">Queen</text>
+          <circle cx="550" cy="135" r="8" fill="#3b82f6"/>
+          <text x="550" y="155" text-anchor="middle" font-size="9" fill="#3b82f6" font-weight="600">Man</text>
+          <circle cx="580" cy="145" r="8" fill="#f59e0b"/>
+          <text x="580" y="165" text-anchor="middle" font-size="9" fill="#f59e0b" font-weight="600">Woman</text>
+          <circle cx="200" cy="170" r="8" fill="#94a3b8"/>
+          <text x="200" y="190" text-anchor="middle" font-size="9" fill="#94a3b8" font-weight="600">Car</text>
+
+          <line x1="350" y1="145" x2="380" y2="155" stroke="#10b981" stroke-width="1.5" stroke-dasharray="4"/>
+          <line x1="550" y1="135" x2="580" y2="145" stroke="#10b981" stroke-width="1.5" stroke-dasharray="4"/>
+          <text x="365" y="135" text-anchor="middle" font-size="8" fill="#10b981">close!</text>
+          <text x="565" y="125" text-anchor="middle" font-size="8" fill="#10b981">close!</text>
+        </svg>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #92400e;">Key Insight:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> Multiple dimensions let embeddings capture multiple relationships simultaneously &mdash; royalty, gender, age, formality &mdash; which a single number simply cannot.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 8: Neural Networks - Essentials -->
+  <div class="lesson-slide" data-slide="8">
+    <div class="slide-header">
+      <h3 class="slide-title">Neural Networks: The Engine Behind LLMs</h3>
+      <p class="slide-module">Lesson 11: How LLMs Actually Work</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="margin-bottom: 1.25rem;">
+        <svg viewBox="0 0 800 280" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <rect x="10" y="10" width="780" height="260" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+
+          <text x="400" y="40" text-anchor="middle" font-size="13" font-weight="bold" fill="#333">Two Core Concepts</text>
+
+          <rect x="40" y="60" width="340" height="190" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+          <text x="210" y="85" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d4ed8">1. Weighted Sum</text>
+          <text x="210" y="110" text-anchor="middle" font-size="10" fill="#555">Each input gets a &quot;weight&quot; (importance).</text>
+          <text x="210" y="130" text-anchor="middle" font-size="10" fill="#555">Output = w&#x2081;x&#x2081; + w&#x2082;x&#x2082; + ... + bias</text>
+
+          <text x="110" y="165" font-size="9" fill="#64748b">Input 1 (x&#x2081;)</text>
+          <line x1="170" y1="162" x2="260" y2="190" stroke="#3b82f6" stroke-width="2"/>
+          <text x="110" y="195" font-size="9" fill="#64748b">Input 2 (x&#x2082;)</text>
+          <line x1="170" y1="192" x2="260" y2="190" stroke="#3b82f6" stroke-width="2"/>
+          <text x="110" y="225" font-size="9" fill="#64748b">Input 3 (x&#x2083;)</text>
+          <line x1="170" y1="222" x2="260" y2="190" stroke="#3b82f6" stroke-width="2"/>
+          <circle cx="270" cy="190" r="14" fill="#3b82f6"/>
+          <text x="270" y="194" text-anchor="middle" font-size="8" fill="white" font-weight="bold">&#x03A3;</text>
+          <line x1="284" y1="190" x2="340" y2="190" stroke="#3b82f6" stroke-width="2"/>
+          <text x="350" y="194" font-size="9" fill="#1d4ed8" font-weight="600">Output</text>
+          <text x="215" y="155" font-size="8" fill="#3b82f6" font-style="italic">Think: weighted average</text>
+
+          <rect x="420" y="60" width="340" height="190" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+          <text x="590" y="85" text-anchor="middle" font-size="12" font-weight="bold" fill="#047857">2. Activation Function (ReLU)</text>
+          <text x="590" y="110" text-anchor="middle" font-size="10" fill="#555">&quot;Squash&quot; the output into a useful range.</text>
+          <text x="590" y="130" text-anchor="middle" font-size="10" fill="#555">Introduces nonlinearity &mdash; enables complex patterns.</text>
+
+          <line x1="470" y1="230" x2="590" y2="230" stroke="#94a3b8" stroke-width="1.5"/>
+          <line x1="530" y1="160" x2="530" y2="240" stroke="#94a3b8" stroke-width="1.5"/>
+          <line x1="470" y1="230" x2="530" y2="230" stroke="#ef4444" stroke-width="3"/>
+          <line x1="530" y1="230" x2="590" y2="170" stroke="#10b981" stroke-width="3"/>
+          <text x="490" y="225" font-size="8" fill="#ef4444" font-weight="600">negative = 0</text>
+          <text x="560" y="185" font-size="8" fill="#10b981" font-weight="600">positive = keep</text>
+          <text x="590" y="245" font-size="9" fill="#64748b">ReLU: max(0, x)</text>
+        </svg>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #92400e;">Key Insight:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> Without activation functions, stacking layers would still be just one big linear transformation. ReLU injects the nonlinear behavior needed to model complex relationships &mdash; like understanding sarcasm or irony in text.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 9: Feed-Forward & Backpropagation -->
+  <div class="lesson-slide" data-slide="9">
+    <div class="slide-header">
+      <h3 class="slide-title">Feed-Forward &amp; Backpropagation: How Neural Networks Learn</h3>
+      <p class="slide-module">Lesson 11: How LLMs Actually Work</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: #eff6ff; border-radius: 12px; border-top: 4px solid #3b82f6;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #1d4ed8; text-align: center;"><i class="fas fa-arrow-right" style="margin-right: 0.4rem;"></i>Feed-Forward</h4>
+          <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555; display: flex; align-items: center; gap: 0.5rem;">
+              <div style="width: 24px; height: 24px; background: #3b82f6; border-radius: 50%; display: flex; align-items: center; justify-content: center; min-width: 24px;">
+                <span style="color: white; font-weight: 700; font-size: 0.7rem;">1</span>
+              </div>
+              <span>Data enters the input layer</span>
+            </div>
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555; display: flex; align-items: center; gap: 0.5rem;">
+              <div style="width: 24px; height: 24px; background: #3b82f6; border-radius: 50%; display: flex; align-items: center; justify-content: center; min-width: 24px;">
+                <span style="color: white; font-weight: 700; font-size: 0.7rem;">2</span>
+              </div>
+              <span>Passes through weighted connections</span>
+            </div>
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555; display: flex; align-items: center; gap: 0.5rem;">
+              <div style="width: 24px; height: 24px; background: #3b82f6; border-radius: 50%; display: flex; align-items: center; justify-content: center; min-width: 24px;">
+                <span style="color: white; font-weight: 700; font-size: 0.7rem;">3</span>
+              </div>
+              <span>Produces a prediction at the output</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="padding: 1.25rem; background: #fef2f2; border-radius: 12px; border-top: 4px solid #ef4444;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #dc2626; text-align: center;"><i class="fas fa-arrow-left" style="margin-right: 0.4rem;"></i>Backpropagation</h4>
+          <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555; display: flex; align-items: center; gap: 0.5rem;">
+              <div style="width: 24px; height: 24px; background: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center; min-width: 24px;">
+                <span style="color: white; font-weight: 700; font-size: 0.7rem;">1</span>
+              </div>
+              <span>Compare prediction to reality</span>
+            </div>
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555; display: flex; align-items: center; gap: 0.5rem;">
+              <div style="width: 24px; height: 24px; background: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center; min-width: 24px;">
+                <span style="color: white; font-weight: 700; font-size: 0.7rem;">2</span>
+              </div>
+              <span>Calculate the &ldquo;loss&rdquo; (how wrong?)</span>
+            </div>
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555; display: flex; align-items: center; gap: 0.5rem;">
+              <div style="width: 24px; height: 24px; background: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center; min-width: 24px;">
+                <span style="color: white; font-weight: 700; font-size: 0.7rem;">3</span>
+              </div>
+              <span>Tune the weights to reduce the error</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1.25rem; background: #f5f3ff; border-radius: 12px; border-left: 5px solid #8b5cf6; margin-bottom: 1.25rem;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #6d28d9; font-size: 0.95rem;"><i class="fas fa-graduation-cap" style="margin-right: 0.4rem;"></i>Finance Analogy</h4>
+        <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.6;">Think of it like multivariate regression: find the weights that optimize the &ldquo;loss&rdquo; &mdash; i.e., how wrong the model&rsquo;s predictions are compared with the true targets. The network keeps iterating until validation loss stops dropping.</p>
+      </div>
+
+      <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; border: 1px solid #fecaca;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #dc2626; font-size: 0.9rem;">
+          <i class="fas fa-exclamation-circle" style="margin-right: 0.4rem;"></i> Reality Check
+        </h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #7f1d1d;">1 epoch = 1 full pass of training data through the model. Training stops when validation loss plateaus &mdash; further training just means overfitting (memorizing noise instead of learning patterns).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 10: Neural Network Example - Classification -->
+  <div class="lesson-slide" data-slide="10">
+    <div class="slide-header">
+      <h3 class="slide-title">Neural Network Example: Multi-Label Classification</h3>
+      <p class="slide-module">Lesson 11: How LLMs Actually Work</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="margin-bottom: 1.25rem;">
+        <svg viewBox="0 0 800 320" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <rect x="10" y="10" width="780" height="300" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+          <text x="400" y="40" text-anchor="middle" font-size="13" font-weight="bold" fill="#333">Is it a Dog, Shark, or Giraffe?</text>
+
+          <rect x="40" y="60" width="160" height="30" rx="6" fill="#3b82f6"/>
+          <text x="120" y="80" text-anchor="middle" font-size="10" fill="white" font-weight="600">Lives on land?  YES</text>
+          <rect x="40" y="100" width="160" height="30" rx="6" fill="#3b82f6"/>
+          <text x="120" y="120" text-anchor="middle" font-size="10" fill="white" font-weight="600">Eats grass?  YES</text>
+          <rect x="40" y="140" width="160" height="30" rx="6" fill="#3b82f6"/>
+          <text x="120" y="160" text-anchor="middle" font-size="10" fill="white" font-weight="600">Has spots?  YES</text>
+          <rect x="40" y="180" width="160" height="30" rx="6" fill="#3b82f6"/>
+          <text x="120" y="200" text-anchor="middle" font-size="10" fill="white" font-weight="600">Swims?  NO</text>
+          <text x="120" y="235" text-anchor="middle" font-size="10" fill="#64748b" font-weight="600">INPUT FEATURES</text>
+
+          <circle cx="340" cy="100" r="16" fill="#8b5cf6" opacity="0.7"/>
+          <circle cx="340" cy="150" r="16" fill="#8b5cf6" opacity="0.7"/>
+          <circle cx="340" cy="200" r="16" fill="#8b5cf6" opacity="0.7"/>
+          <circle cx="440" cy="120" r="16" fill="#8b5cf6" opacity="0.5"/>
+          <circle cx="440" cy="180" r="16" fill="#8b5cf6" opacity="0.5"/>
+          <text x="390" y="245" text-anchor="middle" font-size="10" fill="#64748b" font-weight="600">HIDDEN LAYERS</text>
+
+          <line x1="200" y1="75" x2="324" y2="100" stroke="#94a3b8" stroke-width="1"/>
+          <line x1="200" y1="115" x2="324" y2="100" stroke="#94a3b8" stroke-width="1"/>
+          <line x1="200" y1="115" x2="324" y2="150" stroke="#94a3b8" stroke-width="1"/>
+          <line x1="200" y1="155" x2="324" y2="150" stroke="#94a3b8" stroke-width="1"/>
+          <line x1="200" y1="195" x2="324" y2="200" stroke="#94a3b8" stroke-width="1"/>
+          <line x1="356" y1="100" x2="424" y2="120" stroke="#94a3b8" stroke-width="1"/>
+          <line x1="356" y1="150" x2="424" y2="120" stroke="#94a3b8" stroke-width="1"/>
+          <line x1="356" y1="150" x2="424" y2="180" stroke="#94a3b8" stroke-width="1"/>
+          <line x1="356" y1="200" x2="424" y2="180" stroke="#94a3b8" stroke-width="1"/>
+
+          <line x1="456" y1="120" x2="540" y2="90" stroke="#94a3b8" stroke-width="1.5"/>
+          <line x1="456" y1="120" x2="540" y2="140" stroke="#94a3b8" stroke-width="1.5"/>
+          <line x1="456" y1="180" x2="540" y2="140" stroke="#94a3b8" stroke-width="1.5"/>
+          <line x1="456" y1="180" x2="540" y2="190" stroke="#94a3b8" stroke-width="1.5"/>
+
+          <rect x="540" y="75" width="220" height="32" rx="8" fill="white" stroke="#ef4444" stroke-width="1.5"/>
+          <text x="580" y="96" font-size="11" fill="#333" font-weight="600">Dog</text>
+          <rect x="640" y="82" width="50" height="18" rx="4" fill="#fef2f2"/>
+          <text x="665" y="95" text-anchor="middle" font-size="10" fill="#ef4444" font-weight="700">0.10</text>
+
+          <rect x="540" y="125" width="220" height="32" rx="8" fill="white" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="580" y="146" font-size="11" fill="#333" font-weight="600">Shark</text>
+          <rect x="640" y="132" width="50" height="18" rx="4" fill="#eff6ff"/>
+          <text x="665" y="145" text-anchor="middle" font-size="10" fill="#3b82f6" font-weight="700">0.05</text>
+
+          <rect x="540" y="175" width="220" height="32" rx="8" fill="white" stroke="#10b981" stroke-width="2.5"/>
+          <text x="580" y="196" font-size="11" fill="#333" font-weight="600">Giraffe</text>
+          <rect x="640" y="182" width="50" height="18" rx="4" fill="#ecfdf5"/>
+          <text x="665" y="195" text-anchor="middle" font-size="10" fill="#10b981" font-weight="700">0.85</text>
+          <text x="720" y="196" font-size="12" fill="#10b981" font-weight="800">&#10003;</text>
+
+          <text x="650" y="235" text-anchor="middle" font-size="10" fill="#64748b" font-weight="600">OUTPUT PROBABILITIES</text>
+
+          <rect x="120" y="265" width="560" height="30" rx="6" fill="#1e293b"/>
+          <text x="400" y="285" text-anchor="middle" font-size="10" fill="#e2e8f0">If wrong, <tspan fill="#fbbf24" font-weight="bold">backpropagate</tspan>: tune the weights &rarr; feed more examples &rarr; repeat</text>
+        </svg>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #92400e;">Key Insight:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> LLMs work the same way &mdash; but instead of classifying animals, they predict the probability of the next token. The inputs are embeddings, and the outputs are probability distributions over the entire vocabulary.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 11: The Attention Mechanism -->
+  <div class="lesson-slide" data-slide="11">
+    <div class="slide-header">
+      <h3 class="slide-title">The Attention Mechanism: The Breakthrough Behind LLMs</h3>
+      <p class="slide-module">Lesson 11: How LLMs Actually Work</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="padding: 1rem; background: #f8fafc; border-radius: 12px; border-top: 4px solid #8b5cf6; margin-bottom: 1.25rem;">
+        <p style="margin: 0; font-size: 0.95rem; color: #333; line-height: 1.7;">In one sentence: tell the LLM <strong>which words to pay attention to</strong>, rather than just focusing on nearby words.</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: #f5f3ff; border-radius: 12px;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #6d28d9; font-size: 0.95rem;"><i class="fas fa-quote-left" style="margin-right: 0.4rem;"></i>The Example</h4>
+          <p style="margin: 0 0 0.75rem 0; font-size: 0.95rem; color: #333; line-height: 1.7; font-style: italic;">&ldquo;The <strong style="color: #8b5cf6;">cat</strong> sat on the mat because <strong style="color: #ef4444;">it</strong> was tired.&rdquo;</p>
+          <p style="margin: 0; font-size: 0.85rem; color: #555; line-height: 1.6;">The model learns that &ldquo;<strong>it</strong>&rdquo; refers to &ldquo;<strong>cat</strong>&rdquo; (not &ldquo;mat&rdquo;) by computing an attention score between every pair of words. Higher scores mean stronger relationships.</p>
+        </div>
+
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #8b5cf6;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #6d28d9; font-size: 0.95rem;"><i class="fas fa-th" style="margin-right: 0.4rem;"></i>Attention Matrix</h4>
+          <div style="display: grid; grid-template-columns: auto repeat(4, 1fr); gap: 2px; font-size: 0.7rem; text-align: center;">
+            <div></div>
+            <div style="font-weight: 600; color: #6d28d9;">The</div>
+            <div style="font-weight: 600; color: #6d28d9;">cat</div>
+            <div style="font-weight: 600; color: #6d28d9;">mat</div>
+            <div style="font-weight: 600; color: #6d28d9;">it</div>
+            <div style="font-weight: 600; color: #6d28d9;">it</div>
+            <div style="padding: 4px; background: #fef3c7; border-radius: 3px;">0.1</div>
+            <div style="padding: 4px; background: #8b5cf6; border-radius: 3px; color: white; font-weight: 700;">0.7</div>
+            <div style="padding: 4px; background: #f1f5f9; border-radius: 3px;">0.1</div>
+            <div style="padding: 4px; background: #fef3c7; border-radius: 3px;">0.1</div>
+          </div>
+          <div style="display: flex; gap: 0.5rem; margin-top: 0.75rem; justify-content: center; flex-wrap: wrap;">
+            <span style="padding: 2px 8px; background: #8b5cf6; border-radius: 4px; font-size: 0.7rem; color: white;">High</span>
+            <span style="padding: 2px 8px; background: #fef3c7; border-radius: 4px; font-size: 0.7rem; color: #b45309;">Medium</span>
+            <span style="padding: 2px 8px; background: #f1f5f9; border-radius: 4px; font-size: 0.7rem; color: #64748b;">Low</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+        <div style="padding: 0.75rem; background: #ecfdf5; border-radius: 8px; display: flex; align-items: center; gap: 0.5rem;">
+          <i class="fas fa-link" style="color: #10b981; font-size: 1rem;"></i>
+          <span style="font-size: 0.85rem; color: #555;"><strong>Long-range dependencies:</strong> Any token can attend to any other token directly</span>
+        </div>
+        <div style="padding: 0.75rem; background: #eff6ff; border-radius: 8px; display: flex; align-items: center; gap: 0.5rem;">
+          <i class="fas fa-bolt" style="color: #3b82f6; font-size: 1rem;"></i>
+          <span style="font-size: 0.85rem; color: #555;"><strong>Parallelizable:</strong> No sequential computation needed, training is much faster</span>
+        </div>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #92400e;">Key Insight:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> In finance, attention is like an analyst reading a 200-page 10-K: instead of reading linearly, they &ldquo;attend&rdquo; to the most relevant sections &mdash; jumping from revenue to risk factors to MD&amp;A &mdash; connecting related information regardless of distance.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 12: Why Transformers Changed Everything -->
+  <div class="lesson-slide" data-slide="12">
+    <div class="slide-header">
+      <h3 class="slide-title">Why Transformers Changed Everything</h3>
+      <p class="slide-module">Lesson 11: How LLMs Actually Work</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: #fef2f2; border-radius: 12px; border-top: 4px solid #ef4444;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #dc2626; text-align: center;"><i class="fas fa-history" style="margin-right: 0.4rem;"></i>Before Transformers</h4>
+          <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;"><i class="fas fa-minus" style="color: #ef4444; margin-right: 0.4rem;"></i>Processed words one at a time (slow)</div>
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;"><i class="fas fa-minus" style="color: #ef4444; margin-right: 0.4rem;"></i>Forgot earlier parts of long texts</div>
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;"><i class="fas fa-minus" style="color: #ef4444; margin-right: 0.4rem;"></i>Could not be efficiently parallelized</div>
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;"><i class="fas fa-minus" style="color: #ef4444; margin-right: 0.4rem;"></i>Limited to short contexts (~512 tokens)</div>
+          </div>
+        </div>
+
+        <div style="padding: 1.25rem; background: #ecfdf5; border-radius: 12px; border-top: 4px solid #10b981;">
+          <h4 style="margin: 0 0 0.75rem 0; color: #047857; text-align: center;"><i class="fas fa-rocket" style="margin-right: 0.4rem;"></i>After Transformers</h4>
+          <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;"><i class="fas fa-plus" style="color: #10b981; margin-right: 0.4rem;"></i>Processes all words simultaneously</div>
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;"><i class="fas fa-plus" style="color: #10b981; margin-right: 0.4rem;"></i>Attention keeps full context alive</div>
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;"><i class="fas fa-plus" style="color: #10b981; margin-right: 0.4rem;"></i>Massively parallelizable on GPUs</div>
+            <div style="padding: 0.5rem 0.75rem; background: white; border-radius: 6px; font-size: 0.85rem; color: #555;"><i class="fas fa-plus" style="color: #10b981; margin-right: 0.4rem;"></i>Context windows up to 1M+ tokens</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #1e293b, #334155); border-radius: 12px; text-align: center; margin-bottom: 1.25rem;">
+        <p style="margin: 0 0 0.25rem 0; color: #94a3b8; font-size: 0.85rem;">The Paper That Started It All</p>
+        <p style="margin: 0 0 0.5rem 0; color: white; font-size: 1.15rem; font-weight: 800;">&ldquo;Attention Is All You Need&rdquo; (2017)</p>
+        <p style="margin: 0; font-size: 0.82rem; color: #94a3b8; line-height: 1.6;">By Google researchers. Within 5 years, the Transformer became the foundation of virtually every major AI system: GPT, Claude, Gemini, Llama. It also powers image generation (DALL-E), code assistants (Copilot), and protein folding (AlphaFold).</p>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #92400e;">Key Insight:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> The &ldquo;T&rdquo; in ChatGPT stands for Transformer. This single architecture is the backbone of the entire modern AI revolution.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 13: Inside a Transformer -->
+  <div class="lesson-slide" data-slide="13">
+    <div class="slide-header">
+      <h3 class="slide-title">Inside a Transformer: The 5 Building Blocks</h3>
+      <p class="slide-module">Lesson 11: How LLMs Actually Work</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="margin-bottom: 1.25rem;">
+        <svg viewBox="0 0 800 360" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <defs>
+            <marker id="tfArr11" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#64748b"/>
+            </marker>
+          </defs>
+
+          <rect x="30" y="290" width="740" height="55" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+          <circle cx="65" cy="317" r="18" fill="#3b82f6"/>
+          <text x="65" y="322" text-anchor="middle" font-size="14" font-weight="bold" fill="white">1</text>
+          <text x="95" y="312" font-size="11" font-weight="bold" fill="#1d4ed8">Token Input + Position Encoding</text>
+          <text x="95" y="330" font-size="9" fill="#555">Receives tokens and adds information about each word&apos;s position (word order matters).</text>
+
+          <line x1="400" y1="290" x2="400" y2="265" stroke="#64748b" stroke-width="2" marker-end="url(#tfArr11)"/>
+
+          <rect x="30" y="210" width="740" height="55" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="2"/>
+          <circle cx="65" cy="237" r="18" fill="#8b5cf6"/>
+          <text x="65" y="242" text-anchor="middle" font-size="14" font-weight="bold" fill="white">2</text>
+          <text x="95" y="232" font-size="11" font-weight="bold" fill="#6d28d9">Multi-Head Attention</text>
+          <text x="95" y="250" font-size="9" fill="#555">Multiple &quot;attention heads&quot; look at text from different angles &mdash; grammar, meaning, tone.</text>
+
+          <line x1="400" y1="210" x2="400" y2="185" stroke="#64748b" stroke-width="2" marker-end="url(#tfArr11)"/>
+
+          <rect x="30" y="130" width="740" height="55" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+          <circle cx="65" cy="157" r="18" fill="#10b981"/>
+          <text x="65" y="162" text-anchor="middle" font-size="14" font-weight="bold" fill="white">3</text>
+          <text x="95" y="152" font-size="11" font-weight="bold" fill="#047857">Feed-Forward Network</text>
+          <text x="95" y="170" font-size="9" fill="#555">Each token&apos;s representation is refined through a small neural network.</text>
+
+          <line x1="400" y1="130" x2="400" y2="105" stroke="#64748b" stroke-width="2" marker-end="url(#tfArr11)"/>
+
+          <rect x="30" y="50" width="350" height="55" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="2"/>
+          <circle cx="65" cy="77" r="18" fill="#f59e0b"/>
+          <text x="65" y="82" text-anchor="middle" font-size="14" font-weight="bold" fill="white">4</text>
+          <text x="95" y="72" font-size="11" font-weight="bold" fill="#b45309">Repeat N Times</text>
+          <text x="95" y="90" font-size="9" fill="#555">Steps 2-3 repeat dozens of times (&ldquo;layers&rdquo;).</text>
+
+          <rect x="400" y="50" width="370" height="55" rx="10" fill="#fef2f2" stroke="#ef4444" stroke-width="2"/>
+          <circle cx="435" cy="77" r="18" fill="#ef4444"/>
+          <text x="435" y="82" text-anchor="middle" font-size="14" font-weight="bold" fill="white">5</text>
+          <text x="465" y="72" font-size="11" font-weight="bold" fill="#dc2626">Output Probabilities</text>
+          <text x="465" y="90" font-size="9" fill="#555">Produces probability for every possible next token.</text>
+
+          <rect x="540" y="18" width="220" height="25" rx="6" fill="#1e293b"/>
+          <text x="650" y="35" text-anchor="middle" font-size="9" fill="#e2e8f0">GPT-4 has ~120 layers of steps 2-3</text>
+        </svg>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #92400e;">Key Insight:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> Each layer deepens comprehension. Layer 1 might learn grammar; layer 50 might understand context; layer 100+ might grasp reasoning and nuance. More layers = deeper understanding.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 14: Putting It All Together -->
+  <div class="lesson-slide" data-slide="14">
+    <div class="slide-header">
+      <h3 class="slide-title">Putting It All Together: The Full LLM Pipeline</h3>
+      <p class="slide-module">Lesson 11: How LLMs Actually Work</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="margin-bottom: 1.25rem;">
+        <svg viewBox="0 0 800 320" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+          <defs>
+            <marker id="pipeArr11" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#64748b"/>
+            </marker>
+          </defs>
+
+          <rect x="20" y="60" width="120" height="60" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+          <text x="80" y="85" text-anchor="middle" font-size="10" font-weight="bold" fill="#1d4ed8">Word</text>
+          <text x="80" y="102" text-anchor="middle" font-size="9" fill="#555">&quot;unbelievable&quot;</text>
+
+          <line x1="145" y1="90" x2="170" y2="90" stroke="#64748b" stroke-width="2" marker-end="url(#pipeArr11)"/>
+
+          <rect x="175" y="50" width="120" height="80" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="2"/>
+          <text x="235" y="75" text-anchor="middle" font-size="10" font-weight="bold" fill="#6d28d9">Tokenize</text>
+          <text x="235" y="95" text-anchor="middle" font-size="8" fill="#555">[&quot;un&quot;, &quot;believ&quot;,</text>
+          <text x="235" y="110" text-anchor="middle" font-size="8" fill="#555">&quot;able&quot;]</text>
+
+          <line x1="300" y1="90" x2="325" y2="90" stroke="#64748b" stroke-width="2" marker-end="url(#pipeArr11)"/>
+
+          <rect x="330" y="50" width="120" height="80" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+          <text x="390" y="75" text-anchor="middle" font-size="10" font-weight="bold" fill="#047857">Token IDs</text>
+          <text x="390" y="95" text-anchor="middle" font-size="9" fill="#555">[359, 32898,</text>
+          <text x="390" y="110" text-anchor="middle" font-size="9" fill="#555">24694]</text>
+
+          <line x1="455" y1="90" x2="480" y2="90" stroke="#64748b" stroke-width="2" marker-end="url(#pipeArr11)"/>
+
+          <rect x="485" y="40" width="130" height="100" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="2"/>
+          <text x="550" y="65" text-anchor="middle" font-size="10" font-weight="bold" fill="#b45309">Embeddings</text>
+          <text x="550" y="85" text-anchor="middle" font-size="8" fill="#555">&quot;believ&quot; &rarr;</text>
+          <text x="550" y="100" text-anchor="middle" font-size="7" fill="#555">[100, 652, 259,</text>
+          <text x="550" y="112" text-anchor="middle" font-size="7" fill="#555">47, 891, 3...]</text>
+          <text x="550" y="130" text-anchor="middle" font-size="7" fill="#f59e0b" font-style="italic">close to &quot;faith&quot;</text>
+
+          <line x1="620" y1="90" x2="645" y2="90" stroke="#64748b" stroke-width="2" marker-end="url(#pipeArr11)"/>
+
+          <rect x="650" y="35" width="130" height="110" rx="10" fill="#fef2f2" stroke="#ef4444" stroke-width="2"/>
+          <text x="715" y="60" text-anchor="middle" font-size="10" font-weight="bold" fill="#dc2626">Neural Network</text>
+          <text x="715" y="80" text-anchor="middle" font-size="8" fill="#555">Attention +</text>
+          <text x="715" y="95" text-anchor="middle" font-size="8" fill="#555">Feed-Forward</text>
+          <text x="715" y="110" text-anchor="middle" font-size="8" fill="#555">&times; N layers</text>
+          <text x="715" y="135" text-anchor="middle" font-size="8" fill="#ef4444" font-style="italic">&rarr; next token</text>
+
+          <rect x="100" y="180" width="600" height="55" rx="10" fill="#1e293b"/>
+          <text x="400" y="200" text-anchor="middle" font-size="10" fill="#e2e8f0">The model examines the difference (<tspan fill="#fbbf24">loss</tspan>) between predicted and actual values</text>
+          <text x="400" y="220" text-anchor="middle" font-size="10" fill="#e2e8f0">&rarr; <tspan fill="#fbbf24">backpropagates</tspan> to tune the weights &rarr; repeats until validation loss plateaus</text>
+
+          <rect x="180" y="260" width="440" height="40" rx="8" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5"/>
+          <text x="400" y="278" text-anchor="middle" font-size="9" fill="#6d28d9">Try it yourself: <tspan font-weight="bold">https://platform.openai.com/tokenizer</tspan></text>
+          <text x="400" y="292" text-anchor="middle" font-size="8" fill="#94a3b8">See how any text gets broken into tokens and token IDs</text>
+        </svg>
+      </div>
+
+      <div style="padding: 1rem; background: #fef3c7; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+        <i class="fas fa-lightbulb" style="color: #f59e0b; font-size: 1.25rem; margin-top: 0.1rem;"></i>
+        <div>
+          <strong style="color: #92400e;">Key Insight:</strong>
+          <span style="font-size: 0.9rem; color: #555;"> The entire pipeline is just: text &rarr; numbers &rarr; math &rarr; numbers &rarr; text. No magic, no consciousness &mdash; just an extraordinarily large pattern-matching system.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 15: Neural Network Applications -->
+  <div class="lesson-slide" data-slide="15">
+    <div class="slide-header">
+      <h3 class="slide-title">Beyond Text: Neural Network Applications</h3>
+      <p class="slide-module">Lesson 11: How LLMs Actually Work</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #3b82f6; box-shadow: 0 2px 8px rgba(0,0,0,0.05); text-align: center;">
+          <div style="width: 44px; height: 44px; background: #3b82f6; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem auto;">
+            <i class="fas fa-language" style="color: white; font-size: 1.1rem;"></i>
+          </div>
+          <h5 style="margin: 0 0 0.25rem 0; color: #1d4ed8; font-size: 0.9rem;">Language Models</h5>
+          <p style="margin: 0; font-size: 0.8rem; color: #555;">GPT, Claude, Gemini &mdash; text generation, analysis, reasoning</p>
+          <p style="margin: 0.3rem 0 0 0; font-size: 0.75rem; color: #3b82f6; font-weight: 600;">Transformer architecture</p>
+        </div>
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #10b981; box-shadow: 0 2px 8px rgba(0,0,0,0.05); text-align: center;">
+          <div style="width: 44px; height: 44px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem auto;">
+            <i class="fas fa-image" style="color: white; font-size: 1.1rem;"></i>
+          </div>
+          <h5 style="margin: 0 0 0.25rem 0; color: #047857; font-size: 0.9rem;">Computer Vision</h5>
+          <p style="margin: 0; font-size: 0.8rem; color: #555;">Image recognition, DALL-E &mdash; convolutional layers + feature maps</p>
+          <p style="margin: 0.3rem 0 0 0; font-size: 0.75rem; color: #10b981; font-weight: 600;">CNN architecture</p>
+        </div>
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #f59e0b; box-shadow: 0 2px 8px rgba(0,0,0,0.05); text-align: center;">
+          <div style="width: 44px; height: 44px; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem auto;">
+            <i class="fas fa-dna" style="color: white; font-size: 1.1rem;"></i>
+          </div>
+          <h5 style="margin: 0 0 0.25rem 0; color: #b45309; font-size: 0.9rem;">Scientific AI</h5>
+          <p style="margin: 0; font-size: 0.8rem; color: #555;">AlphaFold for protein folding, drug discovery, materials science</p>
+          <p style="margin: 0.3rem 0 0 0; font-size: 0.75rem; color: #f59e0b; font-weight: 600;">Specialized architectures</p>
+        </div>
+      </div>
+
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #1e293b, #334155); border-radius: 12px; text-align: center; margin-bottom: 1.25rem;">
+        <p style="margin: 0; color: #e2e8f0; font-size: 1rem;">Different tricks on the same foundation &mdash; <strong style="color: #fbbf24;">it&rsquo;s not magic, just math and science</strong></p>
+        <p style="margin: 0.5rem 0 0 0; color: #94a3b8; font-size: 0.85rem;">&mdash; Guest TA Kellogg</p>
+      </div>
+
+      <div style="padding: 1rem; background: #fef2f2; border-radius: 8px; border: 1px solid #fecaca;">
+        <h4 style="margin: 0 0 0.5rem 0; color: #dc2626; font-size: 0.9rem;">
+          <i class="fas fa-exclamation-circle" style="margin-right: 0.4rem;"></i> Reality Check
+        </h4>
+        <p style="margin: 0; font-size: 0.9rem; color: #7f1d1d;">You don&rsquo;t need to understand every detail to use these tools effectively. As Kellogg puts it: &ldquo;In one word, neural networks are a simulation of the human brain and cells &mdash; reiteration of activation of weighted sums. Lots of math.&rdquo;</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 16: Key Takeaways -->
+  <div class="lesson-slide" data-slide="16">
+    <div class="slide-header">
+      <h3 class="slide-title">Key Takeaways: How LLMs Actually Work</h3>
+      <p class="slide-module">Lesson 11: How LLMs Actually Work</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: #eff6ff; border-radius: 12px; border-left: 5px solid #3b82f6;">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+            <div style="width: 36px; height: 36px; background: #3b82f6; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <span style="color: white; font-weight: 800; font-size: 0.9rem;">1</span>
+            </div>
+            <h5 style="margin: 0; color: #1d4ed8; font-size: 0.95rem;">Tokenization</h5>
+          </div>
+          <p style="margin: 0; font-size: 0.82rem; color: #555; line-height: 1.6;">Text is broken into subword tokens, each assigned a numeric ID. This is why API pricing is per-token.</p>
+        </div>
+
+        <div style="padding: 1.25rem; background: #f5f3ff; border-radius: 12px; border-left: 5px solid #8b5cf6;">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+            <div style="width: 36px; height: 36px; background: #8b5cf6; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <span style="color: white; font-weight: 800; font-size: 0.9rem;">2</span>
+            </div>
+            <h5 style="margin: 0; color: #6d28d9; font-size: 0.95rem;">Embeddings</h5>
+          </div>
+          <p style="margin: 0; font-size: 0.82rem; color: #555; line-height: 1.6;">Token IDs become high-dimensional vectors that capture meaning. Similar words cluster together.</p>
+        </div>
+
+        <div style="padding: 1.25rem; background: #ecfdf5; border-radius: 12px; border-left: 5px solid #10b981;">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+            <div style="width: 36px; height: 36px; background: #10b981; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <span style="color: white; font-weight: 800; font-size: 0.9rem;">3</span>
+            </div>
+            <h5 style="margin: 0; color: #047857; font-size: 0.95rem;">Neural Networks</h5>
+          </div>
+          <p style="margin: 0; font-size: 0.82rem; color: #555; line-height: 1.6;">Weighted sums + activation functions + backpropagation = learning from data.</p>
+        </div>
+
+        <div style="padding: 1.25rem; background: #fffbeb; border-radius: 12px; border-left: 5px solid #f59e0b;">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+            <div style="width: 36px; height: 36px; background: #f59e0b; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <span style="color: white; font-weight: 800; font-size: 0.9rem;">4</span>
+            </div>
+            <h5 style="margin: 0; color: #b45309; font-size: 0.95rem;">Attention &amp; Transformers</h5>
+          </div>
+          <p style="margin: 0; font-size: 0.82rem; color: #555; line-height: 1.6;">The attention mechanism lets models connect any word to any other word, regardless of distance. This is the breakthrough.</p>
+        </div>
+      </div>
+
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #1e293b, #334155); border-radius: 12px; text-align: center;">
+        <p style="margin: 0 0 0.25rem 0; color: #94a3b8; font-size: 0.85rem;">The Bottom Line</p>
+        <p style="margin: 0; color: white; font-size: 1.1rem; font-weight: 700;">
+          <span style="color: #60a5fa;">Text</span> &rarr;
+          <span style="color: #c084fc;">Tokens</span> &rarr;
+          <span style="color: #34d399;">Embeddings</span> &rarr;
+          <span style="color: #fbbf24;">Neural Network</span> &rarr;
+          <span style="color: #f87171;">Output</span>
+        </p>
+        <p style="margin: 0.5rem 0 0 0; font-size: 0.85rem; color: #94a3b8;">Not magic. Not consciousness. Just an extraordinarily powerful pattern-matching system.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 17: Next Lesson Teaser -->
+  <div class="lesson-slide" data-slide="17">
+    <div class="slide-header">
+      <h3 class="slide-title">Coming Up Next: LLMs in Practice</h3>
+      <p class="slide-module">Lesson 11: How LLMs Actually Work</p>
+    </div>
+
+    <div class="slide-content">
+      <div style="text-align: center; margin-bottom: 1.5rem;">
+        <p style="margin: 0; font-size: 1rem; color: #667eea; font-weight: 600;">Now that you know how LLMs work under the hood...</p>
+        <p style="margin: 0.5rem 0 0 0; font-size: 0.9rem; color: #64748b;">How do we make them useful for real-world finance?</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.25rem;">
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #3b82f6; box-shadow: 0 2px 8px rgba(0,0,0,0.05); text-align: center;">
+          <div style="width: 44px; height: 44px; background: #3b82f6; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem auto;">
+            <i class="fas fa-database" style="color: white; font-size: 1.1rem;"></i>
+          </div>
+          <h5 style="margin: 0 0 0.25rem 0; color: #1d4ed8; font-size: 0.9rem;">RAG</h5>
+          <p style="margin: 0; font-size: 0.8rem; color: #555;">Look into a database before answering</p>
+        </div>
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #10b981; box-shadow: 0 2px 8px rgba(0,0,0,0.05); text-align: center;">
+          <div style="width: 44px; height: 44px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem auto;">
+            <i class="fas fa-wrench" style="color: white; font-size: 1.1rem;"></i>
+          </div>
+          <h5 style="margin: 0 0 0.25rem 0; color: #047857; font-size: 0.9rem;">Fine-Tuning</h5>
+          <p style="margin: 0; font-size: 0.8rem; color: #555;">Teach an LLM your domain</p>
+        </div>
+        <div style="padding: 1.25rem; background: white; border-radius: 12px; border: 2px solid #8b5cf6; box-shadow: 0 2px 8px rgba(0,0,0,0.05); text-align: center;">
+          <div style="width: 44px; height: 44px; background: #8b5cf6; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem auto;">
+            <i class="fas fa-chart-bar" style="color: white; font-size: 1.1rem;"></i>
+          </div>
+          <h5 style="margin: 0 0 0.25rem 0; color: #6d28d9; font-size: 0.9rem;">Case Study</h5>
+          <p style="margin: 0; font-size: 0.8rem; color: #555;">LLM as a trading analyst</p>
+        </div>
+      </div>
+
+      <div style="padding: 1.25rem; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 12px; text-align: center;">
+        <p style="margin: 0; color: white; font-size: 1.1rem; font-weight: 700;"><i class="fas fa-arrow-right" style="margin-right: 0.5rem;"></i>Lesson 12: LLMs in Practice &mdash; RAG, Fine-Tuning &amp; Real-World Use Cases</p>
+      </div>
+    </div>
+  </div>
+
+</div>
