@@ -283,7 +283,6 @@ CREATE INDEX IF NOT EXISTS idx_attendance_date ON attendance(attendance_date);
 CREATE INDEX IF NOT EXISTS idx_assignments_cohort ON assignments(cohort_id);
 CREATE INDEX IF NOT EXISTS idx_submissions_assignment ON submissions(assignment_id);
 CREATE INDEX IF NOT EXISTS idx_submissions_student ON submissions(student_id);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_submissions_assignment_student_attempt ON submissions(assignment_id, student_id, attempt_number);
 CREATE INDEX IF NOT EXISTS idx_feedback_to_user ON feedback(to_user_id);
 CREATE INDEX IF NOT EXISTS idx_feedback_from_user ON feedback(from_user_id);
 CREATE INDEX IF NOT EXISTS idx_progress_student ON progress(student_id);
