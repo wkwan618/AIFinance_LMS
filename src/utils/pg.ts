@@ -28,6 +28,21 @@ export async function queryOne<T = any>(sql: string, params: any[] = []): Promis
   return rows[0] || null;
 }
 
+export async function withTransaction<T>(fn: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
 export async function execute(sql: string, params: any[] = []): Promise<{ rowCount: number; insertedId?: number }> {
   const client = await getPool().connect();
   try {

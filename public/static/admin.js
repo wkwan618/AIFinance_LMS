@@ -2550,8 +2550,8 @@ function renderAssignments(assignments, lessons) {
               </div>
             </div>
             
-            <!-- Due Date & Points -->
-            <div class="grid grid-cols-2 gap-4">
+            <!-- Due Date, Points & Max Attempts -->
+            <div class="grid grid-cols-3 gap-4">
               <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-2">Due Date*</label>
                 <input type="datetime-local" id="assignment-due-date" required
@@ -2562,6 +2562,13 @@ function renderAssignments(assignments, lessons) {
                 <label class="block text-sm font-semibold text-gray-700 mb-2">Total Points*</label>
                 <input type="number" id="assignment-points" required value="100" min="1"
                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+              </div>
+
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Max Attempts</label>
+                <input type="number" id="assignment-max-attempts" value="1" min="1" max="99"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                <p class="text-xs text-gray-400 mt-1">How many times students can submit</p>
               </div>
             </div>
             
@@ -2701,6 +2708,7 @@ function openAssignmentModal(assignment = null) {
     document.getElementById('assignment-type').value = assignment.type;
     document.getElementById('assignment-due-date').value = formatDateTimeLocal(assignment.due_date);
     document.getElementById('assignment-points').value = assignment.total_points;
+    document.getElementById('assignment-max-attempts').value = assignment.max_attempts || 1;
     
     if (assignment.ai_grading_enabled) {
       document.getElementById('use-ai-grading').checked = true;
@@ -2900,6 +2908,7 @@ async function saveAssignment(event) {
     due_date: document.getElementById('assignment-due-date').value,
     total_points: parseInt(document.getElementById('assignment-points').value),
     use_ai_grading: useAI,
+    max_attempts: parseInt(document.getElementById('assignment-max-attempts').value) || 1,
     questions: questions.length > 0 ? questions : null
   };
   

@@ -110,6 +110,7 @@ CREATE TABLE IF NOT EXISTS assignments (
   type TEXT CHECK(type IN ('lab', 'exercise', 'homework', 'project')) NOT NULL,
   due_date TIMESTAMP,
   total_points INTEGER DEFAULT 100,
+  max_attempts INTEGER DEFAULT 1,
   ai_grading_enabled BOOLEAN DEFAULT false,
   ai_grading_mode TEXT DEFAULT 'assisted',
   ai_grading_prompt TEXT,
@@ -140,11 +141,11 @@ CREATE TABLE IF NOT EXISTS submissions (
   professor_comments TEXT,
   answers_json TEXT,
   notes TEXT,
+  attempt_number INTEGER DEFAULT 1,
   status TEXT CHECK(status IN ('draft', 'submitted', 'graded')) DEFAULT 'draft',
   FOREIGN KEY (assignment_id) REFERENCES assignments(id) ON DELETE CASCADE,
   FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
-  FOREIGN KEY (graded_by) REFERENCES users(id) ON DELETE SET NULL,
-  UNIQUE(assignment_id, student_id)
+  FOREIGN KEY (graded_by) REFERENCES users(id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS submission_files (
@@ -282,6 +283,7 @@ CREATE INDEX IF NOT EXISTS idx_attendance_date ON attendance(attendance_date);
 CREATE INDEX IF NOT EXISTS idx_assignments_cohort ON assignments(cohort_id);
 CREATE INDEX IF NOT EXISTS idx_submissions_assignment ON submissions(assignment_id);
 CREATE INDEX IF NOT EXISTS idx_submissions_student ON submissions(student_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_submissions_assignment_student_attempt ON submissions(assignment_id, student_id, attempt_number);
 CREATE INDEX IF NOT EXISTS idx_feedback_to_user ON feedback(to_user_id);
 CREATE INDEX IF NOT EXISTS idx_feedback_from_user ON feedback(from_user_id);
 CREATE INDEX IF NOT EXISTS idx_progress_student ON progress(student_id);

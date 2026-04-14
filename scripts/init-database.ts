@@ -62,6 +62,10 @@ async function initDatabase() {
       'ALTER TABLE attendance_sessions ADD COLUMN IF NOT EXISTS session_date DATE DEFAULT CURRENT_DATE',
       'ALTER TABLE attendance_sessions ADD COLUMN IF NOT EXISTS cohort_id INTEGER REFERENCES cohorts(id) ON DELETE SET NULL',
       'ALTER TABLE attendance_sessions ALTER COLUMN lesson_id DROP NOT NULL',
+      'ALTER TABLE assignments ADD COLUMN IF NOT EXISTS max_attempts INTEGER DEFAULT 1',
+      'ALTER TABLE submissions ADD COLUMN IF NOT EXISTS attempt_number INTEGER DEFAULT 1',
+      'ALTER TABLE submissions DROP CONSTRAINT IF EXISTS submissions_assignment_id_student_id_key',
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_submissions_assignment_student_attempt ON submissions(assignment_id, student_id, attempt_number)',
     ];
     for (const m of migrations) {
       try {

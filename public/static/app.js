@@ -2010,6 +2010,12 @@ function renderAssignmentCard(assignment, status) {
                   <i class="fas fa-check text-emerald-400"></i>
                   ${assignment.submission_status === 'graded' ? 'Graded' : 'Awaiting grade'}
                 </span>
+                ${(assignment.max_attempts || 1) > 1 ? `
+                  <span class="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 text-xs font-semibold">
+                    <i class="fas fa-layer-group text-xs"></i>
+                    Attempt ${assignment.attempt_count || 1} of ${assignment.max_attempts}
+                  </span>
+                ` : ''}
               ` : status === 'overdue' ? `
                 <span class="inline-flex items-center gap-1 text-red-400">
                   <i class="fas fa-exclamation-circle"></i>
@@ -2020,6 +2026,12 @@ function renderAssignmentCard(assignment, status) {
                   <i class="far fa-clock"></i>
                   Due ${dueDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
                 </span>
+                ${(assignment.max_attempts || 1) > 1 ? `
+                  <span class="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 text-xs font-semibold">
+                    <i class="fas fa-layer-group text-xs"></i>
+                    ${assignment.max_attempts} attempts allowed
+                  </span>
+                ` : ''}
               `}
             </div>
             <div class="flex gap-2">
@@ -2028,7 +2040,7 @@ function renderAssignmentCard(assignment, status) {
                         class="inline-flex items-center gap-1.5 px-4 py-2 bg-gray-50 text-gray-700 rounded-xl hover:bg-gray-100 border border-gray-200 transition-all text-sm font-medium">
                   <i class="fas fa-eye text-xs"></i>View
                 </button>
-                ${assignment.submission_status !== 'graded' ? `
+                ${(assignment.attempt_count || 1) < (assignment.max_attempts || 1) ? `
                   <button onclick="openSubmissionModal(${assignment.id})" 
                           class="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-500 text-white rounded-xl hover:bg-amber-600 transition-all text-sm font-medium shadow-sm">
                     <i class="fas fa-redo text-xs"></i>Resubmit
@@ -2409,6 +2421,7 @@ async function submitAssignment(assignmentId) {
           <h3 class="text-2xl font-bold text-gray-800 mb-2">Submitted!</h3>
           <p class="text-gray-600">Your assignment has been submitted successfully.</p>
           <p class="text-sm text-gray-500 mt-2">${response.data.data.filesUploaded} file(s) uploaded</p>
+          ${response.data.data.maxAttempts > 1 ? `<p class="text-sm text-indigo-600 mt-1">Attempt ${response.data.data.attemptNumber} of ${response.data.data.maxAttempts}</p>` : ''}
         </div>
       `;
       document.body.appendChild(successModal);
@@ -2440,53 +2453,51 @@ async function viewSubmission(assignmentId) {
     const submission = response.data.data;
     const assignment = studentAssignments.find(a => a.id === assignmentId);
     
+
+
     const modal = document.createElement('div');
     modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
-    modal.innerHTML = `
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        <div class="p-6 border-b">
-          <div class="flex justify-between items-start">
-            <div>
-              <h2 class="text-2xl font-bold text-gray-800">Submission Details</h2>
-              <p class="text-gray-600 mt-1">${assignment?.title || 'Assignment'}</p>
-            </div>
-            <button onclick="this.closest('.fixed').remove()" class="text-gray-400 hover:text-gray-600 text-2xl">
-              <i class="fas fa-times"></i>
-            </button>
-          </div>
-        </div>
-        
-        <div class="p-6 space-y-6">
-          <!-- Status -->
+    modal.id = 'view-submission-modal';
+
+    function renderSubmissionDetails(sub) {
+      const detailsContainer = modal.querySelector('#submission-details-content');
+      if (!detailsContainer) return;
+      detailsContainer.innerHTML = `
           <div class="flex items-center gap-4">
             <span class="px-3 py-1 rounded-full text-sm font-semibold ${
-              submission.status === 'graded' ? 'bg-green-100 text-green-800' :
-              submission.status === 'submitted' ? 'bg-blue-100 text-blue-800' :
+              sub.status === 'graded' ? 'bg-green-100 text-green-800' :
+              sub.status === 'submitted' ? 'bg-blue-100 text-blue-800' :
               'bg-gray-100 text-gray-800'
             }">
-              ${submission.status?.toUpperCase() || 'SUBMITTED'}
+              ${sub.status?.toUpperCase() || 'SUBMITTED'}
             </span>
             <span class="text-gray-500">
-              Submitted: ${new Date(submission.submitted_at).toLocaleString()}
+              Submitted: ${new Date(sub.submitted_at).toLocaleString()}
             </span>
+            ${sub.attempt_number ? `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-700">Attempt ${sub.attempt_number}</span>` : ''}
           </div>
           
-          <!-- Grade -->
-          ${submission.final_grade !== null ? `
+          ${sub.final_grade !== null && sub.final_grade !== undefined ? `
             <div class="bg-green-50 border border-green-200 rounded-lg p-4">
               <div class="text-3xl font-bold text-green-600">
-                ${submission.final_grade}/${submission.total_points || 100}
+                ${sub.final_grade}/${sub.total_points || submission.total_points || 100}
               </div>
               <div class="text-green-700">Final Grade</div>
             </div>
           ` : ''}
-          
-          <!-- Files -->
-          ${submission.files && submission.files.length > 0 ? `
+
+          ${sub.submission_text ? `
+            <div>
+              <h4 class="font-semibold text-gray-800 mb-3">Notes</h4>
+              <div class="bg-gray-50 rounded-lg p-4 text-gray-700 whitespace-pre-wrap">${sub.submission_text}</div>
+            </div>
+          ` : ''}
+
+          ${sub.files && sub.files.length > 0 ? `
             <div>
               <h4 class="font-semibold text-gray-800 mb-3">Uploaded Files</h4>
               <div class="space-y-2">
-                ${submission.files.map(f => `
+                ${sub.files.map(f => `
                   <div class="flex items-center gap-3 bg-gray-50 rounded-lg p-3">
                     <i class="fas ${f.file_type?.includes('image') ? 'fa-image text-blue-500' : 
                                     f.file_type?.includes('pdf') ? 'fa-file-pdf text-red-500' : 
@@ -2500,18 +2511,17 @@ async function viewSubmission(assignmentId) {
               </div>
             </div>
           ` : ''}
-          
-          <!-- Your Answers -->
-          ${submission.questions && submission.questions.length > 0 && submission.answers && submission.answers.length > 0 ? `
+
+          ${sub.questions && sub.questions.length > 0 && sub.answers && sub.answers.length > 0 ? `
             <div>
               <h4 class="font-semibold text-gray-800 mb-3 flex items-center gap-2">
                 <i class="fas fa-pencil-alt text-indigo-600"></i>
                 Your Answers
               </h4>
               <div class="space-y-3">
-                ${submission.questions.map((q, idx) => {
-                  const answer = submission.answers.find(a => a.questionId === q.id);
-                  const aiResult = submission.ai_feedback?.results?.find(r => r.questionId === q.id || r.questionId === idx + 1);
+                ${sub.questions.map((q, idx) => {
+                  const answer = sub.answers.find(a => a.questionId === q.id);
+                  const aiResult = sub.ai_feedback?.results?.find(r => r.questionId === q.id || r.questionId === idx + 1);
                   const typeIcon = q.type === 'multiple_choice' ? 'fa-list-ul' : q.type === 'short_answer' ? 'fa-font' : 'fa-align-left';
                   const typeBg = q.type === 'multiple_choice' ? 'bg-blue-50 text-blue-700' : q.type === 'short_answer' ? 'bg-amber-50 text-amber-700' : 'bg-violet-50 text-violet-700';
                   return `
@@ -2547,85 +2557,73 @@ async function viewSubmission(assignmentId) {
               </div>
             </div>
           ` : ''}
-          
-          <!-- Notes -->
-          ${submission.submission_text ? `
-            <div>
-              <h4 class="font-semibold text-gray-800 mb-2">Your Notes</h4>
-              <p class="text-gray-600 bg-gray-50 rounded-lg p-3">${submission.submission_text}</p>
-            </div>
-          ` : ''}
-          
-          <!-- Feedback -->
-          ${submission.feedback ? `
-            <div>
-              <h4 class="font-semibold text-gray-800 mb-2">Feedback</h4>
-              <p class="text-gray-600 bg-blue-50 rounded-lg p-3">${submission.feedback}</p>
-            </div>
-          ` : ''}
-          
-          <!-- AI Feedback -->
-          ${submission.ai_feedback ? `
+
+          ${sub.ai_feedback ? `
             <div>
               <h4 class="font-semibold text-gray-800 mb-3 flex items-center gap-2">
                 <i class="fas fa-robot text-purple-600"></i>
                 AI Grading Results
               </h4>
               <div class="bg-gradient-to-br from-purple-50 to-indigo-50 border border-purple-200 rounded-xl p-5 space-y-5">
-                <!-- Score Summary -->
                 <div class="flex items-center justify-between">
                   <div class="flex items-center gap-4">
-                    <div class="w-16 h-16 rounded-full bg-white border-4 ${(submission.ai_feedback.percentage || 0) >= 80 ? 'border-green-400' : (submission.ai_feedback.percentage || 0) >= 60 ? 'border-yellow-400' : 'border-red-400'} flex items-center justify-center">
-                      <span class="text-xl font-bold ${(submission.ai_feedback.percentage || 0) >= 80 ? 'text-green-600' : (submission.ai_feedback.percentage || 0) >= 60 ? 'text-yellow-600' : 'text-red-600'}">${submission.ai_feedback.percentage || 0}%</span>
+                    <div class="w-16 h-16 rounded-full bg-white border-4 ${(sub.ai_feedback.percentage || 0) >= 80 ? 'border-green-400' : (sub.ai_feedback.percentage || 0) >= 60 ? 'border-yellow-400' : 'border-red-400'} flex items-center justify-center">
+                      <span class="text-xl font-bold ${(sub.ai_feedback.percentage || 0) >= 80 ? 'text-green-600' : (sub.ai_feedback.percentage || 0) >= 60 ? 'text-yellow-600' : 'text-red-600'}">${sub.ai_feedback.percentage || 0}%</span>
                     </div>
                     <div>
-                      <div class="text-2xl font-bold text-purple-800">${submission.ai_feedback.totalScore || 0}/${submission.ai_feedback.maxScore || 100}</div>
+                      <div class="text-2xl font-bold text-purple-800">${sub.ai_feedback.totalScore || 0}/${sub.ai_feedback.maxScore || 100}</div>
                       <div class="text-sm text-purple-600">Total Score</div>
                     </div>
                   </div>
                 </div>
-                
-                ${submission.ai_feedback.results ? `
-                  <div class="space-y-3">
-                    ${submission.ai_feedback.results.map((r, idx) => {
-                      const pct = r.maxScore > 0 ? Math.round((r.score / r.maxScore) * 100) : 0;
-                      const scoreColor = pct >= 80 ? 'text-green-600 bg-green-50 border-green-200' : pct >= 60 ? 'text-yellow-600 bg-yellow-50 border-yellow-200' : 'text-red-600 bg-red-50 border-red-200';
-                      const barColor = pct >= 80 ? 'bg-green-500' : pct >= 60 ? 'bg-yellow-500' : 'bg-red-500';
-                      return `
-                      <div class="bg-white rounded-xl p-4 border border-purple-100 shadow-sm">
-                        <div class="flex justify-between items-start mb-2">
-                          <div class="flex items-center gap-2">
-                            <span class="w-7 h-7 rounded-full bg-purple-600 text-white flex items-center justify-center text-xs font-bold">${idx + 1}</span>
-                            <span class="font-medium text-gray-800">Question ${r.questionId || idx + 1}</span>
-                          </div>
-                          <span class="px-2.5 py-1 rounded-full text-sm font-bold border ${scoreColor}">
-                            ${r.score}/${r.maxScore}
-                          </span>
-                        </div>
-                        <div class="w-full bg-gray-100 rounded-full h-1.5 mb-3">
-                          <div class="${barColor} h-1.5 rounded-full transition-all" style="width: ${pct}%"></div>
-                        </div>
-                        <p class="text-sm text-gray-600 leading-relaxed">${r.feedback}</p>
-                      </div>
-                    `;}).join('')}
-                  </div>
-                ` : ''}
-                ${submission.ai_feedback.overallFeedback ? `
+                ${sub.ai_feedback.overallFeedback ? `
                   <div class="mt-3 pt-3 border-t border-purple-200">
-                    <p class="text-purple-800">${submission.ai_feedback.overallFeedback}</p>
+                    <p class="text-purple-800">${sub.ai_feedback.overallFeedback}</p>
                   </div>
                 ` : ''}
               </div>
             </div>
           ` : ''}
-          
-          <!-- Professor Comments -->
-          ${submission.professor_comments || submission.feedback ? `
+
+          ${sub.professor_comments || sub.feedback ? `
             <div>
               <h4 class="font-semibold text-gray-800 mb-2">Professor Feedback</h4>
-              <p class="text-gray-600 bg-yellow-50 rounded-lg p-3">${submission.professor_comments || submission.feedback}</p>
+              <p class="text-gray-600 bg-yellow-50 rounded-lg p-3">${sub.professor_comments || sub.feedback}</p>
             </div>
           ` : ''}
+      `;
+    }
+
+    modal.innerHTML = `
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div class="p-6 border-b">
+          <div class="flex justify-between items-start">
+            <div>
+              <h2 class="text-2xl font-bold text-gray-800">Submission Details</h2>
+              <p class="text-gray-600 mt-1">${assignment?.title || 'Assignment'}</p>
+            </div>
+            <button onclick="this.closest('.fixed').remove()" class="text-gray-400 hover:text-gray-600 text-2xl">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+        </div>
+
+        ${submission.all_attempts && submission.all_attempts.length > 1 ? `
+        <div class="px-6 pt-4">
+          <h4 class="font-semibold text-gray-700 mb-2 text-sm">Attempt History</h4>
+          <div class="flex flex-wrap gap-2" id="attempt-history-tabs">
+            ${submission.all_attempts.map(a => `
+              <button data-attempt-id="${a.id}" 
+                      class="attempt-tab px-3 py-1.5 rounded-lg text-sm font-medium border transition-all ${a.id === submission.id ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-gray-600 border-gray-200 hover:border-indigo-300 hover:text-indigo-600'}">
+                Attempt ${a.attempt_number}
+                ${a.status === 'graded' ? `<span class="ml-1 text-xs">(${a.final_grade !== null ? a.final_grade + ' pts' : 'Graded'})</span>` : ''}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+        ` : ''}
+        
+        <div class="p-6 space-y-6" id="submission-details-content">
         </div>
         
         <div class="p-6 border-t bg-gray-50 flex justify-end">
@@ -2638,6 +2636,36 @@ async function viewSubmission(assignmentId) {
     `;
     
     document.body.appendChild(modal);
+    renderSubmissionDetails(submission);
+
+    if (submission.all_attempts && submission.all_attempts.length > 1) {
+      const tabs = modal.querySelectorAll('.attempt-tab');
+      tabs.forEach(tab => {
+        tab.addEventListener('click', async function() {
+          const attemptId = this.dataset.attemptId;
+          tabs.forEach(t => {
+            t.className = 'attempt-tab px-3 py-1.5 rounded-lg text-sm font-medium border transition-all bg-white text-gray-600 border-gray-200 hover:border-indigo-300 hover:text-indigo-600';
+          });
+          this.className = 'attempt-tab px-3 py-1.5 rounded-lg text-sm font-medium border transition-all bg-indigo-600 text-white border-indigo-600';
+          
+          const attempt = submission.all_attempts.find(a => String(a.id) === String(attemptId));
+          if (attempt && String(attempt.id) === String(submission.id)) {
+            renderSubmissionDetails(submission);
+          } else if (attempt) {
+            try {
+              const resp = await axios.get(`${API_BASE}/assignments/${assignmentId}/submission/${attemptId}`, {
+                headers: { Authorization: `Bearer ${authToken}` }
+              });
+              if (resp.data.success && resp.data.data) {
+                renderSubmissionDetails(resp.data.data);
+              }
+            } catch (e) {
+              renderSubmissionDetails({ ...attempt, questions: submission.questions, answers: [], files: [] });
+            }
+          }
+        });
+      });
+    }
   } catch (error) {
     console.error('Error loading submission:', error);
     alert('Failed to load submission details');
@@ -2698,11 +2726,12 @@ async function submitQuestionAnswers(assignmentId, questions) {
     if (response.data.success) {
       closeSubmissionModal();
       
+      const attemptInfo = response.data.data.maxAttempts > 1 ? ` (Attempt ${response.data.data.attemptNumber} of ${response.data.data.maxAttempts})` : '';
       if (response.data.data.autoGraded && response.data.data.gradingResult) {
         const result = response.data.data.gradingResult;
-        alert(`Assignment submitted and graded!\n\nScore: ${result.totalScore}/${result.maxScore} (${result.percentage}%)\n\n${result.overallFeedback}`);
+        alert(`Assignment submitted and graded!${attemptInfo}\n\nScore: ${result.totalScore}/${result.maxScore} (${result.percentage}%)\n\n${result.overallFeedback}`);
       } else {
-        alert('Assignment submitted successfully!');
+        alert('Assignment submitted successfully!' + attemptInfo);
       }
       
       await loadStudentAssignments();

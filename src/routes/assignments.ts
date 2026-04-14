@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import type { JWTPayload } from '../types';
 import { requireAuth, requireProfessor } from '../middleware/auth';
-import { query, queryOne, execute } from '../utils/pg';
+import { query, queryOne, execute, withTransaction } from '../utils/pg';
 import * as fs from 'fs';
 import * as path from 'path';
 import { gradeSubmission, Question, Answer } from '../services/aiGrading';
@@ -172,8 +172,8 @@ app.post('/', requireAuth, requireProfessor, async (c) => {
       INSERT INTO assignments (
         cohort_id, lesson_id, title, description, type, due_date, total_points,
         ai_grading_enabled, ai_grading_mode, ai_grading_prompt, rubric_json,
-        require_professor_review, created_by, questions_json
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+        require_professor_review, created_by, questions_json, max_attempts
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
     `, [
       cohortResult.id,
       data.lesson_id || null,
@@ -188,7 +188,8 @@ app.post('/', requireAuth, requireProfessor, async (c) => {
       null,
       data.auto_grade ? false : true,
       user.userId,
-      data.questions ? JSON.stringify(data.questions) : null
+      data.questions ? JSON.stringify(data.questions) : null,
+      Math.max(1, Math.min(99, parseInt(data.max_attempts) || 1))
     ]);
 
     return c.json({ 
@@ -218,8 +219,8 @@ app.put('/:id', requireAuth, requireProfessor, async (c) => {
       SET title = $1, description = $2, type = $3, due_date = $4, total_points = $5,
           ai_grading_enabled = $6, ai_grading_mode = $7, ai_grading_prompt = $8,
           rubric_json = $9, require_professor_review = $10, questions_json = $11,
-          updated_at = NOW()
-      WHERE id = $12
+          max_attempts = $12, updated_at = NOW()
+      WHERE id = $13
     `, [
       data.title,
       data.description,
@@ -232,6 +233,7 @@ app.put('/:id', requireAuth, requireProfessor, async (c) => {
       data.rubric ? JSON.stringify(data.rubric) : null,
       data.auto_grade === false || data.requireProfessorReview ? true : false,
       data.questions ? JSON.stringify(data.questions) : null,
+      Math.max(1, Math.min(99, parseInt(data.max_attempts) || 1)),
       id
     ]);
 
@@ -307,16 +309,26 @@ app.get('/my-assignments', requireAuth, async (c) => {
     const assignments = await query(`
       SELECT a.*,
              l.title as lesson_title,
-             s.id as submission_id,
-             s.status as submission_status,
-             s.submitted_at,
-             s.final_grade,
-             s.ai_grade,
-             s.feedback,
-             s.professor_comments
+             latest_sub.id as submission_id,
+             latest_sub.status as submission_status,
+             latest_sub.submitted_at,
+             latest_sub.final_grade,
+             latest_sub.ai_grade,
+             latest_sub.feedback,
+             latest_sub.professor_comments,
+             latest_sub.attempt_number,
+             COALESCE(attempt_counts.attempt_count, 0)::int as attempt_count
       FROM assignments a
       LEFT JOIN lessons l ON a.lesson_id = l.id
-      LEFT JOIN submissions s ON a.id = s.assignment_id AND s.student_id = $1
+      LEFT JOIN LATERAL (
+        SELECT * FROM submissions
+        WHERE assignment_id = a.id AND student_id = $1
+        ORDER BY attempt_number DESC LIMIT 1
+      ) latest_sub ON true
+      LEFT JOIN LATERAL (
+        SELECT COUNT(*)::int as attempt_count FROM submissions
+        WHERE assignment_id = a.id AND student_id = $1
+      ) attempt_counts ON true
       WHERE a.cohort_id = $2
       ORDER BY a.due_date ASC
     `, [user.userId, cohortId]);
@@ -348,9 +360,8 @@ app.post('/:id/submit', requireAuth, async (c) => {
       cohortId = enrollment.cohort_id;
     }
 
-    // Check if assignment exists AND belongs to the cohort
-    const assignment = await queryOne<{ id: number }>(`
-      SELECT id FROM assignments WHERE id = $1 AND cohort_id = $2
+    const assignment = await queryOne<any>(`
+      SELECT id, max_attempts FROM assignments WHERE id = $1 AND cohort_id = $2
     `, [id, cohortId]);
 
     if (!assignment) {
@@ -358,38 +369,56 @@ app.post('/:id/submit', requireAuth, async (c) => {
     }
 
     const data = await c.req.json();
+    const maxAttempts = assignment.max_attempts || 1;
 
-    const existing = await queryOne<{ id: number }>(`
-      SELECT id FROM submissions WHERE assignment_id = $1 AND student_id = $2
-    `, [id, user.userId]);
+    let submissionId: number;
+    let newAttemptNumber: number;
 
-    let submissionId;
+    try {
+      const txResult = await withTransaction(async (client) => {
+        await client.query(`SELECT id FROM assignments WHERE id = $1 FOR UPDATE`, [id]);
 
-    if (existing) {
-      await execute(`
-        UPDATE submissions
-        SET submission_text = $1, status = 'submitted', submitted_at = NOW()
-        WHERE id = $2
-      `, [data.submissionText || null, existing.id]);
-      submissionId = existing.id;
-    } else {
-      const result = await execute(`
-        INSERT INTO submissions (assignment_id, student_id, submission_text, status, submitted_at)
-        VALUES ($1, $2, $3, 'submitted', NOW())
-      `, [id, user.userId, data.submissionText || null]);
-      submissionId = result.insertedId;
-    }
+        const countResult = await client.query(
+          `SELECT COUNT(*)::int as count FROM submissions WHERE assignment_id = $1 AND student_id = $2`,
+          [id, user.userId]
+        );
+        const currentAttemptCount = countResult.rows[0]?.count || 0;
 
-    if (data.files && data.files.length > 0) {
-      for (const file of data.files) {
-        await execute(`
-          INSERT INTO submission_files (submission_id, file_name, file_type, file_size, r2_key)
-          VALUES ($1, $2, $3, $4, $5)
-        `, [submissionId, file.fileName, file.fileType, file.fileSize, file.r2Key]);
+        if (currentAttemptCount >= maxAttempts) {
+          throw new Error('MAX_ATTEMPTS_REACHED');
+        }
+
+        const attemptNum = currentAttemptCount + 1;
+
+        const insertResult = await client.query(
+          `INSERT INTO submissions (assignment_id, student_id, submission_text, status, submitted_at, attempt_number)
+           VALUES ($1, $2, $3, 'submitted', NOW(), $4) RETURNING id`,
+          [id, user.userId, data.submissionText || null, attemptNum]
+        );
+        const subId = insertResult.rows[0].id as number;
+
+        if (data.files && data.files.length > 0) {
+          for (const file of data.files) {
+            await client.query(
+              `INSERT INTO submission_files (submission_id, file_name, file_type, file_size, r2_key)
+               VALUES ($1, $2, $3, $4, $5)`,
+              [subId, file.fileName, file.fileType, file.fileSize, file.r2Key]
+            );
+          }
+        }
+
+        return { submissionId: subId, newAttemptNumber: attemptNum };
+      });
+      submissionId = txResult.submissionId;
+      newAttemptNumber = txResult.newAttemptNumber;
+    } catch (txErr: any) {
+      if (txErr.message === 'MAX_ATTEMPTS_REACHED') {
+        return c.json({ success: false, error: `Maximum attempts (${maxAttempts}) reached` }, 400);
       }
+      throw txErr;
     }
 
-    return c.json({ success: true, data: { submissionId } });
+    return c.json({ success: true, data: { submissionId, attemptNumber: newAttemptNumber, maxAttempts } });
   } catch (error) {
     console.error('Submit assignment error:', error);
     return c.json({ success: false, error: 'Failed to submit assignment' }, 500);
@@ -419,16 +448,26 @@ app.get('/student', requireAuth, async (c) => {
     const assignments = await query(`
       SELECT a.*,
              l.title as lesson_title,
-             s.id as submission_id,
-             s.status as submission_status,
-             s.submitted_at,
-             s.final_grade,
-             s.ai_grade,
-             s.feedback,
-             s.professor_comments
+             latest_sub.id as submission_id,
+             latest_sub.status as submission_status,
+             latest_sub.submitted_at,
+             latest_sub.final_grade,
+             latest_sub.ai_grade,
+             latest_sub.feedback,
+             latest_sub.professor_comments,
+             latest_sub.attempt_number,
+             COALESCE(attempt_counts.attempt_count, 0)::int as attempt_count
       FROM assignments a
       LEFT JOIN lessons l ON a.lesson_id = l.id
-      LEFT JOIN submissions s ON a.id = s.assignment_id AND s.student_id = $1
+      LEFT JOIN LATERAL (
+        SELECT * FROM submissions
+        WHERE assignment_id = a.id AND student_id = $1
+        ORDER BY attempt_number DESC LIMIT 1
+      ) latest_sub ON true
+      LEFT JOIN LATERAL (
+        SELECT COUNT(*)::int as attempt_count FROM submissions
+        WHERE assignment_id = a.id AND student_id = $1
+      ) attempt_counts ON true
       WHERE a.cohort_id = $2
       ORDER BY a.due_date ASC
     `, [user.userId, cohortId]);
@@ -469,86 +508,81 @@ app.post('/submit', requireAuth, async (c) => {
       cohortId = enrollment.cohort_id;
     }
 
-    // Check if assignment exists AND belongs to the cohort
-    const assignment = await queryOne<{ id: number }>(`
-      SELECT id FROM assignments WHERE id = $1 AND cohort_id = $2
+    const assignment = await queryOne<any>(`
+      SELECT id, max_attempts FROM assignments WHERE id = $1 AND cohort_id = $2
     `, [assignmentId, cohortId]);
 
     if (!assignment) {
       return c.json({ success: false, error: 'Assignment not found or not available for your cohort' }, 404);
     }
 
-    // Check if already submitted
-    const existing = await queryOne<{ id: number }>(`
-      SELECT id FROM submissions WHERE assignment_id = $1 AND student_id = $2
-    `, [assignmentId, user.userId]);
+    const maxAttempts = assignment.max_attempts || 1;
 
-    let submissionId: number;
-
-    if (existing) {
-      // Update existing submission
-      await execute(`
-        UPDATE submissions
-        SET submission_text = $1, status = 'submitted', submitted_at = NOW()
-        WHERE id = $2
-      `, [submissionText, existing.id]);
-      submissionId = existing.id;
-      
-      // Delete old files from filesystem
-      const oldFiles = await query<{ file_path: string }>(`
-        SELECT file_path FROM submission_files WHERE submission_id = $1
-      `, [submissionId]);
-      
-      for (const oldFile of oldFiles || []) {
-        if (oldFile.file_path) {
-          try {
-            fs.unlinkSync(oldFile.file_path);
-          } catch (e) {
-            // File might not exist
-          }
-        }
-      }
-      
-      // Delete old file records
-      await execute(`
-        DELETE FROM submission_files WHERE submission_id = $1
-      `, [submissionId]);
-    } else {
-      // Create new submission
-      const result = await execute(`
-        INSERT INTO submissions (assignment_id, student_id, submission_text, status, submitted_at)
-        VALUES ($1, $2, $3, 'submitted', NOW())
-      `, [assignmentId, user.userId, submissionText]);
-      submissionId = result.insertedId!;
+    const fileBuffers: { name: string; type: string; size: number; data: Buffer; filePath?: string }[] = [];
+    for (const file of files) {
+      if (!(file instanceof File)) continue;
+      const arrayBuffer = await file.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+      fileBuffers.push({ name: file.name, type: file.type, size: file.size, data: buffer });
     }
 
-    // Save uploaded files
+    let submissionId: number;
+    let newAttemptNumber: number;
+
+    try {
+      const txResult = await withTransaction(async (client) => {
+        await client.query(`SELECT id FROM assignments WHERE id = $1 FOR UPDATE`, [assignmentId]);
+
+        const countResult = await client.query(
+          `SELECT COUNT(*)::int as count FROM submissions WHERE assignment_id = $1 AND student_id = $2`,
+          [assignmentId, user.userId]
+        );
+        const currentAttemptCount = countResult.rows[0]?.count || 0;
+
+        if (currentAttemptCount >= maxAttempts) {
+          throw new Error('MAX_ATTEMPTS_REACHED');
+        }
+
+        const attemptNum = currentAttemptCount + 1;
+
+        const insertResult = await client.query(
+          `INSERT INTO submissions (assignment_id, student_id, submission_text, status, submitted_at, attempt_number)
+           VALUES ($1, $2, $3, 'submitted', NOW(), $4) RETURNING id`,
+          [assignmentId, user.userId, submissionText, attemptNum]
+        );
+        const subId = insertResult.rows[0].id as number;
+
+        return { submissionId: subId, newAttemptNumber: attemptNum };
+      });
+      submissionId = txResult.submissionId;
+      newAttemptNumber = txResult.newAttemptNumber;
+    } catch (txErr: any) {
+      if (txErr.message === 'MAX_ATTEMPTS_REACHED') {
+        return c.json({ success: false, error: `Maximum attempts (${maxAttempts}) reached` }, 400);
+      }
+      throw txErr;
+    }
+
     const uploadsDir = path.join(process.cwd(), 'uploads', 'submissions', String(submissionId));
-    if (!fs.existsSync(uploadsDir)) {
+    if (fileBuffers.length > 0 && !fs.existsSync(uploadsDir)) {
       fs.mkdirSync(uploadsDir, { recursive: true });
     }
 
     let filesUploaded = 0;
-    for (const file of files) {
-      if (!(file instanceof File)) continue;
-
+    for (const fb of fileBuffers) {
       const timestamp = Date.now();
       const randomStr = Math.random().toString(36).substring(7);
-      const fileExt = file.name.split('.').pop() || 'bin';
+      const fileExt = fb.name.split('.').pop() || 'bin';
       const fileName = `${timestamp}-${randomStr}.${fileExt}`;
       const filePath = path.join(uploadsDir, fileName);
 
-      // Write file to disk
-      const arrayBuffer = await file.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
-      fs.writeFileSync(filePath, buffer);
+      fs.writeFileSync(filePath, fb.data);
 
-      // Store file reference in database
       await execute(`
         INSERT INTO submission_files (submission_id, file_name, file_type, file_size, file_path)
         VALUES ($1, $2, $3, $4, $5)
-      `, [submissionId, file.name, file.type, file.size, filePath]);
-      
+      `, [submissionId, fb.name, fb.type, fb.size, filePath]);
+
       filesUploaded++;
     }
 
@@ -556,7 +590,9 @@ app.post('/submit', requireAuth, async (c) => {
       success: true,
       data: {
         submissionId,
-        filesUploaded
+        filesUploaded,
+        attemptNumber: newAttemptNumber,
+        maxAttempts
       }
     });
   } catch (error) {
@@ -570,11 +606,13 @@ app.get('/:id/my-submission', requireAuth, async (c) => {
     const user = c.get('user');
     const { id } = c.req.param();
 
-    const submission = await queryOne(`
-      SELECT s.*, a.title as assignment_title, a.total_points, a.questions_json
+    const submission = await queryOne<any>(`
+      SELECT s.*, a.title as assignment_title, a.total_points, a.questions_json, a.max_attempts
       FROM submissions s
       JOIN assignments a ON s.assignment_id = a.id
       WHERE s.assignment_id = $1 AND s.student_id = $2
+      ORDER BY s.attempt_number DESC
+      LIMIT 1
     `, [id, user.userId]);
 
     if (!submission) {
@@ -611,9 +649,58 @@ app.get('/:id/my-submission', requireAuth, async (c) => {
       }
     }
 
+    const allAttempts = await query(`
+      SELECT id, attempt_number, status, grade, final_grade, submitted_at, graded_at
+      FROM submissions
+      WHERE assignment_id = $1 AND student_id = $2
+      ORDER BY attempt_number ASC
+    `, [id, user.userId]);
+
+    submission.all_attempts = allAttempts;
+    submission.max_attempts = submission.max_attempts || 1;
+
     return c.json({ success: true, data: submission });
   } catch (error) {
     console.error('Get my submission error:', error);
+    return c.json({ success: false, error: 'Failed to fetch submission' }, 500);
+  }
+});
+
+app.get('/:id/submission/:submissionId', requireAuth, async (c) => {
+  try {
+    const user = c.get('user');
+    const { id, submissionId } = c.req.param();
+
+    const submission = await queryOne<any>(`
+      SELECT s.*, a.title as assignment_title, a.total_points, a.questions_json, a.max_attempts
+      FROM submissions s
+      JOIN assignments a ON s.assignment_id = a.id
+      WHERE s.id = $1 AND s.assignment_id = $2 AND s.student_id = $3
+    `, [submissionId, id, user.userId]);
+
+    if (!submission) {
+      return c.json({ success: true, data: null });
+    }
+
+    const files = await query(`
+      SELECT id, submission_id, file_name, file_type, file_size, r2_key, uploaded_at, file_path
+      FROM submission_files WHERE submission_id = $1
+    `, [submission.id]);
+    submission.files = files;
+
+    if (submission.ai_feedback) {
+      try { submission.ai_feedback = JSON.parse(submission.ai_feedback); } catch (e) {}
+    }
+    if (submission.answers_json) {
+      try { submission.answers = JSON.parse(submission.answers_json); } catch (e) { submission.answers = []; }
+    }
+    if (submission.questions_json) {
+      try { submission.questions = JSON.parse(submission.questions_json); } catch (e) { submission.questions = []; }
+    }
+
+    return c.json({ success: true, data: submission });
+  } catch (error) {
+    console.error('Get submission by id error:', error);
     return c.json({ success: false, error: 'Failed to fetch submission' }, 500);
   }
 });
@@ -646,6 +733,7 @@ app.get('/:id', requireAuth, async (c) => {
     
     const existingSubmission = await queryOne<any>(`
       SELECT * FROM submissions WHERE assignment_id = $1 AND student_id = $2
+      ORDER BY attempt_number DESC LIMIT 1
     `, [id, user.userId]);
     
     if (existingSubmission?.answers_json) {
@@ -702,36 +790,64 @@ app.post('/:id/submit-answers', requireAuth, async (c) => {
     if (!assignment) {
       return c.json({ success: false, error: 'Assignment not found' }, 404);
     }
-    
-    const existingSubmission = await queryOne<any>(`
-      SELECT * FROM submissions WHERE assignment_id = $1 AND student_id = $2
-    `, [id, user.userId]);
-    
-    let submissionId: number;
+
+    const maxAttempts = assignment.max_attempts || 1;
     const answersJson = JSON.stringify(answers);
-    
-    if (existingSubmission) {
-      await execute(`
-        UPDATE submissions SET answers_json = $1, notes = $2, status = 'submitted', submitted_at = NOW(), updated_at = NOW()
-        WHERE id = $3
-      `, [answersJson, notes || null, existingSubmission.id]);
-      submissionId = existingSubmission.id;
-    } else {
-      const result = await execute(`
-        INSERT INTO submissions (assignment_id, student_id, answers_json, notes, status, submitted_at)
-        VALUES ($1, $2, $3, $4, 'submitted', NOW())
-      `, [id, user.userId, answersJson, notes || null]);
-      submissionId = result.insertedId as number;
-    }
-    
+
+    const fileBuffers: { name: string; type: string; length: number; data: Buffer }[] = [];
     if (files.length > 0) {
       for (const file of files) {
         const buffer = Buffer.from(await file.arrayBuffer());
-        await execute(`
-          INSERT INTO submission_files (submission_id, file_name, file_type, file_size, file_data)
-          VALUES ($1, $2, $3, $4, $5)
-        `, [submissionId, file.name, file.type, buffer.length, buffer]);
+        fileBuffers.push({ name: file.name, type: file.type, length: buffer.length, data: buffer });
       }
+    }
+
+    let submissionId: number;
+    let newAttemptNumber: number;
+
+    try {
+      const txResult = await withTransaction(async (client) => {
+        await client.query(
+          `SELECT id FROM assignments WHERE id = $1 FOR UPDATE`,
+          [id]
+        );
+
+        const countResult = await client.query(
+          `SELECT COUNT(*)::int as count FROM submissions WHERE assignment_id = $1 AND student_id = $2`,
+          [id, user.userId]
+        );
+        const currentAttemptCount = countResult.rows[0]?.count || 0;
+
+        if (currentAttemptCount >= maxAttempts) {
+          throw new Error(`MAX_ATTEMPTS_REACHED`);
+        }
+
+        const attemptNum = currentAttemptCount + 1;
+
+        const insertResult = await client.query(
+          `INSERT INTO submissions (assignment_id, student_id, answers_json, notes, status, submitted_at, attempt_number)
+           VALUES ($1, $2, $3, $4, 'submitted', NOW(), $5) RETURNING id`,
+          [id, user.userId, answersJson, notes || null, attemptNum]
+        );
+        const subId = insertResult.rows[0].id as number;
+
+        for (const fb of fileBuffers) {
+          await client.query(
+            `INSERT INTO submission_files (submission_id, file_name, file_type, file_size, file_data)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [subId, fb.name, fb.type, fb.length, fb.data]
+          );
+        }
+
+        return { submissionId: subId, newAttemptNumber: attemptNum };
+      });
+      submissionId = txResult.submissionId;
+      newAttemptNumber = txResult.newAttemptNumber;
+    } catch (txErr: any) {
+      if (txErr.message === 'MAX_ATTEMPTS_REACHED') {
+        return c.json({ success: false, error: `Maximum attempts (${maxAttempts}) reached` }, 400);
+      }
+      throw txErr;
     }
     
     if (assignment.ai_grading_enabled) {
@@ -777,12 +893,12 @@ app.post('/:id/submit-answers', requireAuth, async (c) => {
 
           return c.json({
             success: true,
-            data: { submissionId, autoGraded: true, gradingResult: gradingResult }
+            data: { submissionId, autoGraded: true, gradingResult: gradingResult, attemptNumber: newAttemptNumber, maxAttempts }
           });
         }
         
         if (assignment.ai_grading_mode !== 'auto') {
-          return c.json({ success: true, data: { submissionId } });
+          return c.json({ success: true, data: { submissionId, attemptNumber: newAttemptNumber, maxAttempts } });
         }
         
         const gradingResult = await gradeSubmission(questions, answers, assignment.ai_grading_prompt);
@@ -804,7 +920,9 @@ app.post('/:id/submit-answers', requireAuth, async (c) => {
           data: { 
             submissionId, 
             autoGraded: true, 
-            gradingResult 
+            gradingResult,
+            attemptNumber: newAttemptNumber,
+            maxAttempts
           } 
         });
       } catch (gradeError) {
@@ -812,7 +930,7 @@ app.post('/:id/submit-answers', requireAuth, async (c) => {
       }
     }
     
-    return c.json({ success: true, data: { submissionId, autoGraded: false } });
+    return c.json({ success: true, data: { submissionId, autoGraded: false, attemptNumber: newAttemptNumber, maxAttempts } });
   } catch (error) {
     console.error('Submit answers error:', error);
     return c.json({ success: false, error: 'Failed to submit answers' }, 500);
