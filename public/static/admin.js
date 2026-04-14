@@ -3320,24 +3320,25 @@ function openGradeModal(submissionId, maxPoints, suggestedScore, aiResults, ques
   if (!questions) questions = [];
   if (!savedFeedback) savedFeedback = '';
 
-  const hasPerQuestion = aiResults && aiResults.results && aiResults.results.length > 0 && questions.length > 0;
+  const hasAiResults = aiResults && aiResults.results && aiResults.results.length > 0;
+  const hasPerQuestion = questions.length > 0;
 
   let questionRows = '';
   if (hasPerQuestion) {
-    questionRows = aiResults.results.map((r, idx) => {
-      const q = questions.find(qu => qu.id === r.questionId) || {};
-      const qMax = q.points || r.maxScore;
-      const qScore = Math.min(r.score, qMax);
+    questionRows = questions.map((q, idx) => {
+      const aiResult = hasAiResults ? aiResults.results.find(r => r.questionId === q.id) : null;
+      const qMax = q.points || (aiResult ? aiResult.maxScore : 10);
+      const qScore = aiResult ? Math.min(aiResult.score, qMax) : '';
       return `
         <div class="flex items-center gap-3 bg-gray-50 rounded-lg p-3">
           <div class="flex-1 min-w-0">
             <span class="text-sm font-medium text-gray-700">Q${idx + 1}: ${(q.text || '').substring(0, 80)}${(q.text || '').length > 80 ? '...' : ''}</span>
-            ${r.feedback ? `<p class="text-xs text-purple-600 mt-1 truncate"><i class="fas fa-robot mr-1"></i>${r.feedback}</p>` : ''}
+            ${aiResult && aiResult.feedback ? `<p class="text-xs text-purple-600 mt-1 truncate"><i class="fas fa-robot mr-1"></i>${aiResult.feedback}</p>` : ''}
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <input type="number" min="0" max="${qMax}" value="${qScore}" 
                    class="w-16 px-2 py-1 border rounded text-center text-sm font-semibold focus:ring-2 focus:ring-indigo-500 question-score-input"
-                   data-question-id="${r.questionId}" data-max="${qMax}"
+                   data-question-id="${q.id}" data-max="${qMax}"
                    onchange="updateGradeTotal()" oninput="updateGradeTotal()">
             <span class="text-sm text-gray-500">/ ${qMax}</span>
           </div>
