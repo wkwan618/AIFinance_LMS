@@ -338,6 +338,22 @@ function renderStudentDashboard(data, unreadData = { unreadAnnouncements: 0, una
       </div>
     </div>
     
+    <!-- View My Performance -->
+    <div class="bg-gradient-to-r from-emerald-500 to-teal-600 rounded-lg shadow-lg p-6 mb-8">
+      <div class="flex items-center justify-between text-white">
+        <div class="flex items-center">
+          <i class="fas fa-chart-bar text-4xl mr-4"></i>
+          <div>
+            <h3 class="text-xl font-bold mb-1">My Performance</h3>
+            <p class="text-emerald-100 text-sm">View detailed attendance, submissions, and grades</p>
+          </div>
+        </div>
+        <button onclick="loadStudentPerformance()" class="bg-white text-emerald-600 px-6 py-3 rounded-lg font-semibold hover:bg-emerald-50 transition shadow-lg">
+          <i class="fas fa-arrow-right mr-2"></i>View Performance
+        </button>
+      </div>
+    </div>
+    
     <!-- Quick Check-In Section -->
     <div class="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-lg shadow-lg p-6 mb-8">
       <div class="flex items-center justify-between text-white">
@@ -3520,6 +3536,289 @@ async function markAllNotificationsRead() {
   } catch (error) {
     console.error('Error marking all notifications as read:', error);
   }
+}
+
+async function loadStudentPerformance() {
+  const content = document.getElementById('dashboard-content');
+  content.innerHTML = `
+    <div class="text-center py-12">
+      <i class="fas fa-spinner fa-spin text-4xl text-indigo-600"></i>
+      <p class="mt-4 text-gray-600">Loading performance data...</p>
+    </div>
+  `;
+
+  try {
+    const response = await axios.get(`${API_BASE}/dashboard/student/${currentUser.id}/performance`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    });
+
+    if (response.data.success) {
+      renderStudentPerformance(response.data.data);
+    } else {
+      content.innerHTML = `
+        <div class="text-center py-12">
+          <i class="fas fa-exclamation-circle text-4xl text-red-600"></i>
+          <p class="mt-4 text-gray-600">${response.data.error || 'Failed to load performance data'}</p>
+          <button onclick="loadStudentDashboard()" class="mt-4 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Back to Dashboard</button>
+        </div>
+      `;
+    }
+  } catch (error) {
+    console.error('Load student performance error:', error);
+    content.innerHTML = `
+      <div class="text-center py-12">
+        <i class="fas fa-exclamation-circle text-4xl text-red-600"></i>
+        <p class="mt-4 text-gray-600">Failed to load performance data</p>
+        <button onclick="loadStudentDashboard()" class="mt-4 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Back to Dashboard</button>
+      </div>
+    `;
+  }
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function getStatusBadge(status) {
+  const badges = {
+    present: '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Present</span>',
+    absent: '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">Absent</span>',
+    late: '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">Late</span>',
+    excused: '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">Excused</span>'
+  };
+  return badges[status] || `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">${status}</span>`;
+}
+
+function getSubmissionStatusBadge(assignment) {
+  if (assignment.submission_status === 'graded') {
+    return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Graded</span>';
+  }
+  if (assignment.submission_status === 'submitted') {
+    return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">Submitted</span>';
+  }
+  if (assignment.submission_status === 'draft') {
+    return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">Draft</span>';
+  }
+  if (assignment.due_date && new Date(assignment.due_date) < new Date()) {
+    return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">Overdue</span>';
+  }
+  return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">Pending</span>';
+}
+
+function getGradeColor(percent) {
+  if (percent >= 80) return 'text-green-600';
+  if (percent >= 60) return 'text-amber-600';
+  return 'text-red-600';
+}
+
+function renderStudentPerformance(data) {
+  const { attendance, assignments } = data;
+
+  const attendanceRows = attendance.records.length > 0
+    ? attendance.records.map(r => `
+        <tr class="border-b border-gray-100 hover:bg-gray-50">
+          <td class="py-3 px-4 text-sm text-gray-800">${new Date(r.attendance_date).toLocaleDateString()}</td>
+          <td class="py-3 px-4 text-sm text-gray-600">${r.lesson_title ? `Lesson ${r.lesson_number}: ${escapeHtml(r.lesson_title)}` : '-'}</td>
+          <td class="py-3 px-4">${getStatusBadge(r.status)}</td>
+          <td class="py-3 px-4 text-sm text-gray-500">${r.check_in_time ? new Date(r.check_in_time).toLocaleTimeString() : '-'}</td>
+        </tr>
+      `).join('')
+    : '<tr><td colspan="4" class="py-8 text-center text-gray-500">No attendance records found</td></tr>';
+
+  const assignmentRows = assignments.records.length > 0
+    ? assignments.records.map(a => {
+        const grade = a.final_grade ?? a.ai_grade ?? a.grade;
+        const gradeDisplay = grade !== null && grade !== undefined ? `${grade}/${a.total_points}` : '-';
+        const gradePercent = grade !== null && grade !== undefined ? Math.round((grade / a.total_points) * 100) : null;
+        return `
+          <tr class="border-b border-gray-100 hover:bg-gray-50">
+            <td class="py-3 px-4">
+              <div class="text-sm font-medium text-gray-800">${escapeHtml(a.title)}</div>
+              <div class="text-xs text-gray-500">${(a.type || 'assignment').toUpperCase()}${a.lesson_title ? ` | Lesson ${a.lesson_number}` : ''}</div>
+            </td>
+            <td class="py-3 px-4">${getSubmissionStatusBadge(a)}</td>
+            <td class="py-3 px-4 text-sm text-gray-600">${a.submitted_at ? new Date(a.submitted_at).toLocaleDateString() : '-'}</td>
+            <td class="py-3 px-4 text-sm text-gray-600">${a.attempt_count || 0}</td>
+            <td class="py-3 px-4 text-sm font-semibold ${gradePercent !== null ? getGradeColor(gradePercent) : 'text-gray-400'}">${gradeDisplay}</td>
+            <td class="py-3 px-4 text-sm text-gray-600">${a.due_date ? new Date(a.due_date).toLocaleDateString() : '-'}</td>
+          </tr>
+        `;
+      }).join('')
+    : '<tr><td colspan="6" class="py-8 text-center text-gray-500">No assignments found</td></tr>';
+
+  const gradedAssignments = assignments.records.filter(a => a.submission_status === 'graded');
+  const gradesRows = gradedAssignments.length > 0
+    ? gradedAssignments.map(a => {
+        const finalGrade = a.final_grade ?? a.ai_grade ?? a.grade;
+        const gradePercent = finalGrade !== null && finalGrade !== undefined ? Math.round((finalGrade / a.total_points) * 100) : null;
+        return `
+          <div class="bg-white border border-gray-200 rounded-lg p-4 mb-3">
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="font-semibold text-gray-800">${escapeHtml(a.title)}</h4>
+              <span class="text-lg font-bold ${gradePercent !== null ? getGradeColor(gradePercent) : 'text-gray-400'}">
+                ${finalGrade !== null && finalGrade !== undefined ? `${finalGrade}/${a.total_points}` : '-'}
+                ${gradePercent !== null ? `<span class="text-sm font-normal ml-1">(${gradePercent}%)</span>` : ''}
+              </span>
+            </div>
+            <div class="text-xs text-gray-500 mb-2">${(a.type || 'assignment').toUpperCase()}${a.lesson_title ? ` | Lesson ${a.lesson_number}: ${escapeHtml(a.lesson_title)}` : ''}</div>
+            ${a.ai_grade !== null && a.ai_grade !== undefined ? `<div class="text-sm text-gray-600"><span class="font-medium">AI Grade:</span> ${a.ai_grade}/${a.total_points}</div>` : ''}
+            ${a.final_grade !== null && a.final_grade !== undefined && a.ai_grade !== null && a.ai_grade !== undefined ? `<div class="text-sm text-gray-600"><span class="font-medium">Final Grade:</span> ${a.final_grade}/${a.total_points}</div>` : ''}
+            ${a.feedback ? `<div class="mt-2 text-sm text-gray-600 bg-gray-50 rounded p-2"><span class="font-medium">Feedback:</span> ${escapeHtml(a.feedback)}</div>` : ''}
+            ${a.professor_comments ? `<div class="mt-2 text-sm text-gray-600 bg-blue-50 rounded p-2"><span class="font-medium">Professor Comments:</span> ${escapeHtml(a.professor_comments)}</div>` : ''}
+          </div>
+        `;
+      }).join('')
+    : '<p class="text-gray-500 text-center py-8">No graded assignments yet</p>';
+
+  const html = `
+    <div class="mb-6">
+      <button onclick="loadStudentDashboard()" class="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition font-medium">
+        <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+      </button>
+    </div>
+
+    <div class="mb-8">
+      <h2 class="text-3xl font-bold text-gray-800 mb-2"><i class="fas fa-chart-bar mr-3 text-emerald-600"></i>My Performance</h2>
+      <p class="text-gray-600">Comprehensive view of your academic performance</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+      <div class="bg-white rounded-lg shadow p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-600">Attendance Rate</p>
+            <p class="text-3xl font-bold ${attendance.summary.rate >= 80 ? 'text-green-600' : attendance.summary.rate >= 60 ? 'text-amber-600' : 'text-red-600'}">${attendance.summary.rate}%</p>
+            <p class="text-xs text-gray-500 mt-1">${attendance.summary.present} present / ${attendance.summary.total} total</p>
+          </div>
+          <i class="fas fa-user-check text-3xl text-green-200"></i>
+        </div>
+      </div>
+      <div class="bg-white rounded-lg shadow p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-600">Submission Rate</p>
+            <p class="text-3xl font-bold ${assignments.summary.submissionRate >= 80 ? 'text-green-600' : assignments.summary.submissionRate >= 60 ? 'text-amber-600' : 'text-red-600'}">${assignments.summary.submissionRate}%</p>
+            <p class="text-xs text-gray-500 mt-1">${assignments.summary.submitted} / ${assignments.summary.total} assignments</p>
+          </div>
+          <i class="fas fa-paper-plane text-3xl text-blue-200"></i>
+        </div>
+      </div>
+      <div class="bg-white rounded-lg shadow p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-600">Average Grade</p>
+            <p class="text-3xl font-bold ${assignments.summary.averageGrade >= 80 ? 'text-green-600' : assignments.summary.averageGrade >= 60 ? 'text-amber-600' : 'text-red-600'}">${assignments.summary.averageGrade}%</p>
+            <p class="text-xs text-gray-500 mt-1">${assignments.summary.graded} graded</p>
+          </div>
+          <i class="fas fa-graduation-cap text-3xl text-purple-200"></i>
+        </div>
+      </div>
+      <div class="bg-white rounded-lg shadow p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-600">Overdue</p>
+            <p class="text-3xl font-bold ${assignments.summary.overdue > 0 ? 'text-red-600' : 'text-green-600'}">${assignments.summary.overdue}</p>
+            <p class="text-xs text-gray-500 mt-1">${assignments.summary.pending} pending</p>
+          </div>
+          <i class="fas fa-exclamation-triangle text-3xl text-red-200"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="mb-6">
+      <div class="flex border-b border-gray-200">
+        <button onclick="switchPerformanceTab('attendance')" id="perf-tab-attendance" class="px-6 py-3 text-sm font-medium border-b-2 border-emerald-600 text-emerald-600">
+          <i class="fas fa-user-check mr-2"></i>Attendance History
+        </button>
+        <button onclick="switchPerformanceTab('submissions')" id="perf-tab-submissions" class="px-6 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700">
+          <i class="fas fa-clipboard-list mr-2"></i>Submissions Overview
+        </button>
+        <button onclick="switchPerformanceTab('grades')" id="perf-tab-grades" class="px-6 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700">
+          <i class="fas fa-star mr-2"></i>Grades Summary
+        </button>
+      </div>
+    </div>
+
+    <div id="perf-section-attendance">
+      <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="p-4 border-b border-gray-200 bg-gray-50">
+          <div class="flex items-center gap-4 text-sm">
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-green-500 inline-block"></span> Present: ${attendance.summary.present}</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span> Absent: ${attendance.summary.absent}</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span> Late: ${attendance.summary.late}</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-blue-500 inline-block"></span> Excused: ${attendance.summary.excused}</span>
+          </div>
+        </div>
+        <table class="w-full">
+          <thead>
+            <tr class="bg-gray-50 border-b border-gray-200">
+              <th class="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase">Date</th>
+              <th class="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase">Lesson</th>
+              <th class="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase">Status</th>
+              <th class="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase">Check-in Time</th>
+            </tr>
+          </thead>
+          <tbody>${attendanceRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="perf-section-submissions" style="display:none;">
+      <div class="bg-white rounded-lg shadow overflow-hidden">
+        <table class="w-full">
+          <thead>
+            <tr class="bg-gray-50 border-b border-gray-200">
+              <th class="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase">Assignment</th>
+              <th class="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase">Status</th>
+              <th class="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase">Submitted</th>
+              <th class="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase">Attempts</th>
+              <th class="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase">Grade</th>
+              <th class="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase">Due Date</th>
+            </tr>
+          </thead>
+          <tbody>${assignmentRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="perf-section-grades" style="display:none;">
+      <div class="bg-white rounded-lg shadow p-6">
+        <div class="mb-4 p-4 bg-gray-50 rounded-lg flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-600">Overall Average</p>
+            <p class="text-2xl font-bold ${assignments.summary.averageGrade >= 80 ? 'text-green-600' : assignments.summary.averageGrade >= 60 ? 'text-amber-600' : 'text-red-600'}">${assignments.summary.averageGrade}%</p>
+          </div>
+          <div class="text-right">
+            <p class="text-sm text-gray-600">Points Earned</p>
+            <p class="text-2xl font-bold text-gray-800">${assignments.summary.earnedPoints} / ${assignments.summary.totalPoints}</p>
+          </div>
+        </div>
+        ${gradesRows}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('dashboard-content').innerHTML = html;
+}
+
+function switchPerformanceTab(tab) {
+  const tabs = ['attendance', 'submissions', 'grades'];
+  tabs.forEach(t => {
+    const section = document.getElementById(`perf-section-${t}`);
+    const tabBtn = document.getElementById(`perf-tab-${t}`);
+    if (t === tab) {
+      section.style.display = '';
+      tabBtn.classList.add('border-emerald-600', 'text-emerald-600');
+      tabBtn.classList.remove('border-transparent', 'text-gray-500');
+    } else {
+      section.style.display = 'none';
+      tabBtn.classList.remove('border-emerald-600', 'text-emerald-600');
+      tabBtn.classList.add('border-transparent', 'text-gray-500');
+    }
+  });
 }
 
 document.addEventListener('click', function(e) {
