@@ -3082,7 +3082,7 @@ function renderSubmissionCard(sub, assignment, questions, token) {
             ${(sub.status || 'submitted').toUpperCase()}
           </span>
           ${(sub.final_grade !== null || sub.grade !== null) ? `
-            <span class="text-lg font-bold text-indigo-600">
+            <span class="text-lg font-bold text-indigo-600 submission-score-display" data-max="${assignment.total_points}">
               ${sub.final_grade ?? sub.grade}/${assignment.total_points}
             </span>
           ` : ''}
@@ -3435,19 +3435,37 @@ async function finalizeGrade(submissionId) {
     
     if (response.data.success) {
       document.getElementById('grade-modal').remove();
-      if (_currentGradingAssignment) {
+      const card = document.getElementById('submission-' + submissionId);
+      if (card) {
+        const scoreDisplay = card.querySelector('.submission-score-display');
+        if (scoreDisplay) {
+          scoreDisplay.textContent = `${parseInt(score)}/${scoreDisplay.dataset.max || ''}`;
+        } else {
+          const headerRight = card.querySelector('.flex.items-center.gap-3');
+          if (headerRight) {
+            const maxPts = _subGradeData[submissionId]?.maxPoints || '';
+            const scoreSpan = document.createElement('span');
+            scoreSpan.className = 'text-lg font-bold text-indigo-600 submission-score-display';
+            scoreSpan.dataset.max = maxPts;
+            scoreSpan.textContent = `${parseInt(score)}/${maxPts}`;
+            headerRight.appendChild(scoreSpan);
+          }
+        }
+        const statusBadge = card.querySelector('[class*="rounded-full"][class*="font-semibold"]');
+        if (statusBadge) {
+          statusBadge.className = 'px-3 py-1 rounded-full text-sm font-semibold bg-green-100 text-green-800';
+          statusBadge.textContent = 'GRADED';
+        }
+        card.classList.remove('border-amber-300', 'bg-amber-50/30');
+        card.classList.add('ring-2', 'ring-green-400');
+        card.dataset.status = 'graded';
+        setTimeout(() => card.classList.remove('ring-2', 'ring-green-400'), 2000);
+      } else if (_currentGradingAssignment) {
         const scrollArea = document.getElementById('submissions-scroll-area');
         const savedScroll = scrollArea ? scrollArea.scrollTop : 0;
         await viewSubmissions(_currentGradingAssignment);
         const newScrollArea = document.getElementById('submissions-scroll-area');
-        if (newScrollArea) {
-          newScrollArea.scrollTop = savedScroll;
-          const card = document.getElementById('submission-' + submissionId);
-          if (card) {
-            card.classList.add('ring-2', 'ring-green-400');
-            setTimeout(() => card.classList.remove('ring-2', 'ring-green-400'), 2000);
-          }
-        }
+        if (newScrollArea) newScrollArea.scrollTop = savedScroll;
       } else {
         closeSubmissionsModal();
         alert('Grade saved successfully!');
