@@ -2793,12 +2793,12 @@ function addQuestion(question = null) {
           </div>
         </div>
         <div class="mc-options ${question?.type === 'multiple_choice' ? '' : 'hidden'}">
-          <label class="text-xs text-gray-600 mb-1 block">Options (comma-separated)</label>
-          <input type="text" class="question-options w-full px-3 py-2 border rounded-lg" 
-                 placeholder="Option A, Option B, Option C, Option D" value="${question?.options?.join(', ') || ''}">
-          <label class="text-xs text-gray-600 mt-2 mb-1 block">Correct Answer</label>
-          <input type="text" class="question-correct w-full px-3 py-2 border rounded-lg" 
-                 placeholder="e.g., Option A" value="${question?.correctAnswer || ''}">
+          <label class="text-xs text-gray-600 mb-1 block">Options (one per line)</label>
+          <textarea class="question-options w-full px-3 py-2 border rounded-lg text-sm" rows="4" 
+                    placeholder="Option A\nOption B\nOption C\nOption D">${question?.options?.join('\n') || ''}</textarea>
+          <label class="text-xs text-gray-600 mt-2 mb-1 block">Correct Answer (0-based index)</label>
+          <input type="number" class="question-correct w-full px-3 py-2 border rounded-lg" min="0"
+                 placeholder="e.g., 0 for first option" value="${question?.correctAnswer ?? ''}">
         </div>
         <details class="border border-indigo-100 rounded-lg">
           <summary class="px-3 py-2 text-xs font-semibold text-indigo-600 cursor-pointer hover:bg-indigo-50 rounded-lg">
@@ -2862,8 +2862,9 @@ function getQuestionsData() {
     
     if (type === 'multiple_choice') {
       const optionsStr = item.querySelector('.question-options').value;
-      q.options = optionsStr.split(',').map(o => o.trim()).filter(o => o);
-      q.correctAnswer = item.querySelector('.question-correct').value;
+      q.options = optionsStr.split('\n').map(o => o.trim()).filter(o => o);
+      const correctVal = item.querySelector('.question-correct').value;
+      q.correctAnswer = correctVal !== '' ? parseInt(correctVal) : 0;
     }
     
     const sampleAnswer = item.querySelector('.question-sample-answer')?.value?.trim();
