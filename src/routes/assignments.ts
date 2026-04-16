@@ -6,6 +6,19 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { gradeSubmission, Question, Answer } from '../services/aiGrading';
 
+function mcAnswerMatch(studentAnswer: string, correctOptionText: string, allOptions: string[]): boolean {
+  if (!studentAnswer || !correctOptionText) return false;
+  if (studentAnswer === correctOptionText) return true;
+  if (correctOptionText.includes(studentAnswer) && studentAnswer.length > 3) {
+    const otherOptions = allOptions.filter(o => o !== correctOptionText);
+    const matchesOther = otherOptions.some(o => o.includes(studentAnswer));
+    if (!matchesOther) return true;
+  }
+  const normalize = (s: string) => s.replace(/[\s,\-—]+/g, ' ').trim().toLowerCase();
+  if (normalize(studentAnswer) === normalize(correctOptionText)) return true;
+  return false;
+}
+
 const app = new Hono<{ Variables: { user: JWTPayload } }>();
 
 app.get('/admin', requireAuth, requireProfessor, async (c) => {
@@ -865,7 +878,7 @@ app.post('/:id/submit-answers', requireAuth, async (c) => {
             const answerText = studentAnswer?.answer || '';
             const correctIdx = typeof q.correctAnswer === 'string' ? parseInt(q.correctAnswer) : q.correctAnswer;
             const correctOptionText = q.options?.[correctIdx] || '';
-            const isCorrect = answerText === correctOptionText;
+            const isCorrect = mcAnswerMatch(answerText, correctOptionText, q.options || []);
             const pts = q.points || 1;
             if (isCorrect) totalScore += pts;
             return {
@@ -1011,7 +1024,7 @@ app.post('/:id/regrade-all', requireAuth, requireProfessor, async (c) => {
               const answerText = studentAnswer?.answer || '';
               const correctIdx = typeof q.correctAnswer === 'string' ? parseInt(q.correctAnswer as string) : q.correctAnswer;
               const correctOptionText = q.options?.[correctIdx] || '';
-              const isCorrect = answerText === correctOptionText;
+              const isCorrect = mcAnswerMatch(answerText, correctOptionText, q.options || []);
               const pts = q.points || 1;
               if (isCorrect) totalScore += pts;
               return {
