@@ -2965,6 +2965,51 @@ async function deleteAssignment(id) {
 
 let _currentGradingAssignment = null;
 
+function filterSubmissions(filter) {
+  document.querySelectorAll('.submission-filter-btn').forEach(btn => {
+    if (btn.dataset.filter === filter) {
+      btn.classList.add('bg-indigo-600', 'text-white');
+      btn.classList.remove('bg-white', 'border', 'border-amber-300', 'border-green-300', 'border-purple-300', 'text-amber-700', 'text-green-700', 'text-purple-700');
+    } else {
+      btn.classList.remove('bg-indigo-600', 'text-white');
+      btn.classList.add('bg-white');
+      const f = btn.dataset.filter;
+      if (f === 'ungraded') btn.classList.add('border', 'border-amber-300', 'text-amber-700');
+      else if (f === 'graded') btn.classList.add('border', 'border-green-300', 'text-green-700');
+      else if (f === 'resubmission') btn.classList.add('border', 'border-purple-300', 'text-purple-700');
+      else btn.classList.add('text-gray-700', 'border', 'border-gray-300');
+    }
+  });
+  document.querySelectorAll('#submissions-list > [id^="submission-"]').forEach(card => {
+    const status = card.dataset.status || 'submitted';
+    const attempt = parseInt(card.dataset.attempt || '1');
+    let show = true;
+    if (filter === 'ungraded') show = status !== 'graded';
+    else if (filter === 'graded') show = status === 'graded';
+    else if (filter === 'resubmission') show = attempt > 1;
+    card.style.display = show ? '' : 'none';
+  });
+}
+
+function sortSubmissions(mode) {
+  const list = document.getElementById('submissions-list');
+  if (!list) return;
+  const cards = Array.from(list.querySelectorAll('[id^="submission-"]'));
+  cards.sort((a, b) => {
+    if (mode === 'ungraded-first') {
+      const ag = (a.dataset.status === 'graded') ? 1 : 0;
+      const bg = (b.dataset.status === 'graded') ? 1 : 0;
+      if (ag !== bg) return ag - bg;
+      return (b.dataset.submittedAt || '').localeCompare(a.dataset.submittedAt || '');
+    }
+    if (mode === 'newest') return (b.dataset.submittedAt || '').localeCompare(a.dataset.submittedAt || '');
+    if (mode === 'oldest') return (a.dataset.submittedAt || '').localeCompare(b.dataset.submittedAt || '');
+    if (mode === 'name') return (a.dataset.studentName || '').localeCompare(b.dataset.studentName || '');
+    return 0;
+  });
+  cards.forEach(c => list.appendChild(c));
+}
+
 async function viewSubmissions(assignment) {
   _currentGradingAssignment = assignment;
   const token = localStorage.getItem('authToken');
@@ -2987,6 +3032,7 @@ async function viewSubmissions(assignment) {
 
     const gradedCount = submissions.filter(s => s.status === 'graded').length;
     const ungradedCount = submissions.length - gradedCount;
+    const resubmissionCount = submissions.filter(s => (s.attempt_number || 1) > 1).length;
     
     const existing = document.getElementById('submissions-modal');
     if (existing) existing.remove();
@@ -3004,6 +3050,11 @@ async function viewSubmissions(assignment) {
               <span class="ml-2 px-2 py-0.5 rounded-full text-xs font-semibold ${ungradedCount > 0 ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'}">
                 ${ungradedCount > 0 ? ungradedCount + ' ungraded' : 'All graded'}
               </span>
+              ${resubmissionCount > 0 ? `
+                <span class="ml-2 px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700">
+                  ${resubmissionCount} resubmission${resubmissionCount > 1 ? 's' : ''}
+                </span>
+              ` : ''}
             </p>
           </div>
           <div class="flex items-center gap-3">
@@ -3019,6 +3070,37 @@ async function viewSubmissions(assignment) {
           </div>
         </div>
         
+        ${submissions.length > 0 ? `
+          <div class="px-6 py-3 border-b bg-gray-50 flex items-center gap-2 flex-wrap">
+            <span class="text-sm font-medium text-gray-600 mr-2">Filter:</span>
+            <button onclick="filterSubmissions('all')" data-filter="all"
+                    class="submission-filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-indigo-600 text-white">
+              All (${submissions.length})
+            </button>
+            <button onclick="filterSubmissions('ungraded')" data-filter="ungraded"
+                    class="submission-filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-white border border-amber-300 text-amber-700 hover:bg-amber-50">
+              <i class="fas fa-exclamation-circle mr-1"></i>Ungraded (${ungradedCount})
+            </button>
+            <button onclick="filterSubmissions('graded')" data-filter="graded"
+                    class="submission-filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-white border border-green-300 text-green-700 hover:bg-green-50">
+              <i class="fas fa-check mr-1"></i>Graded (${gradedCount})
+            </button>
+            ${resubmissionCount > 0 ? `
+              <button onclick="filterSubmissions('resubmission')" data-filter="resubmission"
+                      class="submission-filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-white border border-purple-300 text-purple-700 hover:bg-purple-50">
+                <i class="fas fa-redo mr-1"></i>Resubmissions (${resubmissionCount})
+              </button>
+            ` : ''}
+            <span class="ml-auto text-sm text-gray-600">Sort:</span>
+            <select onchange="sortSubmissions(this.value)" class="text-xs border rounded px-2 py-1">
+              <option value="ungraded-first">Ungraded first</option>
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="name">Student name</option>
+            </select>
+          </div>
+        ` : ''}
+        
         <div class="flex-1 overflow-auto p-6" id="submissions-scroll-area">
           ${submissions.length === 0 ? `
             <div class="text-center text-gray-500 py-12">
@@ -3026,8 +3108,13 @@ async function viewSubmissions(assignment) {
               <p>No submissions yet</p>
             </div>
           ` : `
-            <div class="space-y-4">
-              ${submissions.map(sub => renderSubmissionCard(sub, assignment, questions, token)).join('')}
+            <div class="space-y-4" id="submissions-list">
+              ${[...submissions].sort((a, b) => {
+                const aGraded = a.status === 'graded' ? 1 : 0;
+                const bGraded = b.status === 'graded' ? 1 : 0;
+                if (aGraded !== bGraded) return aGraded - bGraded;
+                return new Date(b.submitted_at) - new Date(a.submitted_at);
+              }).map(sub => renderSubmissionCard(sub, assignment, questions, token)).join('')}
             </div>
           `}
         </div>
@@ -3066,11 +3153,22 @@ function renderSubmissionCard(sub, assignment, questions, token) {
     savedFeedback: sub.feedback || sub.professor_comments || ''
   };
   
+  const attemptNum = sub.attempt_number || 1;
+  const isResubmission = attemptNum > 1;
   return `
-    <div class="border rounded-lg p-4 hover:shadow-md transition-shadow ${sub.status !== 'graded' ? 'border-amber-300 bg-amber-50/30' : ''}" id="submission-${sub.id}" data-status="${sub.status}">
+    <div class="border rounded-lg p-4 hover:shadow-md transition-shadow ${sub.status !== 'graded' ? 'border-amber-300 bg-amber-50/30 border-l-4 border-l-amber-500' : ''} ${isResubmission ? 'ring-1 ring-purple-200' : ''}" 
+         id="submission-${sub.id}" 
+         data-status="${sub.status}" 
+         data-attempt="${attemptNum}"
+         data-submitted-at="${sub.submitted_at}"
+         data-student-name="${(sub.student_name || '').replace(/"/g, '&quot;')}">
       <div class="flex justify-between items-start mb-3">
         <div>
-          <h4 class="font-semibold text-gray-800">${sub.student_name || 'Unknown Student'}</h4>
+          <h4 class="font-semibold text-gray-800">
+            ${sub.student_name || 'Unknown Student'}
+            ${isResubmission ? `<span class="ml-2 px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700"><i class="fas fa-redo mr-1"></i>Attempt ${attemptNum}</span>` : ''}
+            ${sub.status !== 'graded' ? `<span class="ml-2 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800"><i class="fas fa-exclamation-circle mr-1"></i>Needs grading</span>` : ''}
+          </h4>
           <p class="text-sm text-gray-500">Submitted: ${new Date(sub.submitted_at).toLocaleString()}</p>
         </div>
         <div class="flex items-center gap-3">
