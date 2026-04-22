@@ -4612,17 +4612,18 @@ async function loadGradesReport() {
               <table class="min-w-full text-sm" id="grades-table">
                 <thead class="bg-gray-50 sticky top-0">
                   <tr>
-                    <th class="px-3 py-3 text-left font-medium text-gray-600 whitespace-nowrap sticky left-0 bg-gray-50 z-10 min-w-[200px]">Student</th>
-                    ${assignments.map(a => `
-                      <th class="px-3 py-3 text-center font-medium text-gray-600 whitespace-nowrap min-w-[120px] cursor-pointer hover:text-indigo-600" 
+                    <th class="px-2 py-2 text-left font-medium text-gray-600 whitespace-nowrap sticky left-0 bg-gray-50 z-10 min-w-[180px]">Student</th>
+                    ${assignments.map((a, i) => `
+                      <th class="px-1.5 py-2 text-center font-medium text-gray-600 align-bottom cursor-pointer hover:text-indigo-600 w-[90px] min-w-[90px] max-w-[90px]" 
                           data-aid="${a.id}" data-title="${(a.title || '').replace(/"/g, '&quot;')}" data-pts="${a.total_points}"
                           onclick="viewSubmissionsForAssignment(+this.dataset.aid, this.dataset.title, +this.dataset.pts)"
-                          title="Click to view all submissions">
-                        <div class="text-xs">${a.title}</div>
-                        <div class="text-xs text-gray-400">(${a.total_points} pts)</div>
+                          title="${(a.title || '').replace(/"/g, '&quot;')} (${a.total_points} pts)">
+                        <div class="text-[10px] leading-tight font-semibold text-gray-500 mb-1">A${i + 1}</div>
+                        <div class="text-[11px] leading-tight line-clamp-3 break-words">${a.title}</div>
+                        <div class="text-[10px] text-gray-400 mt-1">${a.total_points} pts</div>
                       </th>
                     `).join('')}
-                    <th class="px-3 py-3 text-center font-medium text-indigo-700 whitespace-nowrap bg-indigo-50 min-w-[80px]">Average</th>
+                    <th class="px-2 py-2 text-center font-medium text-indigo-700 whitespace-nowrap bg-indigo-50 min-w-[70px] align-bottom">Average</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -4642,7 +4643,7 @@ async function loadGradesReport() {
 
                     return `
                       <tr class="hover:bg-gray-50 grades-row" data-name="${(student.full_name || '').toLowerCase()}" data-sid="${(student.student_id || '').toLowerCase()}">
-                        <td class="px-3 py-2 whitespace-nowrap sticky left-0 bg-white z-10">
+                        <td class="px-2 py-1.5 whitespace-nowrap sticky left-0 bg-white z-10">
                           <div class="flex items-center gap-2">
                             <div class="w-7 h-7 rounded-full overflow-hidden bg-indigo-100 flex-shrink-0 flex items-center justify-center">
                               <img src="/api/users/${student.id}/photo" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
@@ -4675,7 +4676,7 @@ async function loadGradesReport() {
                           const countBadge = count >= 2
                             ? ' <span class="ml-1 inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-gray-200 text-gray-700 align-middle" title="' + count + ' submissions">×' + count + '</span>'
                             : '';
-                          return '<td class="px-3 py-2 text-center cursor-pointer hover:ring-2 hover:ring-indigo-300 rounded ' + cellBg + '" data-sid="' + sub.id + '" data-aid="' + g.assignment.id + '" data-pts="' + g.assignment.total_points + '" data-title="' + (g.assignment.title || '').replace(/"/g, '&quot;') + '" onclick="viewSingleSubmission(+this.dataset.sid, +this.dataset.aid, +this.dataset.pts, this.dataset.title)" title="Click to view submission">' + cellText + countBadge + '</td>';
+                          return '<td class="px-1.5 py-1.5 text-center cursor-pointer hover:ring-2 hover:ring-indigo-300 rounded text-xs ' + cellBg + '" data-sid="' + sub.id + '" data-aid="' + g.assignment.id + '" data-pts="' + g.assignment.total_points + '" data-title="' + (g.assignment.title || '').replace(/"/g, '&quot;') + '" onclick="viewSingleSubmission(+this.dataset.sid, +this.dataset.aid, +this.dataset.pts, this.dataset.title)" title="Click to view submission">' + cellText + countBadge + '</td>';
                         }).join('')}
                         <td class="px-3 py-2 text-center bg-indigo-50">
                           <span class="font-bold ${avgColor}">${avgPct !== null ? Math.round(avgPct) + '%' : '—'}</span>
