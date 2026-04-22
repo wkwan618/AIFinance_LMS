@@ -4536,9 +4536,11 @@ async function loadGradesReport() {
     const { assignments, students, submissions } = res.data.data;
 
     const subMap = {};
+    const subCountMap = {};
     submissions.forEach(s => {
       const key = `${s.student_id}_${s.assignment_id}`;
       subMap[key] = s;
+      subCountMap[key] = (subCountMap[key] || 0) + 1;
     });
 
     const assignmentStats = assignments.map(a => {
@@ -4669,7 +4671,11 @@ async function loadGradesReport() {
                             cellBg = sub.status === 'submitted' ? 'bg-blue-50' : '';
                             cellText = '<span class="text-xs px-2 py-0.5 rounded-full ' + (sub.status === 'submitted' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600') + '">' + (sub.status || 'pending') + '</span>';
                           }
-                          return '<td class="px-3 py-2 text-center cursor-pointer hover:ring-2 hover:ring-indigo-300 rounded ' + cellBg + '" data-sid="' + sub.id + '" data-aid="' + g.assignment.id + '" data-pts="' + g.assignment.total_points + '" data-title="' + (g.assignment.title || '').replace(/"/g, '&quot;') + '" onclick="viewSingleSubmission(+this.dataset.sid, +this.dataset.aid, +this.dataset.pts, this.dataset.title)" title="Click to view submission">' + cellText + '</td>';
+                          const count = subCountMap[student.id + '_' + g.assignment.id] || 1;
+                          const countBadge = count >= 2
+                            ? ' <span class="ml-1 inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-gray-200 text-gray-700 align-middle" title="' + count + ' submissions">×' + count + '</span>'
+                            : '';
+                          return '<td class="px-3 py-2 text-center cursor-pointer hover:ring-2 hover:ring-indigo-300 rounded ' + cellBg + '" data-sid="' + sub.id + '" data-aid="' + g.assignment.id + '" data-pts="' + g.assignment.total_points + '" data-title="' + (g.assignment.title || '').replace(/"/g, '&quot;') + '" onclick="viewSingleSubmission(+this.dataset.sid, +this.dataset.aid, +this.dataset.pts, this.dataset.title)" title="Click to view submission">' + cellText + countBadge + '</td>';
                         }).join('')}
                         <td class="px-3 py-2 text-center bg-indigo-50">
                           <span class="font-bold ${avgColor}">${avgPct !== null ? Math.round(avgPct) + '%' : '—'}</span>
@@ -4699,7 +4705,7 @@ async function loadGradesReport() {
       </div>
     `;
 
-    window._gradesData = { assignments, students, submissions, subMap, cohortId };
+    window._gradesData = { assignments, students, submissions, subMap, subCountMap, cohortId };
 
   } catch (error) {
     console.error('Error loading grades report:', error);
