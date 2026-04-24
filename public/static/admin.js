@@ -2967,6 +2967,9 @@ let _currentGradingAssignment = null;
 let _singleSubmissionId = null;
 
 function filterSubmissions(filter) {
+  const list = document.getElementById('submissions-list');
+  const cards = list ? list.querySelectorAll('[id^="submission-"]') : [];
+  console.log('[filterSubmissions]', filter, 'cards:', cards.length);
   document.querySelectorAll('.submission-filter-btn').forEach(btn => {
     if (btn.dataset.filter === filter) {
       btn.classList.add('bg-indigo-600', 'text-white');
