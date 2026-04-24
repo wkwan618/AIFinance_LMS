@@ -2964,6 +2964,7 @@ async function deleteAssignment(id) {
 }
 
 let _currentGradingAssignment = null;
+let _singleSubmissionId = null;
 
 function filterSubmissions(filter) {
   document.querySelectorAll('.submission-filter-btn').forEach(btn => {
@@ -3012,6 +3013,7 @@ function sortSubmissions(mode) {
 
 async function viewSubmissions(assignment) {
   _currentGradingAssignment = assignment;
+  _singleSubmissionId = null;
   const token = localStorage.getItem('authToken');
   
   try {
@@ -3305,6 +3307,7 @@ function closeSubmissionsModal() {
   const modal = document.getElementById('submissions-modal');
   if (modal) modal.remove();
   _currentGradingAssignment = null;
+  _singleSubmissionId = null;
 }
 
 async function regradeAll(assignmentId) {
@@ -3388,7 +3391,14 @@ async function runAIGrade(submissionId) {
     
     if (response.data.success) {
       const d = response.data.data;
-      if (_currentGradingAssignment) {
+      if (_singleSubmissionId === submissionId && _currentGradingAssignment) {
+        const aid = _currentGradingAssignment.id;
+        const title = _currentGradingAssignment.title;
+        const pts = _currentGradingAssignment.total_points;
+        const modal = document.getElementById('submissions-modal');
+        if (modal) modal.remove();
+        await window.viewSingleSubmission(submissionId, aid, pts, title);
+      } else if (_currentGradingAssignment) {
         const scrollArea = document.getElementById('submissions-scroll-area');
         const savedScroll = scrollArea ? scrollArea.scrollTop : 0;
         await viewSubmissions(_currentGradingAssignment);
@@ -4764,6 +4774,7 @@ window.viewSingleSubmission = async function(submissionId, assignmentId, totalPo
     }
   } catch (e) {}
   _currentGradingAssignment = assignment;
+  _singleSubmissionId = submissionId;
 
   let questions = [];
   try { questions = JSON.parse(assignment.questions_json || '[]'); } catch (e) {}
