@@ -4744,7 +4744,8 @@ window.viewSubmissionsForAssignment = async function(assignmentId, title, totalP
       headers: { Authorization: `Bearer ${authToken}` }
     });
     if (aRes.data.success && aRes.data.data) {
-      Object.assign(assignment, aRes.data.data);
+      const payload = aRes.data.data.assignment || aRes.data.data;
+      Object.assign(assignment, payload);
     }
   } catch (e) {}
   viewSubmissions(assignment);
@@ -4758,7 +4759,8 @@ window.viewSingleSubmission = async function(submissionId, assignmentId, totalPo
       headers: { Authorization: `Bearer ${token}` }
     });
     if (aRes.data.success && aRes.data.data) {
-      Object.assign(assignment, aRes.data.data);
+      const payload = aRes.data.data.assignment || aRes.data.data;
+      Object.assign(assignment, payload);
     }
   } catch (e) {}
   _currentGradingAssignment = assignment;
