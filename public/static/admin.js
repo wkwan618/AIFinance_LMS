@@ -3106,7 +3106,7 @@ async function viewSubmissions(assignment) {
           </div>
         ` : ''}
         
-        <div class="flex-1 overflow-auto p-6" id="submissions-scroll-area">
+        <div class="flex-1 min-h-0 overflow-auto p-6" id="submissions-scroll-area">
           ${submissions.length === 0 ? `
             <div class="text-center text-gray-500 py-12">
               <i class="fas fa-inbox text-4xl mb-4"></i>
@@ -3698,7 +3698,7 @@ function previewAnnouncement() {
         <h3 class="text-lg font-bold text-gray-800"><i class="fas fa-eye mr-2"></i>Student View Preview</h3>
         <button onclick="document.getElementById('ann-preview-modal').remove()" class="text-gray-400 hover:text-gray-600 text-xl"><i class="fas fa-times"></i></button>
       </div>
-      <div class="overflow-y-auto p-6">
+      <div class="flex-1 min-h-0 overflow-y-auto p-6">
         <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
           <div style="display: flex; align-items: flex-start; gap: 12px;">
             <i class="fas fa-bullhorn" style="color: #4f46e5; font-size: 1.25rem; margin-top: 2px; flex-shrink: 0;"></i>
@@ -4829,7 +4829,7 @@ window.viewSingleSubmission = async function(submissionId, assignmentId, totalPo
           </div>
         </div>
 
-        <div class="flex-1 overflow-auto p-6 space-y-4">
+        <div class="flex-1 min-h-0 overflow-auto p-6 space-y-4">
           ${answers.length > 0 ? answers.map((a, idx) => {
             const q = questions.find(qu => qu.id === a.questionId) || {};
             const aiResult = aiResults?.results?.find(r => r.questionId === a.questionId);
@@ -5426,7 +5426,7 @@ function previewEmail() {
         <h3 class="text-lg font-bold text-gray-800"><i class="fas fa-eye mr-2"></i>Email Preview</h3>
         <button onclick="document.getElementById('email-preview-modal').remove()" class="text-gray-400 hover:text-gray-600 text-xl"><i class="fas fa-times"></i></button>
       </div>
-      <div class="overflow-y-auto p-6" style="font-family: Arial, sans-serif;">
+      <div class="flex-1 min-h-0 overflow-y-auto p-6" style="font-family: Arial, sans-serif;">
         <div style="background: #f3f4f6; padding: 10px 20px; border-radius: 8px; margin-bottom: 20px;">
           <p style="margin:5px 0;"><strong>Subject:</strong> ${subject.replace(/</g,'&lt;')}</p>
           <p style="margin:5px 0;"><strong>From:</strong> Professor (via SendGrid)</p>
