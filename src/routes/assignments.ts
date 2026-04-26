@@ -336,7 +336,8 @@ app.get('/my-assignments', requireAuth, async (c) => {
       LEFT JOIN LATERAL (
         SELECT * FROM submissions
         WHERE assignment_id = a.id AND student_id = $1
-        ORDER BY attempt_number DESC LIMIT 1
+        ORDER BY COALESCE(final_grade, grade) DESC NULLS LAST, attempt_number DESC
+        LIMIT 1
       ) latest_sub ON true
       LEFT JOIN LATERAL (
         SELECT COUNT(*)::int as attempt_count FROM submissions
@@ -475,7 +476,8 @@ app.get('/student', requireAuth, async (c) => {
       LEFT JOIN LATERAL (
         SELECT * FROM submissions
         WHERE assignment_id = a.id AND student_id = $1
-        ORDER BY attempt_number DESC LIMIT 1
+        ORDER BY COALESCE(final_grade, grade) DESC NULLS LAST, attempt_number DESC
+        LIMIT 1
       ) latest_sub ON true
       LEFT JOIN LATERAL (
         SELECT COUNT(*)::int as attempt_count FROM submissions
@@ -624,7 +626,7 @@ app.get('/:id/my-submission', requireAuth, async (c) => {
       FROM submissions s
       JOIN assignments a ON s.assignment_id = a.id
       WHERE s.assignment_id = $1 AND s.student_id = $2
-      ORDER BY s.attempt_number DESC
+      ORDER BY COALESCE(s.final_grade, s.grade) DESC NULLS LAST, s.attempt_number DESC
       LIMIT 1
     `, [id, user.userId]);
 

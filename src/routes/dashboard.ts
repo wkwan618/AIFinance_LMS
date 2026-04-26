@@ -182,7 +182,8 @@ dashboard.get('/student/:userId/performance', async (c) => {
       LEFT JOIN LATERAL (
         SELECT * FROM submissions
         WHERE assignment_id = a.id AND student_id = $1
-        ORDER BY attempt_number DESC LIMIT 1
+        ORDER BY COALESCE(final_grade, grade) DESC NULLS LAST, attempt_number DESC
+        LIMIT 1
       ) latest_sub ON true
       LEFT JOIN LATERAL (
         SELECT COUNT(*)::int as attempt_count FROM submissions
