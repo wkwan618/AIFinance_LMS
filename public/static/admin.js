@@ -3200,9 +3200,9 @@ function renderSubmissionCard(sub, assignment, questions, token) {
             return `
               <div class="bg-gray-50 rounded-lg p-3">
                 <div class="flex justify-between items-start">
-                  <div class="flex-1">
-                    <span class="text-sm font-semibold text-gray-600">Q${idx + 1}: ${q.text || ''}</span>
-                    <p class="text-gray-800 mt-1">${a.answer || '(No answer)'}</p>
+                  <div class="flex-1 min-w-0">
+                    <span class="text-sm font-semibold text-gray-600">Q${idx + 1}: ${escapeHtml(q.text || '')}</span>
+                    <p class="text-gray-800 mt-1 whitespace-pre-wrap break-words">${a.answer ? escapeHtml(a.answer) : '(No answer)'}</p>
                   </div>
                   ${aiResult ? `
                     <div class="ml-4 text-right">
@@ -3213,8 +3213,8 @@ function renderSubmissionCard(sub, assignment, questions, token) {
                   ` : ''}
                 </div>
                 ${aiResult?.feedback ? `
-                  <p class="text-sm text-purple-700 mt-2 bg-purple-50 p-2 rounded">
-                    <i class="fas fa-robot mr-1"></i>${aiResult.feedback}
+                  <p class="text-sm text-purple-700 mt-2 bg-purple-50 p-2 rounded whitespace-pre-wrap break-words">
+                    <i class="fas fa-robot mr-1"></i>${escapeHtml(aiResult.feedback)}
                   </p>
                 ` : ''}
               </div>
@@ -3230,7 +3230,7 @@ function renderSubmissionCard(sub, assignment, questions, token) {
             <span class="font-semibold">AI Score: ${aiResults.totalScore}/${aiResults.maxScore} (${aiResults.percentage}%)</span>
           </div>
           ${aiResults.overallFeedback ? `
-            <p class="text-sm text-purple-600">${aiResults.overallFeedback}</p>
+            <p class="text-sm text-purple-600 whitespace-pre-wrap break-words">${escapeHtml(aiResults.overallFeedback)}</p>
           ` : ''}
         </div>
       ` : ''}
@@ -3444,8 +3444,8 @@ function openGradeModal(submissionId, maxPoints, suggestedScore, aiResults, ques
       return `
         <div class="flex items-center gap-3 bg-gray-50 rounded-lg p-3">
           <div class="flex-1 min-w-0">
-            <span class="text-sm font-medium text-gray-700">Q${idx + 1}: ${(q.text || '').substring(0, 80)}${(q.text || '').length > 80 ? '...' : ''}</span>
-            ${aiResult && aiResult.feedback ? `<p class="text-xs text-purple-600 mt-1 truncate"><i class="fas fa-robot mr-1"></i>${aiResult.feedback}</p>` : ''}
+            <span class="text-sm font-medium text-gray-700">Q${idx + 1}: ${escapeHtml((q.text || '').substring(0, 80))}${(q.text || '').length > 80 ? '...' : ''}</span>
+            ${aiResult && aiResult.feedback ? `<p class="text-xs text-purple-600 mt-1 truncate"><i class="fas fa-robot mr-1"></i>${escapeHtml(aiResult.feedback)}</p>` : ''}
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <input type="number" min="0" max="${qMax}" value="${qScore}" 
@@ -3489,7 +3489,7 @@ function openGradeModal(submissionId, maxPoints, suggestedScore, aiResults, ques
         <label class="block text-sm font-medium text-gray-700 mb-2">Overall Feedback</label>
         <textarea id="final-feedback" rows="3" 
                   class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500"
-                  placeholder="Add feedback for the student...">${savedFeedback || aiResults?.overallFeedback || ''}</textarea>
+                  placeholder="Add feedback for the student...">${escapeHtml(savedFeedback || aiResults?.overallFeedback || '')}</textarea>
       </div>
       
       <div class="flex gap-3">
@@ -4836,9 +4836,9 @@ window.viewSingleSubmission = async function(submissionId, assignmentId, totalPo
             return `
               <div class="bg-gray-50 rounded-lg p-4">
                 <div class="flex justify-between items-start">
-                  <div class="flex-1">
-                    <span class="text-sm font-semibold text-indigo-600">Q${idx + 1}: ${q.text || ''}</span>
-                    <p class="text-gray-800 mt-2 whitespace-pre-wrap">${a.answer || '(No answer)'}</p>
+                  <div class="flex-1 min-w-0">
+                    <span class="text-sm font-semibold text-indigo-600">Q${idx + 1}: ${escapeHtml(q.text || '')}</span>
+                    <p class="text-gray-800 mt-2 whitespace-pre-wrap break-words">${a.answer ? escapeHtml(a.answer) : '(No answer)'}</p>
                   </div>
                   ${aiResult ? `
                     <div class="ml-4 text-right flex-shrink-0">
@@ -4849,8 +4849,8 @@ window.viewSingleSubmission = async function(submissionId, assignmentId, totalPo
                   ` : ''}
                 </div>
                 ${aiResult?.feedback ? `
-                  <p class="text-sm text-purple-700 mt-2 bg-purple-50 p-2 rounded">
-                    <i class="fas fa-robot mr-1"></i>${aiResult.feedback}
+                  <p class="text-sm text-purple-700 mt-2 bg-purple-50 p-2 rounded whitespace-pre-wrap break-words">
+                    <i class="fas fa-robot mr-1"></i>${escapeHtml(aiResult.feedback)}
                   </p>
                 ` : ''}
               </div>
@@ -4863,7 +4863,7 @@ window.viewSingleSubmission = async function(submissionId, assignmentId, totalPo
                 <i class="fas fa-robot"></i>
                 <span class="font-semibold">AI Score: ${aiResults.totalScore}/${aiResults.maxScore} (${aiResults.percentage}%)</span>
               </div>
-              ${aiResults.overallFeedback ? `<p class="text-sm text-purple-600">${aiResults.overallFeedback}</p>` : ''}
+              ${aiResults.overallFeedback ? `<p class="text-sm text-purple-600 whitespace-pre-wrap break-words">${escapeHtml(aiResults.overallFeedback)}</p>` : ''}
             </div>
           ` : ''}
 
