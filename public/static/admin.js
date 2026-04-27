@@ -2461,6 +2461,15 @@ function renderAssignments(assignments, lessons) {
                     ${assignment.submission_count !== undefined ? `
                       <span><i class="fas fa-users mr-1"></i>${assignment.submission_count} submissions</span>
                     ` : ''}
+                    ${(() => {
+                      const sub = assignment.submission_count || 0;
+                      const graded = assignment.graded_count || 0;
+                      const ungraded = Math.max(0, sub - graded);
+                      if (sub === 0) return '';
+                      return ungraded > 0
+                        ? `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700"><i class="fas fa-exclamation-circle mr-1"></i>${ungraded} ungraded</span>`
+                        : `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700"><i class="fas fa-check-circle mr-1"></i>All graded</span>`;
+                    })()}
                   </div>
                 </div>
                 <div class="flex gap-2">
