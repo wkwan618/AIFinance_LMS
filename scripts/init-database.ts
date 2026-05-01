@@ -66,6 +66,7 @@ async function initDatabase() {
       'ALTER TABLE submissions ADD COLUMN IF NOT EXISTS attempt_number INTEGER DEFAULT 1',
       'ALTER TABLE submissions DROP CONSTRAINT IF EXISTS submissions_assignment_id_student_id_key',
       'CREATE UNIQUE INDEX IF NOT EXISTS idx_submissions_assignment_student_attempt ON submissions(assignment_id, student_id, attempt_number)',
+      'ALTER TABLE enrollments ADD COLUMN IF NOT EXISTS final_grade_override TEXT',
     ];
     for (const m of migrations) {
       try {

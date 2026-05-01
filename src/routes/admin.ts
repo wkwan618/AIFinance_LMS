@@ -718,7 +718,7 @@ admin.get('/grades/report/:cohortId', async (c: AuthContext) => {
     `, [cohortId]);
 
     const students = await query(`
-      SELECT u.id, u.full_name, u.student_id, u.email
+      SELECT u.id, u.full_name, u.student_id, u.email, e.final_grade_override
       FROM users u
       INNER JOIN enrollments e ON u.id = e.student_id
       WHERE e.cohort_id = $1 AND e.status = 'active' AND u.role = 'student' AND u.is_active = true
@@ -737,6 +737,38 @@ admin.get('/grades/report/:cohortId', async (c: AuthContext) => {
   } catch (error) {
     console.error('Grades report error:', error);
     return c.json<ApiResponse>({ success: false, error: 'Failed to load grades report' }, 500);
+  }
+});
+
+admin.put('/grades/report/:cohortId/override/:studentId', async (c: AuthContext) => {
+  try {
+    const cohortId = parseInt(c.req.param('cohortId'));
+    const studentId = parseInt(c.req.param('studentId'));
+    if (Number.isNaN(cohortId) || Number.isNaN(studentId)) {
+      return c.json<ApiResponse>({ success: false, error: 'Invalid cohort or student ID' }, 400);
+    }
+    const body = await c.req.json<{ final_grade_override?: string | null }>();
+    const raw = body.final_grade_override;
+    let value: string | null = null;
+    if (raw !== null && raw !== undefined && String(raw).trim() !== '') {
+      const v = String(raw).trim().toUpperCase();
+      const allowed = ['A+','A','A-','B+','B','B-','C+','C','C-','D+','D','D-','F'];
+      if (!allowed.includes(v)) {
+        return c.json<ApiResponse>({ success: false, error: 'Invalid grade. Use A+, A, A-, B+, B, B-, C+, C, C-, D+, D, D-, or F.' }, 400);
+      }
+      value = v;
+    }
+    const result = await execute(
+      'UPDATE enrollments SET final_grade_override = $1 WHERE student_id = $2 AND cohort_id = $3',
+      [value, studentId, cohortId]
+    );
+    if (!result || result.rowCount === 0) {
+      return c.json<ApiResponse>({ success: false, error: 'Enrollment not found' }, 404);
+    }
+    return c.json({ success: true, data: { final_grade_override: value } });
+  } catch (error) {
+    console.error('Override grade error:', error);
+    return c.json<ApiResponse>({ success: false, error: 'Failed to set override' }, 500);
   }
 });
 

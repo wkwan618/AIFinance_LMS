@@ -227,7 +227,7 @@ app.get('/admin', (c) => {
         </div>
 
         <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
-        <script src="/static/admin.js?v=20260501f"></script>
+        <script src="/static/admin.js?v=20260501h"></script>
     </body>
     </html>
   `);

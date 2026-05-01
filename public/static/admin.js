@@ -4839,9 +4839,24 @@ async function loadGradesReport() {
                           ${avgPct !== null ? `<div class="text-[10px] text-gray-500 mt-0.5">${totalEarned.toFixed(0)}/${totalPossible}</div>` : ''}
                         </td>
                         <td class="px-2 py-2 text-center bg-purple-50">
-                          ${letterGrade !== null
-                            ? `<span class="inline-block px-2.5 py-1 rounded-full text-sm font-bold ${letterColor}">${letterGrade}</span>`
-                            : '<span class="text-gray-300">—</span>'}
+                          ${(() => {
+                            const override = student.final_grade_override;
+                            const displayGrade = override || letterGrade;
+                            const displayColor = displayGrade === null ? 'text-gray-300' :
+                              displayGrade.startsWith('A') ? 'text-green-700 bg-green-100' :
+                              displayGrade.startsWith('B') ? 'text-blue-700 bg-blue-100' :
+                              displayGrade.startsWith('C') ? 'text-yellow-700 bg-yellow-100' :
+                              displayGrade.startsWith('D') ? 'text-red-700 bg-red-100' :
+                              'text-red-900 bg-red-200';
+                            const pill = displayGrade !== null
+                              ? `<span class="inline-block px-2.5 py-1 rounded-full text-sm font-bold ${displayColor}">${displayGrade}</span>`
+                              : '<span class="text-gray-300">—</span>';
+                            const overrideBadge = override
+                              ? `<div class="text-[9px] text-purple-600 font-semibold mt-0.5" title="Auto-calculated: ${escapeHtml(letterGrade || '—')}">OVERRIDE</div>`
+                              : '';
+                            const editBtn = `<button onclick="editFinalGradeOverride(${student.id})" class="ml-1 text-gray-400 hover:text-purple-600" title="Override final grade"><i class="fas fa-pen text-[10px]"></i></button>`;
+                            return `<div class="flex items-center justify-center">${pill}${editBtn}</div>${overrideBadge}`;
+                          })()}
                         </td>
                       </tr>
                     `;
@@ -4882,6 +4897,131 @@ async function loadGradesReport() {
     `;
   }
 }
+
+window.editFinalGradeOverride = async function(studentId) {
+  const data = window._gradesData;
+  if (!data) return;
+  const student = data.students.find(s => s.id === studentId);
+  if (!student) return;
+  const studentName = student.full_name || '';
+  const currentOverride = student.final_grade_override || null;
+
+  const totalPossible = data.assignments.reduce((sum, a) => sum + (parseFloat(a.total_points) || 0), 0);
+  let totalEarned = 0;
+  let gradedCount = 0;
+  data.assignments.forEach(a => {
+    const sub = data.subMap[studentId + '_' + a.id];
+    if (sub) {
+      const g = sub.final_grade ?? sub.grade;
+      if (g !== null && g !== undefined) {
+        totalEarned += parseFloat(g) || 0;
+        gradedCount += 1;
+      }
+    }
+  });
+  const avgPct = (gradedCount > 0 && totalPossible > 0) ? (totalEarned / totalPossible * 100) : null;
+  const autoGrade = avgPct === null ? null : (
+    avgPct >= 97 ? 'A+' : avgPct >= 93 ? 'A' : avgPct >= 90 ? 'A-' :
+    avgPct >= 87 ? 'B+' : avgPct >= 83 ? 'B' : avgPct >= 80 ? 'B-' :
+    avgPct >= 77 ? 'C+' : avgPct >= 73 ? 'C' : avgPct >= 70 ? 'C-' :
+    avgPct >= 67 ? 'D+' : avgPct >= 63 ? 'D' : 'D-'
+  );
+
+  const grades = ['A+','A','A-','B+','B','B-','C+','C','C-','D+','D','D-','F'];
+  const optionsHtml = grades.map(g => `
+    <button type="button" data-grade="${g}" class="grade-pick px-3 py-2 rounded-lg border-2 ${currentOverride === g ? 'border-purple-500 bg-purple-100 text-purple-800' : 'border-gray-200 hover:border-purple-300'} font-bold text-sm">${g}</button>
+  `).join('');
+
+  const modalHtml = `
+    <div id="override-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
+        <h3 class="text-xl font-bold text-gray-800 mb-1">Override Final Grade</h3>
+        <p class="text-sm text-gray-500 mb-4">${escapeHtml(studentName)}</p>
+        <div class="bg-gray-50 rounded-lg p-3 mb-4 text-sm">
+          <div class="text-gray-600">Auto-calculated grade: <span class="font-bold text-gray-800">${autoGrade || 'N/A'}</span></div>
+          ${currentOverride ? `<div class="text-purple-700 mt-1">Current override: <span class="font-bold">${escapeHtml(currentOverride)}</span></div>` : ''}
+        </div>
+        <label class="block text-sm font-semibold text-gray-700 mb-2">Select a letter grade:</label>
+        <div class="grid grid-cols-5 gap-2 mb-4">${optionsHtml}</div>
+        <div class="flex justify-between items-center gap-2 mt-6">
+          <button type="button" onclick="clearFinalGradeOverride(${studentId})" class="px-4 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg ${currentOverride ? '' : 'invisible'}">
+            <i class="fas fa-trash mr-1"></i>Clear Override
+          </button>
+          <div class="flex gap-2">
+            <button type="button" onclick="document.getElementById('override-modal').remove()" class="px-4 py-2 text-sm bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">Cancel</button>
+            <button type="button" id="save-override-btn" disabled class="px-4 py-2 text-sm bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+  let selectedGrade = currentOverride || null;
+  const saveBtn = document.getElementById('save-override-btn');
+  if (selectedGrade) saveBtn.disabled = false;
+
+  document.querySelectorAll('.grade-pick').forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedGrade = btn.dataset.grade;
+      document.querySelectorAll('.grade-pick').forEach(b => {
+        b.classList.remove('border-purple-500', 'bg-purple-100', 'text-purple-800');
+        b.classList.add('border-gray-200');
+      });
+      btn.classList.remove('border-gray-200');
+      btn.classList.add('border-purple-500', 'bg-purple-100', 'text-purple-800');
+      saveBtn.disabled = false;
+    });
+  });
+
+  saveBtn.addEventListener('click', async () => {
+    if (!selectedGrade) return;
+    await saveFinalGradeOverride(studentId, selectedGrade);
+  });
+};
+
+window.saveFinalGradeOverride = async function(studentId, grade) {
+  try {
+    const cohortId = window._gradesData?.cohortId;
+    if (!cohortId) return;
+    const res = await axios.put(`${API_BASE}/admin/grades/report/${cohortId}/override/${studentId}`,
+      { final_grade_override: grade },
+      { headers: { Authorization: `Bearer ${authToken}` } }
+    );
+    if (res.data.success) {
+      const student = window._gradesData.students.find(s => s.id === studentId);
+      if (student) student.final_grade_override = grade;
+      document.getElementById('override-modal')?.remove();
+      loadGradesReport();
+    } else {
+      alert(res.data.error || 'Failed to save');
+    }
+  } catch (error) {
+    alert(error.response?.data?.error || error.message || 'Failed to save override');
+  }
+};
+
+window.clearFinalGradeOverride = async function(studentId) {
+  if (!confirm('Clear the final grade override for this student? The auto-calculated grade will be used.')) return;
+  try {
+    const cohortId = window._gradesData?.cohortId;
+    if (!cohortId) return;
+    const res = await axios.put(`${API_BASE}/admin/grades/report/${cohortId}/override/${studentId}`,
+      { final_grade_override: null },
+      { headers: { Authorization: `Bearer ${authToken}` } }
+    );
+    if (res.data.success) {
+      const student = window._gradesData.students.find(s => s.id === studentId);
+      if (student) student.final_grade_override = null;
+      document.getElementById('override-modal')?.remove();
+      loadGradesReport();
+    } else {
+      alert(res.data.error || 'Failed to clear');
+    }
+  } catch (error) {
+    alert(error.response?.data?.error || error.message || 'Failed to clear override');
+  }
+};
 
 window.filterGradesTable = function() {
   const search = (document.getElementById('grades-search')?.value || '').toLowerCase().trim();

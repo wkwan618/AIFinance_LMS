@@ -31,7 +31,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Database
 - **Type**: PostgreSQL, accessed via the `pg` library.
-- **Schema**: Comprehensive schema covering users, cohorts, enrollments, lessons, assignments, submissions, attendance, feedback, Q&A (with `is_public` visibility), announcements, and notifications.
+- **Schema**: Comprehensive schema covering users, cohorts, enrollments (with `final_grade_override` for letter-grade overrides), lessons, assignments, submissions, attendance, feedback, Q&A (with `is_public` visibility), announcements, and notifications.
 - **Development/Production Sync**: A defined workflow for syncing activity data from production to development and propagating new content from development to production.
 
 ### Key Technical Implementations

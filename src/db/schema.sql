@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS enrollments (
   cohort_id INTEGER NOT NULL,
   enrollment_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   status TEXT CHECK(status IN ('active', 'completed', 'withdrawn')) DEFAULT 'active',
+  final_grade_override TEXT,
   FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
   FOREIGN KEY (cohort_id) REFERENCES cohorts(id) ON DELETE CASCADE,
   UNIQUE(student_id, cohort_id)
