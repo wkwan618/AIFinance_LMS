@@ -3411,17 +3411,17 @@ async function runAIGrade(submissionId) {
         if (modal) modal.remove();
         await window.viewSingleSubmission(submissionId, aid, pts, title);
       } else if (_currentGradingAssignment) {
-        const scrollArea = document.getElementById('submissions-scroll-area');
-        const savedScroll = scrollArea ? scrollArea.scrollTop : 0;
         await viewSubmissions(_currentGradingAssignment);
-        const newScrollArea = document.getElementById('submissions-scroll-area');
-        if (newScrollArea) {
-          newScrollArea.scrollTop = savedScroll;
-          const card = document.getElementById('submission-' + submissionId);
-          if (card) {
-            card.classList.add('ring-2', 'ring-green-400');
-            setTimeout(() => card.classList.remove('ring-2', 'ring-green-400'), 2000);
-          }
+        const card = document.getElementById('submission-' + submissionId);
+        if (card) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          card.classList.add('ring-2', 'ring-green-400');
+          setTimeout(() => card.classList.remove('ring-2', 'ring-green-400'), 4000);
+          const banner = document.createElement('div');
+          banner.className = 'mb-3 px-3 py-2 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800 flex items-center gap-2';
+          banner.innerHTML = '<i class="fas fa-check-circle"></i><span>AI grading complete. Score: <strong>' + d.totalScore + '/' + d.maxScore + '</strong>. Review below and click <strong>Update Grade</strong> to confirm or adjust.</span>';
+          card.insertBefore(banner, card.firstChild);
+          setTimeout(() => banner.remove(), 8000);
         }
       } else {
         btn.disabled = false;
