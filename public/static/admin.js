@@ -4747,7 +4747,8 @@ async function loadGradesReport() {
               <table class="min-w-full text-sm" id="grades-table">
                 <thead class="bg-gray-50 sticky top-0">
                   <tr>
-                    <th class="px-2 py-2 text-left font-medium text-gray-600 whitespace-nowrap sticky left-0 bg-gray-50 z-10 min-w-[180px]">Student</th>
+                    <th class="px-2 py-2 text-center font-medium text-gray-600 whitespace-nowrap sticky left-0 bg-gray-50 z-10 w-[60px] min-w-[60px]">Photo</th>
+                    <th class="px-2 py-2 text-left font-medium text-gray-600 whitespace-nowrap sticky left-[60px] bg-gray-50 z-10 min-w-[180px]">Student</th>
                     ${assignments.map((a, i) => `
                       <th class="px-1.5 py-2 text-center font-medium text-gray-600 align-bottom cursor-pointer hover:text-indigo-600 w-[90px] min-w-[90px] max-w-[90px]" 
                           data-aid="${a.id}" data-title="${(a.title || '').replace(/"/g, '&quot;')}" data-pts="${a.total_points}"
@@ -4778,17 +4779,15 @@ async function loadGradesReport() {
 
                     return `
                       <tr class="hover:bg-gray-50 grades-row" data-name="${(student.full_name || '').toLowerCase()}" data-sid="${(student.student_id || '').toLowerCase()}">
-                        <td class="px-2 py-1.5 whitespace-nowrap sticky left-0 bg-white z-10">
-                          <div class="flex items-center gap-2">
-                            <div class="w-7 h-7 rounded-full overflow-hidden bg-indigo-100 flex-shrink-0 flex items-center justify-center">
-                              <img src="/api/users/${student.id}/photo" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                              <span style="display:none" class="text-xs font-bold text-indigo-600 w-full h-full flex items-center justify-center">${(student.full_name || '').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}</span>
-                            </div>
-                            <div>
-                              <div class="text-sm font-medium text-gray-900">${student.full_name}</div>
-                              <div class="text-xs text-gray-400">${student.student_id || ''}</div>
-                            </div>
+                        <td class="px-2 py-1.5 text-center sticky left-0 bg-white z-10">
+                          <div class="w-10 h-10 rounded-full overflow-hidden bg-indigo-100 flex-shrink-0 flex items-center justify-center mx-auto">
+                            <img src="/api/users/${student.id}/photo" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            <span style="display:none" class="text-sm font-bold text-indigo-600 w-full h-full flex items-center justify-center">${(student.full_name || '').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}</span>
                           </div>
+                        </td>
+                        <td class="px-2 py-1.5 whitespace-nowrap sticky left-[60px] bg-white z-10">
+                          <div class="text-sm font-medium text-gray-900">${student.full_name}</div>
+                          <div class="text-xs text-gray-400">${student.student_id || ''}</div>
                         </td>
                         ${studentGrades.map(g => {
                           const sub = g.submission;
@@ -4822,7 +4821,7 @@ async function loadGradesReport() {
                 </tbody>
                 <tfoot class="bg-gray-50 border-t-2">
                   <tr>
-                    <td class="px-3 py-3 font-semibold text-gray-700 sticky left-0 bg-gray-50 z-10">Assignment Stats</td>
+                    <td colspan="2" class="px-3 py-3 font-semibold text-gray-700 sticky left-0 bg-gray-50 z-10">Assignment Stats</td>
                     ${assignmentStats.map(a => `
                       <td class="px-3 py-3 text-center">
                         <div class="text-xs text-gray-500">${a.submissionCount}/${students.length} submitted</div>
