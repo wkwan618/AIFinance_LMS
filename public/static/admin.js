@@ -1698,7 +1698,7 @@ async function loadAttendance() {
                         <td class="px-4 py-3 whitespace-nowrap">
                           <div class="flex items-center gap-3">
                             <div class="w-8 h-8 rounded-full overflow-hidden bg-indigo-100 flex-shrink-0 flex items-center justify-center">
-                              <img src="/api/users/${s.user_id}/photo" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                              <img src="/api/users/${s.user_id}/photo?token=${authToken}" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                               <span style="display:none" class="text-xs font-bold text-indigo-600 w-full h-full flex items-center justify-center">${(s.full_name || '').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}</span>
                             </div>
                             <div>
@@ -4781,7 +4781,7 @@ async function loadGradesReport() {
                       <tr class="hover:bg-gray-50 grades-row" data-name="${(student.full_name || '').toLowerCase()}" data-sid="${(student.student_id || '').toLowerCase()}">
                         <td class="px-2 py-1.5 text-center sticky left-0 bg-white z-10">
                           <div class="w-10 h-10 rounded-full overflow-hidden bg-indigo-100 flex-shrink-0 flex items-center justify-center mx-auto">
-                            <img src="/api/users/${student.id}/photo" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            <img src="/api/users/${student.id}/photo?token=${authToken}" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                             <span style="display:none" class="text-sm font-bold text-indigo-600 w-full h-full flex items-center justify-center">${(student.full_name || '').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}</span>
                           </div>
                         </td>
