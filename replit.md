@@ -21,7 +21,7 @@ Preferred communication style: Simple, everyday language.
     - **Q&A System**: Students can ask questions (public or private), professors can reply and resolve them. Public questions are visible to all cohort members; private questions are only visible to the student and professor. Visibility badges (Public/Private) displayed on question cards.
     - **In-App Notifications**: Bell icon with unread badge count in both student and professor nav bars. Notifications created when questions are posted (notifies professors), replies are added (notifies students), and follow-ups are posted. Dropdown shows recent notifications with click-to-navigate. Polling every 60 seconds for new notifications.
     - **Announcements**: Professors can post global or cohort-specific announcements.
-    - **Email System**: Professors can email students via SendGrid with customizable templates and logging.
+    - **Email System**: Professors can email students via SendGrid with customizable templates and logging. Includes "Missing Assignment Reminders" — auto-generates per-student personalized emails listing each student's missing assignments (with due dates and past-due flagging), with preview-and-confirm flow.
 
 ### Frontend
 - **Technology**: Vanilla JavaScript with server-rendered HTML pages.

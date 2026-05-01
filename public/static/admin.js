@@ -5416,6 +5416,13 @@ async function loadEmailPanel() {
         </div>
 
         <div class="space-y-6">
+          <div class="bg-amber-50 border border-amber-200 rounded-lg p-4">
+            <h3 class="font-bold text-base mb-2 text-amber-900"><i class="fas fa-bell mr-1"></i>Auto Reminders</h3>
+            <p class="text-xs text-amber-800 mb-3">Send each student a personalized email listing their missing assignments.</p>
+            <button onclick="openMissingAssignmentReminder()" class="w-full bg-amber-600 text-white px-4 py-2 rounded-lg hover:bg-amber-700 text-sm font-semibold">
+              <i class="fas fa-paper-plane mr-1"></i>Email Missing Assignments
+            </button>
+          </div>
           <div>
             <h3 class="font-bold text-lg mb-3"><i class="fas fa-bookmark mr-1 text-emerald-500"></i>Saved Templates</h3>
             <div id="saved-templates-list" class="space-y-2">
@@ -5809,6 +5816,205 @@ function wrapEmailHtml(body) {
     </div>
   </div>`;
 }
+
+window.openMissingAssignmentReminder = async function() {
+  let cohortsOptions = '';
+  try {
+    const cohortsRes = await axios.get(`${API_BASE}/admin/cohorts`, { headers: { Authorization: `Bearer ${authToken}` } });
+    const cohorts = cohortsRes.data.data?.cohorts || [];
+    cohortsOptions = cohorts.map(c => `<option value="${c.id}">${escapeHtml(c.name)} (${c.year})</option>`).join('');
+  } catch (e) {}
+
+  const modalHtml = `
+    <div id="missing-reminder-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+      <div class="bg-white rounded-xl shadow-xl max-w-3xl w-full my-8 flex flex-col max-h-[90vh]">
+        <div class="p-6 border-b">
+          <div class="flex justify-between items-start">
+            <div>
+              <h3 class="text-xl font-bold text-gray-800"><i class="fas fa-bell text-amber-600 mr-2"></i>Missing Assignment Reminders</h3>
+              <p class="text-sm text-gray-500 mt-1">Each student gets their own personalized list. Students with no missing assignments are skipped.</p>
+            </div>
+            <button onclick="document.getElementById('missing-reminder-modal').remove()" class="text-gray-400 hover:text-gray-600">
+              <i class="fas fa-times text-xl"></i>
+            </button>
+          </div>
+        </div>
+        <div class="p-6 overflow-y-auto flex-1 space-y-4">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-1">Cohort</label>
+              <select id="missing-reminder-cohort" class="w-full border rounded-lg px-3 py-2 text-sm">${cohortsOptions}</select>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-1">Filter</label>
+              <label class="flex items-center gap-2 mt-2 text-sm">
+                <input type="checkbox" id="missing-reminder-past-due"> Only past-due assignments
+              </label>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Subject <span class="font-normal text-gray-400">(optional, defaults to "Reminder: You have N missing assignment(s)")</span></label>
+            <input type="text" id="missing-reminder-subject" class="w-full border rounded-lg px-3 py-2 text-sm" placeholder='Reminder: You have N missing assignment(s)'>
+          </div>
+          <div>
+            <button onclick="loadMissingAssignmentPreview()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 text-sm font-semibold">
+              <i class="fas fa-search mr-1"></i>Preview Recipients
+            </button>
+          </div>
+          <div id="missing-reminder-preview" class="hidden border-t pt-4"></div>
+        </div>
+        <div class="p-4 border-t bg-gray-50 flex justify-end gap-2 rounded-b-xl">
+          <button onclick="document.getElementById('missing-reminder-modal').remove()" class="px-4 py-2 text-sm bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">Cancel</button>
+          <button id="missing-reminder-send-btn" onclick="sendMissingAssignmentReminders()" disabled class="px-5 py-2 text-sm bg-amber-600 text-white rounded-lg hover:bg-amber-700 font-semibold disabled:opacity-40 disabled:cursor-not-allowed">
+            <i class="fas fa-paper-plane mr-1"></i>Send Emails
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.insertAdjacentHTML('beforeend', modalHtml);
+};
+
+window.loadMissingAssignmentPreview = async function() {
+  const cohortId = parseInt(document.getElementById('missing-reminder-cohort').value);
+  const onlyPastDue = document.getElementById('missing-reminder-past-due').checked;
+  const previewDiv = document.getElementById('missing-reminder-preview');
+  previewDiv.classList.remove('hidden');
+  previewDiv.innerHTML = '<p class="text-sm text-gray-500"><i class="fas fa-spinner fa-spin mr-2"></i>Computing missing assignments...</p>';
+
+  try {
+    const res = await axios.post(`${API_BASE}/admin/email/missing-assignments`,
+      { cohort_id: cohortId, only_past_due: onlyPastDue, dry_run: true },
+      { headers: { Authorization: `Bearer ${authToken}` } }
+    );
+    if (!res.data.success) throw new Error(res.data.error || 'Failed');
+    const { recipients_count, total_missing, previews, sample_email } = res.data.data;
+    window._missingReminderPreviews = previews;
+    window._missingReminderConfig = { cohortId, onlyPastDue };
+
+    const rows = previews.map(p => `
+      <tr class="border-b hover:bg-gray-50">
+        <td class="px-3 py-2">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" class="missing-reminder-include" data-sid="${p.student_id}" checked>
+            <div>
+              <div class="text-sm font-medium text-gray-900">${escapeHtml(p.full_name)}</div>
+              <div class="text-xs text-gray-500">${escapeHtml(p.email)}</div>
+            </div>
+          </label>
+        </td>
+        <td class="px-3 py-2 text-center">
+          <span class="inline-block bg-red-100 text-red-700 text-xs font-bold px-2 py-1 rounded-full">${p.missing_count}</span>
+        </td>
+        <td class="px-3 py-2 text-xs text-gray-600">${p.missing_titles.map(t => escapeHtml(t)).join(' &middot; ')}</td>
+      </tr>
+    `).join('');
+
+    previewDiv.innerHTML = `
+      <div class="flex justify-between items-center mb-3">
+        <div>
+          <div class="text-sm font-semibold text-gray-800">${recipients_count} student${recipients_count === 1 ? '' : 's'} will receive an email</div>
+          <div class="text-xs text-gray-500">Total ${total_missing} missing-assignment line${total_missing === 1 ? '' : 's'} across all recipients</div>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="toggleAllMissingReminders(true)" class="text-xs text-indigo-600 hover:underline">Select All</button>
+          <button onclick="toggleAllMissingReminders(false)" class="text-xs text-gray-600 hover:underline">Deselect All</button>
+          <button onclick="showMissingReminderSamplePreview()" class="text-xs text-purple-600 hover:underline"><i class="fas fa-eye mr-1"></i>Preview Sample Email</button>
+        </div>
+      </div>
+      <div class="border rounded-lg overflow-hidden max-h-80 overflow-y-auto">
+        <table class="min-w-full text-sm">
+          <thead class="bg-gray-50 sticky top-0">
+            <tr>
+              <th class="px-3 py-2 text-left font-semibold text-gray-600">Student</th>
+              <th class="px-3 py-2 text-center font-semibold text-gray-600">Missing</th>
+              <th class="px-3 py-2 text-left font-semibold text-gray-600">Assignments</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `;
+    window._missingReminderSampleHtml = sample_email?.html || '';
+    document.getElementById('missing-reminder-send-btn').disabled = false;
+  } catch (err) {
+    previewDiv.innerHTML = `<div class="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700">${escapeHtml(err.response?.data?.error || err.message || 'Failed to load preview')}</div>`;
+    document.getElementById('missing-reminder-send-btn').disabled = true;
+  }
+};
+
+window.toggleAllMissingReminders = function(checked) {
+  document.querySelectorAll('.missing-reminder-include').forEach(cb => cb.checked = checked);
+};
+
+window.showMissingReminderSamplePreview = function() {
+  const sampleHtml = window._missingReminderSampleHtml || '<p>No sample available</p>';
+  const existing = document.getElementById('missing-reminder-sample-modal');
+  if (existing) existing.remove();
+  const wrap = document.createElement('div');
+  wrap.id = 'missing-reminder-sample-modal';
+  wrap.className = 'fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-[60] p-4';
+  wrap.innerHTML = `
+    <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full flex flex-col" style="max-height:90vh;">
+      <div class="p-4 border-b flex justify-between items-center">
+        <h4 class="font-bold text-gray-800"><i class="fas fa-eye text-purple-600 mr-2"></i>Sample Email Preview</h4>
+        <button id="missing-reminder-sample-close" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times text-xl"></i></button>
+      </div>
+      <div class="flex-1 overflow-hidden bg-gray-100 p-4">
+        <iframe id="missing-reminder-sample-iframe" sandbox="" class="w-full h-full border rounded bg-white" style="min-height:500px;"></iframe>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(wrap);
+  const iframe = document.getElementById('missing-reminder-sample-iframe');
+  iframe.srcdoc = `<html><head><meta charset="utf-8"><title>Preview</title></head><body style="margin:20px;background:#f3f4f6;font-family:Arial,sans-serif;">${sampleHtml}</body></html>`;
+  document.getElementById('missing-reminder-sample-close').onclick = () => wrap.remove();
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.remove(); });
+};
+
+window.sendMissingAssignmentReminders = async function() {
+  const includeIds = Array.from(document.querySelectorAll('.missing-reminder-include')).filter(cb => cb.checked).map(cb => parseInt(cb.dataset.sid));
+  const allIds = (window._missingReminderPreviews || []).map(p => p.student_id);
+  const excludeIds = allIds.filter(id => !includeIds.includes(id));
+
+  if (includeIds.length === 0) {
+    alert('No recipients selected');
+    return;
+  }
+  if (!confirm(`Send personalized missing-assignment emails to ${includeIds.length} student${includeIds.length === 1 ? '' : 's'}?`)) return;
+
+  const cfg = window._missingReminderConfig;
+  const subject = document.getElementById('missing-reminder-subject').value.trim();
+  const sendBtn = document.getElementById('missing-reminder-send-btn');
+  sendBtn.disabled = true;
+  sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Sending...';
+
+  try {
+    const res = await axios.post(`${API_BASE}/admin/email/missing-assignments`,
+      {
+        cohort_id: cfg.cohortId,
+        only_past_due: cfg.onlyPastDue,
+        subject: subject || undefined,
+        exclude_student_ids: excludeIds,
+      },
+      { headers: { Authorization: `Bearer ${authToken}` } }
+    );
+    if (res.data.success) {
+      const { sent, failed, total } = res.data.data;
+      alert(`Done! Sent ${sent}/${total} emails.${failed > 0 ? ` ${failed} failed.` : ''}`);
+      document.getElementById('missing-reminder-modal').remove();
+      loadEmailLog?.();
+    } else {
+      alert(res.data.error || 'Send failed');
+      sendBtn.disabled = false;
+      sendBtn.innerHTML = '<i class="fas fa-paper-plane mr-1"></i>Send Emails';
+    }
+  } catch (err) {
+    alert(err.response?.data?.error || err.message || 'Send failed');
+    sendBtn.disabled = false;
+    sendBtn.innerHTML = '<i class="fas fa-paper-plane mr-1"></i>Send Emails';
+  }
+};
 
 async function sendTestEmail() {
   const testInput = document.getElementById('test-email-address');
