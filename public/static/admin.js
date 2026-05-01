@@ -3023,7 +3023,7 @@ function sortSubmissions(mode) {
   cards.forEach(c => list.appendChild(c));
 }
 
-async function viewSubmissions(assignment) {
+async function viewSubmissions(assignment, preserveState) {
   _currentGradingAssignment = assignment;
   _singleSubmissionId = null;
   const token = localStorage.getItem('authToken');
@@ -3060,15 +3060,13 @@ async function viewSubmissions(assignment) {
           <div>
             <h2 class="text-2xl font-bold text-gray-800">Submissions: ${assignment.title}</h2>
             <p class="text-gray-500 mt-1">
-              ${submissions.length} submission(s)
-              <span class="ml-2 px-2 py-0.5 rounded-full text-xs font-semibold ${ungradedCount > 0 ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'}">
+              <span id="submissions-total-label">${submissions.length} submission(s)</span>
+              <span id="submissions-ungraded-chip" class="ml-2 px-2 py-0.5 rounded-full text-xs font-semibold ${ungradedCount > 0 ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'}">
                 ${ungradedCount > 0 ? ungradedCount + ' ungraded' : 'All graded'}
               </span>
-              ${resubmissionCount > 0 ? `
-                <span class="ml-2 px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700">
-                  ${resubmissionCount} resubmission${resubmissionCount > 1 ? 's' : ''}
-                </span>
-              ` : ''}
+              <span id="submissions-resub-chip" class="ml-2 px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700" style="${resubmissionCount > 0 ? '' : 'display:none;'}">
+                ${resubmissionCount} resubmission${resubmissionCount === 1 ? '' : 's'}
+              </span>
             </p>
           </div>
           <div class="flex items-center gap-3">
@@ -3089,24 +3087,23 @@ async function viewSubmissions(assignment) {
             <span class="text-sm font-medium text-gray-600 mr-2">Filter:</span>
             <button onclick="filterSubmissions('all')" data-filter="all"
                     class="submission-filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-indigo-600 text-white">
-              All (${submissions.length})
+              All (<span class="filter-count-all">${submissions.length}</span>)
             </button>
             <button onclick="filterSubmissions('ungraded')" data-filter="ungraded"
                     class="submission-filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-white border border-amber-300 text-amber-700 hover:bg-amber-50">
-              <i class="fas fa-exclamation-circle mr-1"></i>Ungraded (${ungradedCount})
+              <i class="fas fa-exclamation-circle mr-1"></i>Ungraded (<span class="filter-count-ungraded">${ungradedCount}</span>)
             </button>
             <button onclick="filterSubmissions('graded')" data-filter="graded"
                     class="submission-filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-white border border-green-300 text-green-700 hover:bg-green-50">
-              <i class="fas fa-check mr-1"></i>Graded (${gradedCount})
+              <i class="fas fa-check mr-1"></i>Graded (<span class="filter-count-graded">${gradedCount}</span>)
             </button>
-            ${resubmissionCount > 0 ? `
-              <button onclick="filterSubmissions('resubmission')" data-filter="resubmission"
-                      class="submission-filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-white border border-purple-300 text-purple-700 hover:bg-purple-50">
-                <i class="fas fa-redo mr-1"></i>Resubmissions (${resubmissionCount})
-              </button>
-            ` : ''}
+            <button onclick="filterSubmissions('resubmission')" data-filter="resubmission"
+                    class="submission-filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-white border border-purple-300 text-purple-700 hover:bg-purple-50"
+                    style="${resubmissionCount > 0 ? '' : 'display:none;'}">
+              <i class="fas fa-redo mr-1"></i>Resubmissions (<span class="filter-count-resubmission">${resubmissionCount}</span>)
+            </button>
             <span class="ml-auto text-sm text-gray-600">Sort:</span>
-            <select onchange="sortSubmissions(this.value)" class="text-xs border rounded px-2 py-1">
+            <select id="submissions-sort-select" onchange="sortSubmissions(this.value)" class="text-xs border rounded px-2 py-1">
               <option value="ungraded-first">Ungraded first</option>
               <option value="newest">Newest first</option>
               <option value="oldest">Oldest first</option>
@@ -3136,10 +3133,134 @@ async function viewSubmissions(assignment) {
     `;
     
     document.body.appendChild(modal);
+
+    if (preserveState) {
+      if (preserveState.sort) {
+        const sel = document.getElementById('submissions-sort-select');
+        if (sel) {
+          sel.value = preserveState.sort;
+          sortSubmissions(preserveState.sort);
+        }
+      }
+      if (preserveState.filter && preserveState.filter !== 'all') {
+        filterSubmissions(preserveState.filter);
+      }
+      if (typeof preserveState.scrollTop === 'number') {
+        const scrollArea = document.getElementById('submissions-scroll-area');
+        if (scrollArea) scrollArea.scrollTop = preserveState.scrollTop;
+      }
+    }
   } catch (error) {
     console.error('Error loading submissions:', error);
     alert('Failed to load submissions');
   }
+}
+
+function _getActiveSubmissionFilter() {
+  const btn = document.querySelector('.submission-filter-btn.bg-indigo-600');
+  return btn ? (btn.dataset.filter || 'all') : 'all';
+}
+
+function _captureSubmissionsModalState() {
+  const scrollArea = document.getElementById('submissions-scroll-area');
+  const sel = document.getElementById('submissions-sort-select');
+  return {
+    filter: _getActiveSubmissionFilter(),
+    sort: sel ? sel.value : null,
+    scrollTop: scrollArea ? scrollArea.scrollTop : 0,
+  };
+}
+
+function _recountAndUpdateSubmissionUI() {
+  const list = document.getElementById('submissions-list');
+  if (!list) return;
+  const cards = Array.from(list.querySelectorAll('[id^="submission-"]'));
+  const total = cards.length;
+  let graded = 0, ungraded = 0, resubmission = 0;
+  cards.forEach(c => {
+    if ((c.dataset.status || 'submitted') === 'graded') graded++;
+    else ungraded++;
+    if (parseInt(c.dataset.attempt || '1') > 1) resubmission++;
+  });
+
+  const totalLabel = document.getElementById('submissions-total-label');
+  if (totalLabel) totalLabel.textContent = `${total} submission(s)`;
+
+  const ungradedChip = document.getElementById('submissions-ungraded-chip');
+  if (ungradedChip) {
+    ungradedChip.textContent = ungraded > 0 ? `${ungraded} ungraded` : 'All graded';
+    ungradedChip.classList.remove('bg-amber-100', 'text-amber-700', 'bg-green-100', 'text-green-700');
+    if (ungraded > 0) ungradedChip.classList.add('bg-amber-100', 'text-amber-700');
+    else ungradedChip.classList.add('bg-green-100', 'text-green-700');
+  }
+
+  const resubChip = document.getElementById('submissions-resub-chip');
+  if (resubChip) {
+    if (resubmission > 0) {
+      resubChip.textContent = `${resubmission} resubmission${resubmission === 1 ? '' : 's'}`;
+      resubChip.style.display = '';
+    } else {
+      resubChip.style.display = 'none';
+    }
+  }
+
+  const setCount = (cls, n) => {
+    document.querySelectorAll('.' + cls).forEach(el => { el.textContent = String(n); });
+  };
+  setCount('filter-count-all', total);
+  setCount('filter-count-ungraded', ungraded);
+  setCount('filter-count-graded', graded);
+  setCount('filter-count-resubmission', resubmission);
+
+  const resubFilterBtn = document.querySelector('.submission-filter-btn[data-filter="resubmission"]');
+  if (resubFilterBtn) resubFilterBtn.style.display = resubmission > 0 ? '' : 'none';
+}
+
+function _updateSubmissionCardToGraded(submissionId, score, maxPoints) {
+  const card = document.getElementById('submission-' + submissionId);
+  if (!card) return null;
+
+  card.dataset.status = 'graded';
+  card.classList.remove('border-amber-300', 'bg-amber-50/30', 'border-l-4', 'border-l-amber-500');
+
+  const needsBadge = card.querySelector('.submission-needs-grading-badge');
+  if (needsBadge) needsBadge.remove();
+
+  const statusBadge = card.querySelector('.submission-status-badge');
+  if (statusBadge) {
+    statusBadge.classList.remove('bg-blue-100', 'text-blue-800', 'bg-gray-100', 'text-gray-800');
+    statusBadge.classList.add('bg-green-100', 'text-green-800');
+    statusBadge.textContent = 'GRADED';
+  }
+
+  if (score !== null && score !== undefined && score !== '') {
+    let scoreDisplay = card.querySelector('.submission-score-display');
+    const max = maxPoints != null ? maxPoints : (scoreDisplay ? scoreDisplay.dataset.max : '');
+    if (scoreDisplay) {
+      scoreDisplay.dataset.max = max;
+      scoreDisplay.textContent = `${score}/${max}`;
+    } else {
+      const headerRight = card.querySelector('.submission-card-header-right')
+        || card.querySelector('.flex.items-center.gap-3');
+      if (headerRight) {
+        const scoreSpan = document.createElement('span');
+        scoreSpan.className = 'text-lg font-bold text-indigo-600 submission-score-display';
+        scoreSpan.dataset.max = max;
+        scoreSpan.textContent = `${score}/${max}`;
+        headerRight.appendChild(scoreSpan);
+      }
+    }
+  }
+
+  const aiLabel = card.querySelector('.submission-ai-grade-label');
+  if (aiLabel) aiLabel.textContent = 'Re-run AI Grading';
+  const finalizeLabel = card.querySelector('.submission-finalize-label');
+  if (finalizeLabel) finalizeLabel.textContent = 'Update Grade';
+
+  card.classList.add('ring-2', 'ring-green-400');
+  setTimeout(() => card.classList.remove('ring-2', 'ring-green-400'), 4000);
+
+  return card;
 }
 
 const _subGradeData = {};
@@ -3181,12 +3302,12 @@ function renderSubmissionCard(sub, assignment, questions, token) {
           <h4 class="font-semibold text-gray-800">
             ${sub.student_name || 'Unknown Student'}
             ${isResubmission ? `<span class="ml-2 px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700"><i class="fas fa-redo mr-1"></i>Attempt ${attemptNum}</span>` : ''}
-            ${sub.status !== 'graded' ? `<span class="ml-2 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800"><i class="fas fa-exclamation-circle mr-1"></i>Needs grading</span>` : ''}
+            ${sub.status !== 'graded' ? `<span class="ml-2 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 submission-needs-grading-badge"><i class="fas fa-exclamation-circle mr-1"></i>Needs grading</span>` : ''}
           </h4>
           <p class="text-sm text-gray-500">Submitted: ${new Date(sub.submitted_at).toLocaleString()}</p>
         </div>
-        <div class="flex items-center gap-3">
-          <span class="px-3 py-1 rounded-full text-sm font-semibold ${
+        <div class="flex items-center gap-3 submission-card-header-right">
+          <span class="px-3 py-1 rounded-full text-sm font-semibold submission-status-badge ${
             sub.status === 'graded' ? 'bg-green-100 text-green-800' :
             sub.status === 'submitted' ? 'bg-blue-100 text-blue-800' :
             'bg-gray-100 text-gray-800'
@@ -3277,13 +3398,13 @@ function renderSubmissionCard(sub, assignment, questions, token) {
       <div class="flex gap-2 mt-3">
         ${assignment.ai_grading_enabled ? `
           <button onclick="runAIGrade(${sub.id})" 
-                  class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
-            <i class="fas fa-robot mr-2"></i>${aiResults ? 'Re-run AI Grading' : 'Run AI Grading'}
+                  class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors submission-ai-grade-btn">
+            <i class="fas fa-robot mr-2"></i><span class="submission-ai-grade-label">${aiResults ? 'Re-run AI Grading' : 'Run AI Grading'}</span>
           </button>
         ` : ''}
         <button onclick="openGradeModalForSub(${sub.id})" 
-                class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
-          <i class="fas fa-check-circle mr-2"></i>${sub.status === 'graded' ? 'Update Grade' : 'Finalize Grade'}
+                class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors submission-finalize-btn">
+          <i class="fas fa-check-circle mr-2"></i><span class="submission-finalize-label">${sub.status === 'graded' ? 'Update Grade' : 'Finalize Grade'}</span>
         </button>
       </div>
     </div>
@@ -3369,15 +3490,17 @@ async function pollRegradeProgress(assignmentId, total) {
         if (btn) btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i>${d.graded}/${d.total} graded...`;
         
         if (d.done) {
+          const savedState = _captureSubmissionsModalState();
           alert(`Recalculation complete!\n\n${d.graded} graded successfully${d.failed > 0 ? '\n' + d.failed + ' failed' : ''}\nTotal: ${d.total} submissions`);
           if (_currentGradingAssignment) {
-            await viewSubmissions(_currentGradingAssignment);
+            await viewSubmissions(_currentGradingAssignment, savedState);
           }
           return;
         }
       } else {
+        const savedState = _captureSubmissionsModalState();
         if (_currentGradingAssignment) {
-          await viewSubmissions(_currentGradingAssignment);
+          await viewSubmissions(_currentGradingAssignment, savedState);
         }
         return;
       }
@@ -3411,18 +3534,27 @@ async function runAIGrade(submissionId) {
         if (modal) modal.remove();
         await window.viewSingleSubmission(submissionId, aid, pts, title);
       } else if (_currentGradingAssignment) {
-        await viewSubmissions(_currentGradingAssignment);
-        const card = document.getElementById('submission-' + submissionId);
+        if (_subGradeData[submissionId]) {
+          _subGradeData[submissionId].suggestedScore = d.totalScore;
+          _subGradeData[submissionId].aiResults = d;
+        }
+        const card = _updateSubmissionCardToGraded(submissionId, d.totalScore, d.maxScore);
         if (card) {
           card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          card.classList.add('ring-2', 'ring-green-400');
-          setTimeout(() => card.classList.remove('ring-2', 'ring-green-400'), 4000);
           const banner = document.createElement('div');
           banner.className = 'mb-3 px-3 py-2 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800 flex items-center gap-2';
           banner.innerHTML = '<i class="fas fa-check-circle"></i><span>AI grading complete. Score: <strong>' + d.totalScore + '/' + d.maxScore + '</strong>. Review below and click <strong>Update Grade</strong> to confirm or adjust.</span>';
           card.insertBefore(banner, card.firstChild);
           setTimeout(() => banner.remove(), 8000);
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-robot mr-2"></i><span class="submission-ai-grade-label">Re-run AI Grading</span>';
+          }
+        } else if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fas fa-robot mr-2"></i><span class="submission-ai-grade-label">Re-run AI Grading</span>';
         }
+        _recountAndUpdateSubmissionUI();
       } else {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-robot mr-2"></i>Run AI Grading';
@@ -3555,37 +3687,18 @@ async function finalizeGrade(submissionId) {
     
     if (response.data.success) {
       document.getElementById('grade-modal').remove();
-      const card = document.getElementById('submission-' + submissionId);
+      const numericScore = parseInt(score);
+      const maxPts = _subGradeData[submissionId]?.maxPoints || '';
+      const card = _updateSubmissionCardToGraded(submissionId, numericScore, maxPts);
       if (card) {
-        const scoreDisplay = card.querySelector('.submission-score-display');
-        if (scoreDisplay) {
-          scoreDisplay.textContent = `${parseInt(score)}/${scoreDisplay.dataset.max || ''}`;
-        } else {
-          const headerRight = card.querySelector('.flex.items-center.gap-3');
-          if (headerRight) {
-            const maxPts = _subGradeData[submissionId]?.maxPoints || '';
-            const scoreSpan = document.createElement('span');
-            scoreSpan.className = 'text-lg font-bold text-indigo-600 submission-score-display';
-            scoreSpan.dataset.max = maxPts;
-            scoreSpan.textContent = `${parseInt(score)}/${maxPts}`;
-            headerRight.appendChild(scoreSpan);
-          }
+        if (_subGradeData[submissionId]) {
+          _subGradeData[submissionId].suggestedScore = numericScore;
+          _subGradeData[submissionId].savedFeedback = feedback || '';
         }
-        const statusBadge = card.querySelector('[class*="rounded-full"][class*="font-semibold"]');
-        if (statusBadge) {
-          statusBadge.className = 'px-3 py-1 rounded-full text-sm font-semibold bg-green-100 text-green-800';
-          statusBadge.textContent = 'GRADED';
-        }
-        card.classList.remove('border-amber-300', 'bg-amber-50/30');
-        card.classList.add('ring-2', 'ring-green-400');
-        card.dataset.status = 'graded';
-        setTimeout(() => card.classList.remove('ring-2', 'ring-green-400'), 2000);
+        _recountAndUpdateSubmissionUI();
       } else if (_currentGradingAssignment) {
-        const scrollArea = document.getElementById('submissions-scroll-area');
-        const savedScroll = scrollArea ? scrollArea.scrollTop : 0;
-        await viewSubmissions(_currentGradingAssignment);
-        const newScrollArea = document.getElementById('submissions-scroll-area');
-        if (newScrollArea) newScrollArea.scrollTop = savedScroll;
+        const state = _captureSubmissionsModalState();
+        await viewSubmissions(_currentGradingAssignment, state);
       } else {
         closeSubmissionsModal();
         alert('Grade saved successfully!');
