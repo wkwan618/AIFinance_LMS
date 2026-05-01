@@ -4760,6 +4760,7 @@ async function loadGradesReport() {
                       </th>
                     `).join('')}
                     <th class="px-2 py-2 text-center font-medium text-indigo-700 whitespace-nowrap bg-indigo-50 min-w-[70px] align-bottom">Average</th>
+                    <th class="px-2 py-2 text-center font-medium text-purple-700 whitespace-nowrap bg-purple-50 min-w-[80px] align-bottom">Final Grade</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -4776,6 +4777,24 @@ async function loadGradesReport() {
                         }, 0) / gradedItems.length 
                       : null;
                     const avgColor = avgPct === null ? 'text-gray-400' : avgPct >= 80 ? 'text-green-600' : avgPct >= 60 ? 'text-yellow-600' : 'text-red-600';
+                    const letterGrade = avgPct === null ? null : (
+                      avgPct >= 97 ? 'A+' :
+                      avgPct >= 93 ? 'A'  :
+                      avgPct >= 90 ? 'A-' :
+                      avgPct >= 87 ? 'B+' :
+                      avgPct >= 83 ? 'B'  :
+                      avgPct >= 80 ? 'B-' :
+                      avgPct >= 77 ? 'C+' :
+                      avgPct >= 73 ? 'C'  :
+                      avgPct >= 70 ? 'C-' :
+                      avgPct >= 67 ? 'D+' :
+                      avgPct >= 63 ? 'D'  : 'D-'
+                    );
+                    const letterColor = letterGrade === null ? 'text-gray-300' :
+                      letterGrade.startsWith('A') ? 'text-green-700 bg-green-100' :
+                      letterGrade.startsWith('B') ? 'text-blue-700 bg-blue-100' :
+                      letterGrade.startsWith('C') ? 'text-yellow-700 bg-yellow-100' :
+                      'text-red-700 bg-red-100';
 
                     return `
                       <tr class="hover:bg-gray-50 grades-row" data-name="${(student.full_name || '').toLowerCase()}" data-sid="${(student.student_id || '').toLowerCase()}">
@@ -4815,6 +4834,11 @@ async function loadGradesReport() {
                         <td class="px-3 py-2 text-center bg-indigo-50">
                           <span class="font-bold ${avgColor}">${avgPct !== null ? Math.round(avgPct) + '%' : '—'}</span>
                         </td>
+                        <td class="px-2 py-2 text-center bg-purple-50">
+                          ${letterGrade !== null
+                            ? `<span class="inline-block px-2.5 py-1 rounded-full text-sm font-bold ${letterColor}">${letterGrade}</span>`
+                            : '<span class="text-gray-300">—</span>'}
+                        </td>
                       </tr>
                     `;
                   }).join('')}
@@ -4829,6 +4853,7 @@ async function loadGradesReport() {
                       </td>
                     `).join('')}
                     <td class="px-3 py-3 bg-indigo-50"></td>
+                    <td class="px-3 py-3 bg-purple-50"></td>
                   </tr>
                 </tfoot>
               </table>
