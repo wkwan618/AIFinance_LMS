@@ -4747,8 +4747,8 @@ async function loadGradesReport() {
               <table class="min-w-full text-sm" id="grades-table">
                 <thead class="bg-gray-50 sticky top-0">
                   <tr>
-                    <th class="px-2 py-2 text-center font-medium text-gray-600 whitespace-nowrap sticky left-0 bg-gray-50 z-10 w-[60px] min-w-[60px]">Photo</th>
-                    <th class="px-2 py-2 text-left font-medium text-gray-600 whitespace-nowrap sticky left-[60px] bg-gray-50 z-10 min-w-[180px]">Student</th>
+                    <th class="px-2 py-2 text-center font-medium text-gray-600 whitespace-nowrap sticky left-0 bg-gray-50 z-10 w-[80px] min-w-[80px]">Photo</th>
+                    <th class="px-2 py-2 text-left font-medium text-gray-600 whitespace-nowrap sticky left-[80px] bg-gray-50 z-10 min-w-[180px]">Student</th>
                     ${assignments.map((a, i) => `
                       <th class="px-1.5 py-2 text-center font-medium text-gray-600 align-bottom cursor-pointer hover:text-indigo-600 w-[90px] min-w-[90px] max-w-[90px]" 
                           data-aid="${a.id}" data-title="${(a.title || '').replace(/"/g, '&quot;')}" data-pts="${a.total_points}"
@@ -4780,12 +4780,12 @@ async function loadGradesReport() {
                     return `
                       <tr class="hover:bg-gray-50 grades-row" data-name="${(student.full_name || '').toLowerCase()}" data-sid="${(student.student_id || '').toLowerCase()}">
                         <td class="px-2 py-1.5 text-center sticky left-0 bg-white z-10">
-                          <div class="w-10 h-10 rounded-full overflow-hidden bg-indigo-100 flex-shrink-0 flex items-center justify-center mx-auto">
+                          <div class="w-16 h-16 rounded-full overflow-hidden bg-indigo-100 flex-shrink-0 flex items-center justify-center mx-auto">
                             <img src="/api/users/${student.id}/photo?token=${authToken}" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                            <span style="display:none" class="text-sm font-bold text-indigo-600 w-full h-full flex items-center justify-center">${(student.full_name || '').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}</span>
+                            <span style="display:none" class="text-base font-bold text-indigo-600 w-full h-full flex items-center justify-center">${(student.full_name || '').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}</span>
                           </div>
                         </td>
-                        <td class="px-2 py-1.5 whitespace-nowrap sticky left-[60px] bg-white z-10">
+                        <td class="px-2 py-1.5 whitespace-nowrap sticky left-[80px] bg-white z-10">
                           <div class="text-sm font-medium text-gray-900">${student.full_name}</div>
                           <div class="text-xs text-gray-400">${student.student_id || ''}</div>
                         </td>
