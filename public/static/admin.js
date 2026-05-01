@@ -4770,11 +4770,14 @@ async function loadGradesReport() {
                       return { assignment: a, submission: sub };
                     });
                     const gradedItems = studentGrades.filter(g => g.submission && (g.submission.final_grade !== null || g.submission.grade !== null));
-                    const avgPct = gradedItems.length > 0 
-                      ? gradedItems.reduce((sum, g) => {
-                          const grade = parseFloat(g.submission.final_grade ?? g.submission.grade) || 0;
-                          return sum + (grade / g.assignment.total_points * 100);
-                        }, 0) / gradedItems.length 
+                    const totalPossible = assignments.reduce((sum, a) => sum + (parseFloat(a.total_points) || 0), 0);
+                    const totalEarned = studentGrades.reduce((sum, g) => {
+                      if (!g.submission) return sum;
+                      const grade = g.submission.final_grade ?? g.submission.grade;
+                      return sum + (grade !== null ? (parseFloat(grade) || 0) : 0);
+                    }, 0);
+                    const avgPct = (gradedItems.length > 0 && totalPossible > 0)
+                      ? (totalEarned / totalPossible * 100)
                       : null;
                     const avgColor = avgPct === null ? 'text-gray-400' : avgPct >= 80 ? 'text-green-600' : avgPct >= 60 ? 'text-yellow-600' : 'text-red-600';
                     const letterGrade = avgPct === null ? null : (
@@ -4832,7 +4835,8 @@ async function loadGradesReport() {
                           return '<td class="px-1.5 py-1.5 text-center cursor-pointer hover:ring-2 hover:ring-indigo-300 rounded text-xs ' + cellBg + '" data-sid="' + sub.id + '" data-aid="' + g.assignment.id + '" data-pts="' + g.assignment.total_points + '" data-title="' + (g.assignment.title || '').replace(/"/g, '&quot;') + '" onclick="viewSingleSubmission(+this.dataset.sid, +this.dataset.aid, +this.dataset.pts, this.dataset.title)" title="Click to view submission">' + cellText + countBadge + '</td>';
                         }).join('')}
                         <td class="px-3 py-2 text-center bg-indigo-50">
-                          <span class="font-bold ${avgColor}">${avgPct !== null ? Math.round(avgPct) + '%' : '—'}</span>
+                          <div class="font-bold ${avgColor}">${avgPct !== null ? Math.round(avgPct) + '%' : '—'}</div>
+                          ${avgPct !== null ? `<div class="text-[10px] text-gray-500 mt-0.5">${totalEarned.toFixed(0)}/${totalPossible}</div>` : ''}
                         </td>
                         <td class="px-2 py-2 text-center bg-purple-50">
                           ${letterGrade !== null
