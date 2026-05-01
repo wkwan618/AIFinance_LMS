@@ -3583,10 +3583,10 @@ function openGradeModal(submissionId, maxPoints, suggestedScore, aiResults, ques
       const qMax = q.points || (aiResult ? aiResult.maxScore : 10);
       const qScore = aiResult ? Math.min(aiResult.score, qMax) : '';
       return `
-        <div class="flex items-center gap-3 bg-gray-50 rounded-lg p-3">
+        <div class="flex items-start gap-3 bg-gray-50 rounded-lg p-3">
           <div class="flex-1 min-w-0">
-            <span class="text-sm font-medium text-gray-700">Q${idx + 1}: ${escapeHtml((q.text || '').substring(0, 80))}${(q.text || '').length > 80 ? '...' : ''}</span>
-            ${aiResult && aiResult.feedback ? `<p class="text-xs text-purple-600 mt-1 truncate"><i class="fas fa-robot mr-1"></i>${escapeHtml(aiResult.feedback)}</p>` : ''}
+            <p class="text-sm font-medium text-gray-700 whitespace-pre-wrap break-words">Q${idx + 1}: ${escapeHtml(q.text || '')}</p>
+            ${aiResult && aiResult.feedback ? `<p class="text-xs text-purple-600 mt-1 whitespace-pre-wrap break-words"><i class="fas fa-robot mr-1"></i>${escapeHtml(aiResult.feedback)}</p>` : ''}
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <input type="number" min="0" max="${qMax}" value="${qScore}" 
