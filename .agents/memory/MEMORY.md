@@ -1,0 +1,1 @@
+- [Production sync safety](production-sync-safety.md) — activity IDs can diverge; use atomic replacement and bounded transfer batches.
